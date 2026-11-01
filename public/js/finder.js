@@ -53,7 +53,8 @@ function uniCard(u, i, st) {
     <div class="uni-price"><b>${money(uniTuition(u))}</b><small>${tx({ ru: 'обучение в год', en: 'tuition / year', uz: 'yillik oʻqish' })}</small>
       ${st && st.life && COUNTRY(cc) ? `<small>${tx({ ru: 'с жизнью', en: 'with living', uz: 'yashash bilan' })}: ${money(uniYear(u, true))}</small>` : ''}</div>
     <div class="uni-acts"><a class="btn btn-ghost" href="/cost?${q}">${tx({ ru: 'Стоимость', en: 'Cost', uz: 'Narx' })}</a>
-      <a class="btn btn-ghost" href="/chances?${q}">${tx({ ru: 'Шансы', en: 'Chances', uz: 'Imkoniyat' })}</a>${heart(name, cc)}</div>
+      <a class="btn btn-ghost" href="/chances?${q}">${tx({ ru: 'Шансы', en: 'Chances', uz: 'Imkoniyat' })}</a>
+      <a class="btn btn-ghost" href="/compare?u=${encodeURIComponent(cc + '|' + name)}">${tx({ ru: 'Сравнить', en: 'Compare', uz: 'Taqqoslash' })}</a>${heart(name, cc)}</div>
   </div>`;
 }
 

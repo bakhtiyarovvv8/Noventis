@@ -3,6 +3,7 @@
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 const T3 = (ru, en, uz) => tx({ ru, en, uz });
+const planHasFlag = (u, f) => u[6].split(/[\s,]+/).includes(f);
 let PLAN = null, mode = 'setup', showAll = false;
 let SETUP = { uni: null, field: '', deadline: '', eng: 'b1', hours: 10 };
 
@@ -40,7 +41,7 @@ function buildPlan(s) {
   const u = s.uni ? findUni(s.uni[0], s.uni[1]) : null;
   const cc = u ? u[1] : 'UZ';
   const uniName = u ? nm(u[0]) : T3('вуз', 'the university', 'oliygoh');
-  const reqI = u ? u[2] : null, needSat = u && (u[6].includes('sat') || u[3]), ru = u && u[6].includes('ru');
+  const reqI = u ? u[2] : null, needSat = u && (planHasFlag(u, 'sat') || u[3]), ru = u && planHasFlag(u, 'ru');
   const uzState = cc === 'UZ' && !reqI;
   const foreign = cc !== 'UZ';
   const engOk = s.eng === 'ielts' || (s.eng === 'c1' && (!reqI || reqI <= 7));
@@ -98,8 +99,8 @@ function buildPlan(s) {
     mark(T3(`Регистрация на экзамен: ${examTxt}`, `Exam registration: ${examTxt}`, `Imtihonga roʻyxatdan oʻtish: ${examTxt}`), at(.43), 'exam');
     mark(T3(`Сдать экзамен: ${examTxt}`, `Take the exam: ${examTxt}`, `Imtihon topshirish: ${examTxt}`), at(.62), 'exam');
   }
-  if (u && u[6].includes('f')) mark(T3('Выбрать Foundation / подготовительный год', 'Choose a Foundation / prep year', 'Foundation / tayyorlov yilini tanlash'), at(.5), 'task', T3('После 11 классов вуз просит Foundation или 1 курс вуза', 'After 11-year school the university asks for Foundation or 1 year of university', '11 yillik maktabdan keyin oliygoh Foundation yoki 1-kursni soʻraydi'));
-  if (u && u[6].includes('s')) mark(T3('Заявка в Studienkolleg (uni-assist)', 'Studienkolleg application (uni-assist)', 'Studienkollegga ariza (uni-assist)'), at(.75), 'deadline', '', 'https://www.uni-assist.de');
+  if (u && planHasFlag(u, 'f')) mark(T3('Выбрать Foundation / подготовительный год', 'Choose a Foundation / prep year', 'Foundation / tayyorlov yilini tanlash'), at(.5), 'task', T3('После 11 классов вуз просит Foundation или 1 курс вуза', 'After 11-year school the university asks for Foundation or 1 year of university', '11 yillik maktabdan keyin oliygoh Foundation yoki 1-kursni soʻraydi'));
+  if (u && planHasFlag(u, 's')) mark(T3('Заявка в Studienkolleg (uni-assist)', 'Studienkolleg application (uni-assist)', 'Studienkollegga ariza (uni-assist)'), at(.75), 'deadline', '', 'https://www.uni-assist.de');
   if (foreign) mark(T3('Мотивационное письмо и рекомендации готовы', 'Motivation letter and references ready', 'Motivatsion xat va tavsiyanomalar tayyor'), at(.85), 'task');
   mark(T3(`Подача в ${uniName}`, `Apply to ${uniName}`, `${uniName}ga hujjat topshirish`), s.deadline, 'deadline', '', '');
   // гранты страны вуза на бакалавриат, срок которых попадает в план (магистерские не берём)

@@ -85,7 +85,7 @@ html.lite .nav.scrolled { background: rgba(6, 7, 11, .94); backdrop-filter: none
 .nav .container { display: flex; align-items: center; gap: 24px; height: 76px; }
 .wordmark { font-family: var(--display); font-weight: 700; font-size: 21px; letter-spacing: .02em; }
 .wordmark span { color: var(--gold); }
-.nav-links { display: flex; gap: 28px; margin-left: 24px; font-size: 14px; color: var(--ink-2); }
+.nav-links { display: flex; gap: clamp(14px, 1.9vw, 28px); margin-left: 24px; font-size: 14px; color: var(--ink-2); }
 .nav-links a { position: relative; transition: color .3s; }
 .nav-links a:hover { color: var(--ink); }
 .nav-links a::after { content: ''; position: absolute; left: 0; right: 100%; bottom: -4px; height: 1px; background: var(--gold); transition: right .4s var(--ease); }
@@ -632,7 +632,9 @@ input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border: 0; bord
   .uni { flex-wrap: wrap; }
   .uni .meta { flex: 1 1 calc(100% - 100px); }
   .uni-price { align-items: flex-start; text-align: left; }
-  .uni-acts { width: 100%; }
+  .uni-acts { width: 100%; flex-wrap: wrap; min-width: 0; }
+  .uni-acts .btn { padding-left: 14px; padding-right: 14px; }
+  .uni.uni-top { max-width: 100%; box-sizing: border-box; }
   .uni.dl .btn { flex: 1 1 0; }
   .en-bar { top: 72px; gap: 10px; padding-left: 16px; border-radius: var(--radius-sm); }
   .en-opts { grid-template-columns: 1fr 1fr; }

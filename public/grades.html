@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Noventis — конвертер оценок</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .gr-card [hidden] { display: none !important; }
+    .gr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 18px; }
+    .gr-tile { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+    .gr-tile small { display: block; color: var(--ink-3); font-size: 12px; line-height: 1.4; }
+    .gr-tile b { display: block; font-size: 26px; color: var(--gold); margin: 6px 0; overflow-wrap: anywhere; }
+    .gr-row { display: grid; grid-template-columns: 110px 1fr; gap: 14px; align-items: end; }
+    .gr-row .input { text-transform: none; max-width: 100%; width: 100%; }
+    .gr-row input[type=range] { width: 100%; margin-bottom: 10px; }
+    .gr-card .calc-field { min-width: 0; }
+    .gr-card .btn-gold { width: auto; }
+    .gr-card h3 { margin: 0 0 14px; }
+    .gr-tablewrap { overflow-x: auto; margin-top: 12px; }
+    .gr-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    .gr-table th, .gr-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    .gr-table th { color: var(--ink-3); font-weight: 600; }
+    .gr-table tr.on td { color: var(--gold); }
+    .gr-card details summary { cursor: pointer; margin-top: 18px; color: var(--gold); }
+    .gr-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .gr-card .note { margin-top: 14px; }
+    @media (max-width: 520px) { .gr-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body class="test-page">
+  <div class="test-bg"><img src="/img/graduation.jpg" alt=""></div>
+  <header class="nav scrolled">
+    <div class="container">
+      <a href="/" class="wordmark">Noventis<span>.</span></a>
+      <nav class="nav-links">
+        <a href="/tools" data-i18n="nav_tools"></a>
+        <a href="/catalog" data-i18n="nav_unis"></a>
+        <a href="/start" data-i18n="nav_start"></a>
+        <a href="/compare" data-i18n="nav_compare"></a>
+        <a href="/grades" data-i18n="nav_grades"></a>
+      </nav>
+      <div class="nav-right">
+        <div class="lang-toggle"><button data-lang="ru">RU</button><button data-lang="uz">UZ</button><button data-lang="en">EN</button></div>
+        <div class="nav-auth"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <div class="page-head">
+      <span class="kicker" data-i18n="nav_tools"></span>
+      <h1 id="gTitle"></h1>
+      <p id="gLead"></p>
+    </div>
+
+    <article class="card gr-card">
+      <h3 id="sTitle"></h3>
+      <div class="gr-row">
+        <label class="calc-field"><span id="sLabel"></span><input class="input" id="gNum" type="number" min="2" max="5" step="0.01" inputmode="decimal" value="4.5"></label>
+        <input type="range" id="gRange" min="2" max="5" step="0.01" value="4.5" aria-label="2–5">
+      </div>
+      <div class="gr-tiles" id="sOut"></div>
+      <p class="note" id="sNote"></p>
+    </article>
+
+    <article class="card gr-card">
+      <h3 id="eTitle"></h3>
+      <div class="calc-form">
+        <label class="calc-field"><span id="eExamL"></span><select class="select" id="eExam"></select></label>
+        <label class="calc-field"><span id="eValL"></span>
+          <select class="select" id="eSel"></select>
+          <input class="input" id="eNum" type="number" min="0" max="120" step="1" inputmode="numeric" value="100" hidden>
+        </label>
+      </div>
+      <div class="gr-tiles" id="eOut"></div>
+      <div class="gr-actions"><button type="button" class="btn btn-gold" id="toCh"></button></div>
+      <details>
+        <summary id="tSum"></summary>
+        <div class="gr-tablewrap" id="tBox"></div>
+      </details>
+    </article>
+
+    <p class="source" id="gSrc"></p>
+  </main>
+
+  <script src="/vendor/gsap.min.js"></script>
+  <script src="/js/data.js"></script>
+  <script src="/js/uz.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/unis-data.js"></script>
+  <script src="/js/grades.js"></script>
+</body>
+</html>
