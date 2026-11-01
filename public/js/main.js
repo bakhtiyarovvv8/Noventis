@@ -1,15 +1,37 @@
 // Главная: дрон-пролёт, параллакс, горизонтальный скролл
 gsap.registerPlugin(ScrollTrigger);
 
-const lenis = new Lenis({ duration: 1.25, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true });
-lenis.on('scroll', ScrollTrigger.update);
-gsap.ticker.add(time => lenis.raf(time * 1000));
+// NV задаётся в index.html (до отрисовки): touch — телефон/планшет, lite — облегчённый режим
+const NV = window.NV || { touch: false, lite: false, reduced: false };
+const LITE = NV.lite;
+gsap.config({ force3D: true });
+ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,DOMContentLoaded,load' });
 gsap.ticker.lagSmoothing(0);
 
+// Плавная прокрутка (Lenis) — только мышь/трекпад на ПК. На сенсорных и в облегчённом режиме — родная прокрутка браузера.
+let lenis = null;
+if (!NV.touch && !LITE) {
+  lenis = new Lenis({ duration: .9, easing: t => 1 - Math.pow(1 - t, 3), smoothWheel: true, syncTouch: false });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add(time => lenis.raf(time * 1000)); // единственный raf: им управляет ticker GSAP
+}
+
+// кнопки-якоря: короткая прокрутка на ПК, мгновенный переход там, где анимация тяжёлая
 document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
   const target = document.querySelector(a.getAttribute('href'));
-  if (target) { e.preventDefault(); lenis.scrollTo(target, { offset: -20, duration: 1.8 }); }
+  if (!target) return;
+  e.preventDefault();
+  if (lenis) lenis.scrollTo(target, { offset: -20, duration: .9, lock: true });
+  else if (NV.reduced || NV.touch) window.scrollTo({ top: target.getBoundingClientRect().top + scrollY - 20, behavior: 'auto' });
+  else window.scrollTo({ top: target.getBoundingClientRect().top + scrollY - 20, behavior: 'smooth' });
 }));
+
+// ресайз: один пересчёт с задержкой и только при смене ширины (адресная строка телефона не считается)
+let lastW = innerWidth, rzT;
+addEventListener('resize', () => {
+  clearTimeout(rzT);
+  rzT = setTimeout(() => { if (innerWidth !== lastW) { lastW = innerWidth; ScrollTrigger.refresh(); } }, 300);
+});
 
 // --- треки. У вошедшего на карточке — сколько раз тест уже пройден
 let RESULTS = null;
@@ -41,11 +63,14 @@ function intro() {
     .from(lines, { yPercent: 110, duration: 1.4, stagger: .12, ease: 'expo.out' })
     .from('.hero-anim', { y: 30, opacity: 0, duration: 1.1, stagger: .12, ease: 'expo.out' }, '-=1.0')
     .from('.nav', { y: -30, opacity: 0, duration: 1, ease: 'expo.out' }, '-=1.1');
-  // уход героя при скролле: камера «взлетает»
-  gsap.to('.hero-media img', { scale: 1.35, yPercent: 8, ease: 'none',
-    scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-  gsap.to('.hero-content', { y: -120, opacity: 0, ease: 'none',
-    scrollTrigger: { trigger: '.hero', start: 'top top', end: '70% top', scrub: true } });
+  if (LITE) return; // на телефонах и слабых устройствах героя при скролле не двигаем
+  // уход героя при скролле: камера «взлетает» (transform/opacity; на время работы — will-change)
+  const media = document.querySelector('.hero-media img');
+  gsap.to(media, { scale: 1.35, yPercent: 8, ease: 'none', force3D: true,
+    scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .4,
+      onToggle: s => media.style.willChange = s.isActive ? 'transform' : 'auto' } });
+  gsap.to('.hero-content', { y: -120, opacity: 0, ease: 'none', force3D: true,
+    scrollTrigger: { trigger: '.hero', start: 'top top', end: '70% top', scrub: .4 } });
 }
 
 // --- дрон-пролёт
@@ -64,27 +89,45 @@ function flight() {
     [{ scale: 1.05, yPercent: 4 }, { scale: 1.45, yPercent: -2 }],        // подлёт к кампусу
     [{ scale: 1.6, yPercent: -4 }, { scale: 1.02, yPercent: 0 }],         // отлёт назад: выпускной
   ];
+
+  const flightEl = document.querySelector('.flight');
+
+  if (LITE) {
+    // Облегчённый пролёт: без pin и scrub. Шесть кадров идут друг за другом, подпись проявляется при входе в кадр.
+    flightEl.classList.add('flight-lite');
+    scenes.forEach((s, i) => s.appendChild(caps[i]));
+    imgs.forEach(img => gsap.set(img, { scale: 1.08 }));
+    gsap.set(caps, { opacity: 0, y: 32 });
+    caps.forEach(cap => ScrollTrigger.create({
+      trigger: cap.parentElement, start: 'top 65%', once: true,
+      onEnter: () => gsap.to(cap, { opacity: 1, y: 0, duration: .9, ease: 'power3.out', overwrite: true }),
+    }));
+    return;
+  }
+
   imgs.forEach((img, i) => gsap.set(img, { transformOrigin: '50% 55%', ...moves[i][0] }));
-  gsap.set(scenes, { opacity: 0 });
-  gsap.set(scenes[0], { opacity: 1 });
-  gsap.set(caps, { opacity: 0, y: 50, filter: 'blur(10px)' });
+  gsap.set(scenes, { autoAlpha: 0 });
+  gsap.set(scenes[0], { autoAlpha: 1 });
+  gsap.set(caps, { opacity: 0, y: 50 });
 
   const tl = gsap.timeline({
-    defaults: { ease: 'none' },
+    defaults: { ease: 'none', force3D: true },
     scrollTrigger: {
-      trigger: '.flight', start: 'top top', end: `+=${N * 110}%`, pin: true, scrub: 1.2,
+      trigger: flightEl, start: 'top top', end: `+=${N * 110}%`, pin: true, scrub: .6, anticipatePin: 1,
+      // will-change — только пока пролёт на экране
+      onToggle: s => flightEl.classList.toggle('flying', s.isActive),
     },
   });
 
+  // только transform и opacity: размытие и яркость кадров (filter) убраны — именно они грузили видеокарту
   for (let i = 0; i < N; i++) {
     tl.to(imgs[i], { ...moves[i][1], duration: 1.2 }, i);
-    tl.to(caps[i], { opacity: 1, y: 0, filter: 'blur(0px)', duration: .25, ease: 'power2.out' }, i + .12);
+    tl.to(caps[i], { opacity: 1, y: 0, duration: .25, ease: 'power2.out' }, i + .12);
     if (i < N - 1) {
-      tl.to(caps[i], { opacity: 0, y: -50, filter: 'blur(10px)', duration: .2, ease: 'power2.in' }, i + .72);
-      // переход «сквозь» кадр: старый уходит в блюр, новый проявляется
-      tl.to(scenes[i], { opacity: 0, filter: 'blur(14px) brightness(1.6)', duration: .3 }, i + .85);
-      tl.fromTo(scenes[i + 1], { opacity: 0, filter: 'blur(14px) brightness(1.6)' },
-        { opacity: 1, filter: 'blur(0px) brightness(1)', duration: .3 }, i + .85);
+      tl.to(caps[i], { opacity: 0, y: -50, duration: .2, ease: 'power2.in' }, i + .72);
+      // переход между кадрами: плавная смена прозрачности
+      tl.to(scenes[i], { autoAlpha: 0, duration: .3 }, i + .85);
+      tl.fromTo(scenes[i + 1], { autoAlpha: 0 }, { autoAlpha: 1, duration: .3 }, i + .85);
     }
   }
   tl.to('.flight-progress span', { scaleX: 1, duration: N + .2 }, 0);
@@ -92,15 +135,17 @@ function flight() {
 
 // --- горизонтальный пролёт по городам
 function world() {
+  if (LITE) return; // на телефоне галерея — обычный горизонтальный свайп (стили html.lite в style.css)
   const track = document.querySelector('.world-track');
   const dist = () => track.scrollWidth - innerWidth + 32;
   const tween = gsap.to(track, {
-    x: () => -dist(), ease: 'none',
-    scrollTrigger: { trigger: '.world', start: 'top top', end: () => `+=${dist()}`, pin: true, scrub: 1, invalidateOnRefresh: true },
+    x: () => -dist(), ease: 'none', force3D: true,
+    scrollTrigger: { trigger: '.world', start: 'top top', end: () => `+=${dist()}`, pin: true, scrub: .5, anticipatePin: 1, invalidateOnRefresh: true,
+      onToggle: s => track.style.willChange = s.isActive ? 'transform' : 'auto' },
   });
   gsap.utils.toArray('.city img').forEach(img => {
     gsap.fromTo(img, { xPercent: -16 }, {
-      xPercent: 0, ease: 'none',
+      xPercent: 0, ease: 'none', force3D: true,
       scrollTrigger: { trigger: img.parentElement, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true },
     });
   });
@@ -118,7 +163,7 @@ function reveals() {
       onEnter: () => gsap.to({ v: 0 }, { v: end, duration: 2, ease: 'power3.out', onUpdate() { el.textContent = Math.round(this.targets()[0].v) + plus; } }),
     });
   });
-  gsap.fromTo('.cta .bg', { yPercent: -10 }, { yPercent: 10, ease: 'none', scrollTrigger: { trigger: '.cta', start: 'top bottom', end: 'bottom top', scrub: true } });
+  if (!LITE) gsap.fromTo('.cta .bg', { yPercent: -10 }, { yPercent: 10, ease: 'none', force3D: true, scrollTrigger: { trigger: '.cta', start: 'top bottom', end: 'bottom top', scrub: .4 } });
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -137,7 +182,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   flight();
   world();
   reveals();
-  addEventListener('load', () => ScrollTrigger.refresh());
+  // пересчёт после загрузки картинок делает сам ScrollTrigger (событие load, см. autoRefreshEvents)
 });
 
 document.addEventListener('langchange', () => {
