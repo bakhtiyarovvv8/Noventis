@@ -527,23 +527,26 @@ function adShow(node, sel, dir) {
 
 function adRender() {
   const q = adNode, multi = q.type === 'multi';
-  const n = ad.length + 1;
-  const total = n <= AD_BASE ? AD_BASE : ADAPTIVE.MAX_LEN;
+  const n = ad.filter(a => a.v !== AD_SKIP).length + 1;   // пропущенные не считаем
+  const total = n <= AD_BASE ? AD_BASE : Math.max(ADAPTIVE.MAX_LEN, n);
   const sel = multi ? (adSel || []) : [adSel];
   const opts = q.options.concat(q.extra ? [q.extra] : []);
   app.innerHTML = `
     <div class="progress-row"><span class="sect">${T3('Подбор направления', 'Find your field', 'Yoʻnalishni tanlash')}</span><span>${t('q_of')} ${n} / ${total}</span></div>
-    <div class="progress"><span style="width:${((n - 1) / total) * 100}%"></span></div>
+    <div class="progress"><span style="width:${Math.min(100, ((n - 1) / total) * 100)}%"></span></div>
     <div class="q-card">
       <h2>${tx(q.q)}</h2>
       <p class="hint">${q.hint ? tx(q.hint) : ''}</p>
       <div class="options">${opts.map(o => `<button class="opt ${multi ? 'multi' : ''} ${sel.includes(o.v) ? 'on' : ''}" data-v="${escapeHtml(o.v)}">${tx(o.t)}</button>`).join('')}</div>
+      ${q.skippable === true ? `<button type="button" class="chip-btn skip-link" id="skip">${T3('Не знаю, пропустить', 'I don’t know, skip', 'Bilmayman, oʻtkazib yuborish')}</button>` : ''}
     </div>
     <div class="q-nav">
       <button class="btn btn-ghost" id="back">← ${t('back')}</button>
       <button class="btn btn-gold" id="next" ${adAnswered() ? '' : 'disabled'}>${multi ? t('finish') : t('next')} <span class="arrow">→</span></button>
     </div>`;
-  requestAnimationFrame(() => { const bar = app.querySelector('.progress span'); if (bar) bar.style.width = `${(n / total) * 100}%`; });
+  requestAnimationFrame(() => { const bar = app.querySelector('.progress span'); if (bar) bar.style.width = `${Math.min(100, (n / total) * 100)}%`; });
+  const skipBtn = document.getElementById('skip');
+  if (skipBtn) skipBtn.onclick = adSkip;
   app.querySelectorAll('.opt').forEach(b => b.onclick = () => adPick(b.dataset.v));
   document.getElementById('back').onclick = adBack;
   document.getElementById('next').onclick = adNext;
@@ -577,11 +580,22 @@ function adNext() {
   adShow(next, undefined, 1);
 }
 
+const AD_SKIP = (typeof ADAPTIVE !== 'undefined' && ADAPTIVE.SKIP) || '@skip';
+
+function adSkip() {
+  clearTimeout(adTimer);
+  if (view !== 'quiz' || !adNode || adNode.skippable !== true) return;
+  ad.push({ id: adNode.id, v: AD_SKIP });
+  const next = ADAPTIVE.nextQuestion(ad);
+  if (!next) return adFinish();
+  adShow(next, undefined, 1);
+}
+
 function adBack() {
   clearTimeout(adTimer);
   if (!ad.length) return adIntro();
   const last = ad.pop();
-  adShow(ADAPTIVE.nextQuestion(ad), last.v, -1);
+  adShow(ADAPTIVE.nextQuestion(ad), last.v === AD_SKIP ? undefined : last.v, -1);
 }
 
 document.addEventListener('keydown', e => {

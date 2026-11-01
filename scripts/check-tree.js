@@ -1,7 +1,8 @@
 // Проверка дерева адаптивного теста (public/js/adaptive-tree.js).
 // Запуск: node scripts/check-tree.js — код выхода 1, если есть ошибки.
 // Проверяет: ссылки next, id направлений (только из FIELDS), тексты ru/en/uz, отсутствие циклов,
-// длину путей (12–18), окончание каждого пути, достижимость каждого направления как итога №1.
+// длину путей (12–18 отвеченных вопросов), окончание каждого пути, достижимость каждого направления как итога №1,
+// пропуски («Не знаю, пропустить» → '@skip' → замещающий вопрос → '@resume'): половина случайных прохождений пропускает вопросы.
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -20,7 +21,13 @@ const MIN = 12, MAX = 18;
 
 const errors = [];
 const err = m => errors.push(m);
-const RULES = ['@lead', '@final', '@end'];
+const RULES = ['@lead', '@final', '@resume', '@end'];
+const SKIP = A.SKIP;
+if (SKIP !== '@skip') err(`ADAPTIVE.SKIP = ${SKIP}, ожидалось '@skip'`);
+for (const [id, n] of Object.entries(NODES)) {
+  if (n.skippable && !NODES[n.skip]) err(`${id}: skip → «${n.skip}» не существует`);
+  if (n.skip && !n.skippable) err(`${id}: есть skip, но нет skippable`);
+}
 
 // ---- 1. Статика: тексты, ключи весов, ссылки ----
 const txt = (o, where) => { if (!o || ['ru', 'en', 'uz'].some(l => typeof o[l] !== 'string' || !o[l].trim())) err(`${where}: нет текста ru/en/uz`); };
@@ -51,33 +58,48 @@ const inGroups = new Set(Object.values(GROUPS).flatMap(g => g.fields));
 FIDS.filter(f => !inGroups.has(f)).forEach(f => err(`направление ${f} не входит ни в одну группу`));
 
 // ---- 2. Граф со всеми возможными переходами правил: циклы и длины ----
-const edges = id => {
+// Ребро: [куда, сколько вопросов засчитать за текущий узел]. Пропуск — ребро к замещающему вопросу с ценой 0
+// (пропущенный вопрос заменяется другим, длина пути считается по отвеченным вопросам).
+// '@resume' раскрывается в продолжения всех узлов, которые пропуском ведут в этот замещающий вопрос.
+const ruleTargets = nx => {
+  if (nx === '@end') return [null];
+  if (nx === '@lead') return Object.values(GROUPS).map(g => g.nodes[0]);
+  if (nx === '@final') return [...Object.keys(DUELS), 'd_pick'];
+  return [nx];
+};
+const answerTargets = id => { // куда можно пойти после ответа на узел id
   const n = NODES[id], out = new Set();
   const add = nx => {
-    if (nx === '@end') out.add(null);
-    else if (nx === '@lead') Object.values(GROUPS).forEach(g => out.add(g.nodes[0]));
-    else if (nx === '@final') { Object.keys(DUELS).forEach(d => out.add(d)); out.add('d_pick'); }
-    else out.add(nx);
+    if (nx === '@resume') {
+      const from = Object.values(NODES).filter(m => m.skip === id);
+      if (!from.length) err(`${id}: next '@resume', но ни один узел не ведёт сюда пропуском`);
+      from.forEach(m => ruleTargets(m.next || '@lead').forEach(t => out.add(t)));
+    } else ruleTargets(nx).forEach(t => out.add(t));
   };
   (n.dynamic ? [] : n.options).forEach(o => add(o.next || n.next));
   if (n.dynamic || n.type === 'multi') add(n.next);
   return [...out];
 };
+const edges = id => {
+  const out = answerTargets(id).map(t => [t, 1]);
+  if (NODES[id].skippable) out.push([NODES[id].skip, 0]);
+  return out;
+};
 const memo = {}, state = {};
-function span(id) { // [min, max] вопросов от узла до конца
+function span(id) { // [min, max] отвеченных вопросов от узла до конца
   if (id === null) return [0, 0];
   if (state[id] === 1) { err(`цикл через ${id}`); return [0, 0]; }
   if (memo[id]) return memo[id];
   state[id] = 1;
   let lo = Infinity, hi = 0;
-  for (const nx of edges(id)) { const [a, b] = span(nx); lo = Math.min(lo, a + 1); hi = Math.max(hi, b + 1); }
+  for (const [nx, c] of edges(id)) { const [a, b] = span(nx); lo = Math.min(lo, a + c); hi = Math.max(hi, b + c); }
   state[id] = 2;
   return (memo[id] = [lo, hi]);
 }
 const [lo, hi] = span('start');
 if (lo < MIN || hi > MAX) err(`длина пути ${lo}–${hi}, нужно ${MIN}–${MAX}`);
 const reach = new Set(), stack = ['start'];
-while (stack.length) { const id = stack.pop(); if (id === null || reach.has(id)) continue; reach.add(id); edges(id).forEach(x => stack.push(x)); }
+while (stack.length) { const id = stack.pop(); if (id === null || reach.has(id)) continue; reach.add(id); edges(id).forEach(([x]) => stack.push(x)); }
 Object.keys(NODES).filter(id => !reach.has(id)).forEach(id => err(`узел ${id} недостижим`));
 
 // ---- 3. Живые прохождения через nextQuestion ----
@@ -86,32 +108,51 @@ function walk(pick) {
   for (let node = A.nextQuestion(ans); node; node = A.nextQuestion(ans)) {
     if (ans.length > 40) { err('бесконечный путь'); break; }
     if (!NODES[node.id]) { err(`nextQuestion вернул несуществующий ${node.id}`); break; }
-    ans.push({ id: node.id, v: pick(node, ans) });
+    const v = pick(node, ans);
+    if (v === SKIP && !node.skippable) { err(`${node.id}: пропуск у непропускаемого вопроса`); break; }
+    ans.push({ id: node.id, v });
   }
   return ans;
 }
+const answered = ans => ans.filter(a => a.v !== SKIP).length; // длина пути = отвеченные вопросы
+const groupOf = ans => { const a = ans.find(x => Object.values(GROUPS).some(g => g.nodes[0] === x.id)); return a && Object.keys(GROUPS).find(k => GROUPS[k].nodes[0] === a.id); };
 let seed = 12345;
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const randomPick = node => node.type === 'multi'
   ? node.options.filter(() => rnd() < 0.4).map(o => o.v).concat(node.options[0].v).filter((v, i, a) => a.indexOf(v) === i)
   : node.options[Math.floor(rnd() * node.options.length)].v;
 
+// Каждое второе прохождение иногда жмёт «Не знаю, пропустить» (с вероятностью 25% на пропускаемом вопросе)
+const skippingPick = (node, ans) => (node.skippable && rnd() < 0.25 ? SKIP : randomPick(node, ans));
+
 const examples = {}; // направление → пример пути, где оно итог №1
 const N = 50000, lens = {}, top1 = Object.fromEntries(FIDS.map(f => [f, 0])), groupsHit = {};
-let sum = 0;
+let sum = 0, skipWalks = 0, skipsTotal = 0;
 for (let i = 0; i < N; i++) {
-  const ans = walk(randomPick);
-  const L = ans.length;
+  const ans = walk(i % 2 ? skippingPick : randomPick);
+  const skips = ans.filter(a => a.v === SKIP);
+  if (skips.length) { skipWalks++; skipsTotal += skips.length; }
+  const L = answered(ans);
   lens[L] = (lens[L] || 0) + 1; sum += L;
-  if (L < MIN || L > MAX) err(`путь длиной ${L}: ${ans.map(a => a.id).join(' → ')}`);
-  const r = A.result(ans);
+  if (L < MIN || L > MAX) err(`путь длиной ${L}: ${ans.map(a => a.id + (a.v === SKIP ? '(пропуск)' : '')).join(' → ')}`);
+  const last = ans[ans.length - 1];
+  if (!last || last.id !== 'q_lang') err(`тест оборвался не на q_lang: ${ans.map(a => a.id).join(' → ')}`);
+  ans.forEach((a, k) => { if (a.v === SKIP && ans[k + 1] && ans[k + 1].id !== NODES[a.id].skip) err(`после пропуска ${a.id} пришёл ${ans[k + 1].id}, а не ${NODES[a.id].skip}`); });
+  let r;
+  try { r = A.result(ans); A.why(FIDS[i % FIDS.length], ans); } catch (e) { err(`result/why упал: ${e.message}`); continue; }
   if (r.top.length !== 3 || r.fields.length !== FIDS.length) err('result: неверный формат');
   if (!r.eng || !r.budget) err('result: нет eng/budget');
+  if (Object.values(r.answers).includes(SKIP) || r.subjects.includes(SKIP)) err('result: в answers/subjects попал @skip');
   if (!top1[r.top[0].id]) examples[r.top[0].id] = ans.map(a => a.id).join('→');
   top1[r.top[0].id]++;
-  const g = Object.keys(GROUPS).find(k => GROUPS[k].nodes[0] === ans[4].id);
+  const g = groupOf(ans);
+  if (!g) err(`путь без группы: ${ans.map(a => a.id).join(' → ')}`);
   groupsHit[g] = (groupsHit[g] || 0) + 1;
 }
+FIDS.filter(f => !top1[f]).forEach(f => err(`при случайных ответах ${f} ни разу не стало №1`));
+// Пропуск не должен давать баллов
+const sc = A.scores([{ id: 'start', v: SKIP }, { id: 'q_subject', v: SKIP }]);
+if (Object.values(sc).some(x => x !== 0)) err('scores: пропуск дал баллы');
 
 // ---- 4. Целевые прохождения: каждое направление может стать итогом №1 ----
 // Поиск в глубину: если у вопроса есть варианты с весом f — берём лучший из них, иначе перебираем все варианты.
@@ -136,8 +177,12 @@ for (const f of FIDS) {
 unreachable.forEach(u => err(`направление недостижимо как №1: ${u}`));
 
 // ---- Отчёт ----
-console.log(`Узлов: ${Object.keys(NODES).length} (широких 10, в группах ${Object.values(GROUPS).length * 5}, дуэлей ${Object.keys(DUELS).length + 1}, для вузов 3)`);
-console.log(`Длина пути по графу: ${lo}–${hi}; случайных прохождений: ${N}, средняя ${(sum / N).toFixed(1)}, распределение ${JSON.stringify(lens)}`);
+const nGroup = Object.values(GROUPS).reduce((s, g) => s + g.nodes.length, 0);
+const nSkip = Object.keys(NODES).filter(id => Object.values(NODES).some(m => m.skip === id)).length;
+const nDuel = Object.keys(DUELS).length + 1;
+console.log(`Узлов: ${Object.keys(NODES).length} (широких ${Object.keys(NODES).length - nGroup - nSkip - nDuel - 3}, замещающих при пропуске ${nSkip}, в группах ${nGroup}, дуэлей ${nDuel}, для вузов 3)`);
+console.log(`Длина пути по графу (отвеченные вопросы): ${lo}–${hi}; случайных прохождений: ${N}, средняя ${(sum / N).toFixed(1)}, распределение ${JSON.stringify(lens)}`);
+console.log(`Прохождений с пропусками: ${skipWalks}, пропусков всего: ${skipsTotal}`);
 console.log(`Направлений: ${FIDS.length}, достижимы как №1 целевым путём: ${FIDS.length - unreachable.length}`);
 console.log(`Группы после широких вопросов (случайные ответы): ${JSON.stringify(groupsHit)}`);
 console.log(`Итог №1 при случайных ответах: ${Object.entries(top1).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}:${v}`).join(' ')}`);

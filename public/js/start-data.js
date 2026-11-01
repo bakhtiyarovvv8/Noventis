@@ -194,6 +194,32 @@
     };
   }
 
+  // ---------- особые направления: пометка в шаблоне требований ----------
+  // Для бизнеса и трейдинга вуз не обязателен — подходят экономика и менеджмент; для авиации нужна лётная школа и медкомиссия.
+  // Тексты общие и осторожные: точные требования школ и стран — уточнить (check:true).
+  const NO_DEGREE = {
+    title: T('Для этой профессии вуз не обязателен, но экономика или менеджмент дают базу', 'A university is not required for this career, but economics or management gives a solid base', 'Bu kasb uchun oliygoh shart emas, lekin iqtisodiyot yoki menejment asos beradi'),
+    text: T('Многие начинают с практики и курсов. Если хотите вуз — подходят бизнес, экономика, финансы; требования выше — для рекомендованных вузов. Лицензии и правила (например, для брокера) зависят от страны — уточнить.',
+      'Many start with practice and courses. If you want a degree, business, economics or finance fit; the requirements above apply to the recommended universities. Licences and rules (for example for brokers) depend on the country — check.',
+      'Koʻpchilik amaliyot va kurslardan boshlaydi. Oliygoh xohlasangiz — biznes, iqtisodiyot, moliya mos keladi; yuqoridagi talablar tavsiya etilgan oliygohlar uchun. Litsenziya va qoidalar (masalan, broker uchun) davlatga bogʻliq — aniqlang.'),
+  };
+  const FIELD_NOTES = {
+    trade: { ...NO_DEGREE, courseKeys: ['trading', 'business'] },
+    startup: { ...NO_DEGREE, courseKeys: ['business'] },
+    creator: { ...NO_DEGREE, courseKeys: [] },
+    ecommerce: { ...NO_DEGREE, courseKeys: ['business'] },
+    intlbiz: { ...NO_DEGREE, courseKeys: ['business'] },
+    realestate: { ...NO_DEGREE, courseKeys: ['business'] },
+    agribiz: { ...NO_DEGREE, courseKeys: ['business'] },
+    aviation: {
+      title: T('Пилоту нужны лётная школа, лётная медкомиссия и английский для авиации', 'Pilots need a flight school, a flight medical and aviation English', 'Uchuvchiga uchuvchilik maktabi, uchish tibbiy komissiyasi va aviatsiya ingliz tili kerak'),
+      text: T('Вуз нужен не всем ролям: пилоты учатся в лётных школах (сроки и цена у каждой школы свои), бортпроводники — на курсах, диспетчеры и инженеры — в профильных вузах. Для лётных профессий обязательна медкомиссия; английский для авиации (шкала ICAO) — обычно не ниже уровня 4. Точные требования школы и страны — уточнить.',
+        'A degree is not needed for every role: pilots train at flight schools (duration and cost differ), cabin crew on courses, controllers and engineers at specialised universities. Flight roles require a medical; aviation English (ICAO scale) is usually at least level 4. Exact requirements of the school and country — check.',
+        'Barcha rollar uchun oliygoh shart emas: uchuvchilar uchuvchilik maktablarida oʻqiydi (muddat va narx har xil), styuardlar kurslarda, dispetcher va muhandislar profil oliygohlarda. Uchish kasblari uchun tibbiy komissiya majburiy; aviatsiya ingliz tili (ICAO shkalasi) odatda kamida 4-daraja. Maktab va davlatning aniq talablari — aniqlang.'),
+      courseKeys: ['aviaeng'],
+    },
+  };
+
   // ---------- 2. общий шаблон требований ----------
   const maxBy = (arr, f) => arr.reduce((m, x) => (f(x) > f(m) ? x : m), arr[0]);
   // requirementsTemplate(list, opts) — list: массив вузов (названия, {name, cc} или строки UNIS); opts.fieldId — направление теста (для портфолио и т. п.)
@@ -271,8 +297,12 @@
       title: T('Studienkolleg (подготовительный год в Германии/Австрии) и немецкий минимум B1', 'Studienkolleg (preparatory year in Germany/Austria) and German at least B1', 'Studienkolleg (Germaniya/Avstriyadagi tayyorlov yili) va nemis tili kamida B1'),
       text: T('Аттестат Узбекистана обычно не даёт прямого доступа; учёба в Studienkolleg заканчивается экзаменом Feststellungsprüfung. Статус своего аттестата проверить в базе anabin.', 'The Uzbek certificate usually does not give direct access; Studienkolleg ends with the Feststellungsprüfung exam. Check your certificate in the anabin database.', 'Oʻzbekiston attestati odatda toʻgʻridan-toʻgʻri kirish huquqini bermaydi; Studienkolleg Feststellungsprüfung imtihoni bilan tugaydi. Attestat holatini anabin bazasida tekshiring.'),
       unis: sk.map(u => u[0]), perUni: {}, courseKeys: ['german'], src: 'https://anabin.kmk.org', year: 2026 });
+    // особые направления (бизнес, трейдинг, авиация): вуз не обязателен или нужна лётная школа — честная пометка (добавлено для новых id)
+    const fnote = opts.fieldId && FIELD_NOTES[opts.fieldId];
+    if (fnote) items.push({ id: 'field_note', group: 'prep', value: null, check: true, title: fnote.title, text: fnote.text,
+      unis: U.map(u => u[0]), perUni: {}, courseKeys: fnote.courseKeys });
     // средний балл
-    const mxg = maxBy(U, u => u[4]);
+    const mxg =maxBy(U, u => u[4]);
     items.push({ id: 'gpa', group: 'grades', value: mxg[4], check: true,
       title: T(`Средний балл аттестата: ориентир ${mxg[4]} из 5`, `School certificate average: benchmark ${mxg[4]} out of 5`, `Attestat oʻrtacha bali: mezon ${mxg[4]} (5 dan)`),
       text: T('Ориентир по самому требовательному вузу из списка; точные пороги у вузов свои.', 'A benchmark from the most selective university on the list; exact thresholds differ.', 'Roʻyxatdagi eng talabchan oliygoh boʻyicha mezon; aniq chegaralar har xil.'),
@@ -317,8 +347,9 @@
     { id: 'c4', name: T('Demo Samarkand Study Hub (пример)', 'Demo Samarkand Study Hub (example)', 'Demo Samarkand Study Hub (namuna)'), city: T('Самарканд', 'Samarkand', 'Samarqand'), demo: true },
     { id: 'c5', name: T('Demo Admit Studio (пример)', 'Demo Admit Studio (example)', 'Demo Admit Studio (namuna)'), city: T('Ташкент', 'Tashkent', 'Toshkent'), demo: true },
     { id: 'c6', name: T('Demo Asia & Russian Club (пример)', 'Demo Asia & Russian Club (example)', 'Demo Asia & Russian Club (namuna)'), city: T('Ташкент', 'Tashkent', 'Toshkent'), demo: true },
+    { id: 'c7', name: T('Demo Business & Trading School (пример)', 'Demo Business & Trading School (example)', 'Demo Business & Trading School (namuna)'), city: T('Ташкент', 'Tashkent', 'Toshkent'), demo: true },
   ];
-  const FORMAT = { offline: T('очно', 'in person', 'oflayn'), online: T('онлайн', 'online', 'onlayn'), hybrid: T('очно + онлайн', 'in person + online', 'oflayn + onlayn') };
+  const FORMAT ={ offline: T('очно', 'in person', 'oflayn'), online: T('онлайн', 'online', 'onlayn'), hybrid: T('очно + онлайн', 'in person + online', 'oflayn + onlayn') };
   const weeks = w => T(`${w} нед.`, `${w} wks`, `${w} hafta`);
   // key — к какому пункту требований относится курс; target — для IELTS/SAT целевой балл (подбор по значению в шаблоне)
   const course = (id, center, key, title, w, price, format, extra = {}) => ({ id, centerId: center, key, title, weeks: w, duration: weeks(w), priceUzs: price, format, formatLabel: FORMAT[format], demo: true, ...extra });
@@ -342,6 +373,10 @@
     course('k17', 'c6', 'japanese', T('Японский: от N5 до N3 / подготовка к EJU', 'Japanese: N5 to N3 / EJU prep', 'Yapon tili: N5 dan N3 gacha / EJU ga tayyorlov'), 24, 3300000, 'offline'),
     course('k18', 'c4', 'uzbmb', T('Подготовка к тесту uzbmb (3 предмета)', 'uzbmb test prep (3 subjects)', 'uzbmb testiga tayyorlov (3 fan)'), 16, 2000000, 'offline'),
     course('k19', 'c2', 'ucat', T('UCAT: тренировка для медицины', 'UCAT: medicine admissions practice', 'UCAT: tibbiyotga kirish mashqlari'), 6, 1800000, 'online'),
+    // демо-курсы под бизнес, трейдинг и авиацию (заглушки, позже заменим реальными партнёрами)
+    course('k20', 'c7', 'business', T('Основы бизнеса: идея, расчёт, первые клиенты', 'Business basics: idea, numbers, first customers', 'Biznes asoslari: gʻoya, hisob-kitob, birinchi mijozlar'), 8, 1900000, 'hybrid'),
+    course('k21', 'c7', 'trading', T('Основы трейдинга и управления рисками (без обещаний дохода)', 'Trading basics and risk management (no income promises)', 'Treyding asoslari va risklarni boshqarish (daromad va’da qilinmaydi)'), 8, 2100000, 'online'),
+    course('k22', 'c1', 'aviaeng', T('Английский для авиации: подготовка к шкале ICAO', 'Aviation English: ICAO scale prep', 'Aviatsiya ingliz tili: ICAO shkalasiga tayyorlov'), 12, 2700000, 'hybrid'),
   ];
 
   // coursesFor(template) → [{ itemId, itemTitle, courses:[{...course, center}] }]; пункты без курсов не возвращаются
