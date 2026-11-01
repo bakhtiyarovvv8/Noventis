@@ -250,11 +250,27 @@ async function api(path, opts = {}) {
 }
 
 let ME = null;
-async function loadMe() {
-  const r = await api('/api/me');
-  ME = r.data.user || null;
-  renderNavAuth();
-  return ME;
+let ME_OK = false;   // true — сервер ответил надёжно (200), и «гость» значит именно гость
+let ME_P = null;     // промис последней загрузки /api/me (чтобы дождаться его, а не гадать)
+function loadMe() {
+  ME_P = api('/api/me').then(r => {
+    ME = r.data.user || null;
+    ME_OK = r.ok;
+    renderNavAuth();
+    return ME;
+  });
+  ME_P.catch(() => {});
+  return ME_P;
+}
+// ждём, пока станет известно, кто пользователь (не запускает второй запрос)
+const whenMe = () => (ME_P || loadMe()).catch(() => null);
+
+// подсказка для главной: «пользователь вошёл» (см. main.js). Возвращает true, если запись удалась.
+function setHomeHint(on) {
+  try {
+    if (on) localStorage.setItem('kj_home_user', '1'); else localStorage.removeItem('kj_home_user');
+    return (localStorage.getItem('kj_home_user') === '1') === !!on;
+  } catch { return false; }
 }
 
 function renderNavAuth() {
@@ -268,7 +284,8 @@ function renderNavAuth() {
 }
 
 async function logout() {
-  await api('/api/logout', { method: 'POST' });
+  setHomeHint(false);
+  try { await api('/api/logout', { method: 'POST' }); } catch {}
   location.href = '/';
 }
 
@@ -326,6 +343,15 @@ async function loadFavs() {
   const r = ME ? await api('/api/favorites') : { ok: false };
   FAVS = new Map((r.ok ? r.data.favorites : []).map(f => [favKey(f.name, f.place), f]));
   return FAVS;
+}
+// Вход и избранное грузим в фоне: страница рисуется сразу, потом сердечки и nav-auth обновляются.
+// after(ME) вызывается, когда всё загрузилось (даже если сервер не ответил — тогда ME = null).
+function loadAuthBg(after) {
+  return loadMe().then(() => loadFavs()).catch(() => {}).then(() => {
+    paintHearts();
+    if (after) { try { Promise.resolve(after(ME)).catch(e => console.error(e)); } catch (e) { console.error(e); } }
+    return ME;
+  });
 }
 const heart = (name, place, web = '') => {
   const on = FAVS && FAVS.has(favKey(name, place));

@@ -251,9 +251,13 @@ function openForm(course) {
     e.preventDefault();
     back.querySelectorAll('.st-err').forEach(el => { el.textContent = ''; });
     const btn = back.querySelector('#st-send');
+    if (btn.disabled) return;
+    const btnText = btn.textContent;
     btn.disabled = true;
-    const r = await api('/api/leads', { method: 'POST', body: leadPayload(course, { name: form.name.value.trim(), phone: form.phone.value.trim(), city: form.city.value.trim() }) });
+    btn.textContent = X('Отправляем…', 'Sending…', 'Yuborilmoqda…');
+    const r = await api('/api/leads', { method: 'POST', body: leadPayload(course, { name: form.name.value.trim(), phone: form.phone.value.trim(), city: form.city.value.trim() }) }).catch(() => ({ ok: false, status: 0, data: {} }));
     btn.disabled = false;
+    btn.textContent = btnText;
     if (r.ok) {
       back.querySelector('.modal').innerHTML = `<h3>${X('Заявка сохранена', 'Request saved', 'Ariza saqlandi')}</h3>
         <p>${course.demo
@@ -276,9 +280,10 @@ function openForm(course) {
 // ---------- запуск ----------
 document.addEventListener('DOMContentLoaded', async () => {
   readUrl();
-  await loadMe(); await loadFavs();
-  // последний результат теста: направление и запасные, если их нет в адресе
-  if (ME) {
+  render();
+  // вход и последний результат теста — в фоне; когда придут, дорисовываем
+  loadAuthBg(async () => {
+    if (!ME) return;
     const r = await api('/api/results');
     const last = (r.data.results || []).find(x => x.category === 'university' && x.summary && Array.isArray(x.summary.fields) && x.summary.fields.length);
     if (last) {
@@ -288,8 +293,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         ST.field = fs[0].id;
         ST.alts = fs.slice(1, 3).map(f => f.id);
       }
+      render();
     }
-  }
-  render();
+  });
   gsap.from('.page-head > *, .st-block', { y: 30, opacity: 0, stagger: .07, duration: 1, ease: 'expo.out' });
 });

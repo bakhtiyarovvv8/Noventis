@@ -128,6 +128,7 @@ document.addEventListener('click', async e => {
   if (e.target.closest('#uniPick')) return pickUni();
   if (e.target.closest('#uniClear')) { UNI = null; fillForm(); return render(); }
   if (!e.target.closest('#save')) return;
+  await whenMe();
   if (!ME) { toast(T3('Войди, чтобы сохранять расчёты', 'Log in to save calculations', 'Hisoblarni saqlash uchun kiring')); setTimeout(() => location.href = '/auth?next=' + encodeURIComponent(location.pathname + location.search), 900); return; }
   const r = await api('/api/calcs', { method: 'POST', body: { kind: 'cost', data: last } });
   toast(r.ok ? T3('Расчёт сохранён в кабинете', 'Saved to your dashboard', 'Hisob kabinetda saqlandi') : t(r.data.error === 'too_many' ? 'err_too_many' : 'err_server'));
@@ -135,7 +136,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('langchange', () => { fillForm(); render(); });
 
 document.addEventListener('DOMContentLoaded', async () => {
-  loadMe();
+  loadMe().catch(() => {});
   fillForm();
   render();
   gsap.from('.page-head > *, .card', { y: 30, opacity: 0, stagger: .06, duration: 1, ease: 'expo.out' });

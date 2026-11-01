@@ -114,7 +114,7 @@ app.addEventListener('change', e => {
 addEventListener('popstate', route);
 document.addEventListener('langchange', route);
 document.addEventListener('DOMContentLoaded', async () => {
-  await loadMe(); await loadFavs();
+  loadAuthBg();
   route();
   gsap.from('.page-head > *', { y: 30, opacity: 0, stagger: .06, duration: 1, ease: 'expo.out' });
 });

@@ -29,7 +29,7 @@ function testsBlock() {
   return Object.entries(CATEGORIES).filter(([k]) => !isHidden(k)).map(([k, c]) => {
     const mine = RESULTS.filter(r => r.category === k);
     return `<article class="card cab-test">
-      <div class="cab-test-head"><img src="${c.img}" alt=""><div><b>${catTitle(k)}</b><span>${t('rt_count')}: ${mine.length}</span></div>
+      <div class="cab-test-head"><img src="${c.bg || c.img}" alt=""><div><b>${catTitle(k)}</b><span>${t('rt_count')}: ${mine.length}</span></div>
         <a class="btn ${mine.length ? 'btn-ghost' : 'btn-gold'}" href="/test?cat=${k}">${mine.length ? t('home_again') : t('start_track')} →</a></div>
       ${mine.length ? `<div class="res-list">${mine.map((r, i) => `<div class="res-item" data-id="${r.id}">
           <div class="glyph">${mine.length - i}</div>
@@ -165,6 +165,7 @@ app.addEventListener('click', async e => {
 document.addEventListener('favchange', () => render(false));
 document.addEventListener('langchange', () => render(false));
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!app.children.length) app.innerHTML = `<div class="loader"><div class="orbit"></div></div>`;
   if (!await loadMe()) { location.href = '/auth?next=/profile'; return; }
   const [, r, c, ev, p, ld] = await Promise.all([loadFavs(), api('/api/results'), api('/api/calcs'), api('/api/events'), api('/api/plan'), api('/api/leads/mine')]);
   LEADS = ld.ok ? ld.data.leads : [];

@@ -161,6 +161,7 @@ $('out').addEventListener('click', e => {
 });
 $('tip').addEventListener('click', async e => {
   if (!e.target.closest('#save')) return;
+  await whenMe();
   if (!ME) { toast(T3('Войди, чтобы сохранять расчёты', 'Log in to save calculations', 'Hisoblarni saqlash uchun kiring')); setTimeout(() => location.href = '/auth?next=' + encodeURIComponent(location.pathname + location.search), 900); return; }
   const r = await api('/api/calcs', { method: 'POST', body: { kind: 'chances', data: last } });
   toast(r.ok ? T3('Расчёт сохранён в кабинете', 'Saved to your dashboard', 'Hisob kabinetda saqlandi') : t(r.data.error === 'too_many' ? 'err_too_many' : 'err_server'));
@@ -169,7 +170,7 @@ document.addEventListener('langchange', () => { fillForm(); render(); });
 document.addEventListener('favchange', render);
 
 document.addEventListener('DOMContentLoaded', async () => {
-  await loadMe(); await loadFavs();
+  loadAuthBg();
   fillForm();
   if (saved.sat) $('sat').value = saved.sat;
   if (saved.gpa) $('gpa').value = saved.gpa;

@@ -11,18 +11,7 @@
   <link rel="stylesheet" href="/css/style.css">
   <link rel="preload" as="image" href="/img/m/space.jpg" media="(max-width: 820px)">
   <link rel="preload" as="image" href="/img/d/space.jpg" media="(min-width: 821px)">
-  <script>
-    // облегчённый режим: телефоны, слабые устройства, «уменьшить анимацию»
-    (function () {
-      var m = function (q) { return window.matchMedia && matchMedia(q).matches; };
-      var weak = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.deviceMemory && navigator.deviceMemory <= 4);
-      var touch = m('(pointer: coarse)') || innerWidth <= 820;
-      var reduced = m('(prefers-reduced-motion: reduce)');
-      window.NV = { touch: touch, lite: touch || weak || reduced, reduced: reduced };
-      if (NV.lite) document.documentElement.classList.add('lite');
-      if (touch) document.documentElement.classList.add('touch');
-    })();
-  </script>
+  <script src="/js/nv.js"></script>
 </head>
 <body>
   <header class="nav">

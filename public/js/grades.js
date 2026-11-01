@@ -201,7 +201,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('langchange', () => { renderStatic(); renderGrade(); renderEnglish(); });
 
   document.addEventListener('DOMContentLoaded', async () => {
-    try { await loadMe(); } catch {}
+    loadMe().catch(() => {});
     renderStatic(); renderGrade(); renderEnglish();
     gsap.from('.page-head > *, .card', { y: 30, opacity: 0, stagger: .06, duration: 1, ease: 'expo.out' });
   });

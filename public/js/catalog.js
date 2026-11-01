@@ -56,7 +56,7 @@ document.addEventListener('langchange', () => { if (FD) search(); });
 document.addEventListener('DOMContentLoaded', async () => {
   $list.innerHTML = `<div class="loader" style="min-height:30vh"><div class="orbit"></div></div>`;
   $q.value = params.get('q') || '';
-  await loadMe(); await loadFavs();
+  loadAuthBg();
   FD = mountFinder(document.getElementById('finder'), { onChange: () => ROWS.length && search(), limit: 15 });
   FD.setQuery($q.value);
   const data = await fetch('/data/universities.json').then(r => r.json());

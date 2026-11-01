@@ -34,7 +34,6 @@ addEventListener('resize', () => {
 });
 
 // --- треки. У вошедшего на карточке — сколько раз тест уже пройден
-let RESULTS = null;
 function renderTracks() {
   const grid = document.getElementById('tracks-grid');
   // Пока вместо трёх карточек одна кнопка (карточки по CATEGORIES и isHidden() вернутся, если раскрыть 'work'/'prep')
@@ -49,9 +48,10 @@ function renderTracks() {
 // --- заголовок героя построчно; у вошедшего — приветствие «Начнём путь»
 function splitHero() {
   const h = document.querySelector('.hero-title');
-  h.innerHTML = t(ME ? 'home_title' : 'hero_title').split('<br>').map(l => `<span class="line"><span>${l}</span></span>`).join('');
-  if (ME) {
-    document.querySelector('.hero .kicker').textContent = `${t('hello')}, ${ME.name}`;
+  const u = ME || document.body.classList.contains('user-home');
+  h.innerHTML = t(u ? 'home_title' : 'hero_title').split('<br>').map(l => `<span class="line"><span>${l}</span></span>`).join('');
+  if (u) {
+    if (ME) document.querySelector('.hero .kicker').textContent = `${t('hello')}, ${ME.name}`;
     document.querySelector('.hero .sub').innerHTML = t('home_sub');
   }
   return h.querySelectorAll('.line > span');
@@ -168,20 +168,38 @@ function reveals() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   // вошедший пользователь сразу видит три теста; пролёт и рассказ о сайте — только для гостей
-  if (await loadMe()) {
+  // Главная рисуется сразу, не ждём сервер. Вид (гость / вошедший) берём из подсказки в localStorage,
+  // а настоящий ответ /api/me приходит в фоне; если подсказка не совпала — страница перезагружается один раз.
+  let hint = false;
+  try { hint = localStorage.getItem('kj_home_user') === '1'; } catch {}
+  if (hint) {
     document.body.classList.add('user-home');
-    const r = await api('/api/results');
-    RESULTS = r.ok ? r.data.results : [];
     renderTracks();
     intro();
     reveals();
-    return;
+  } else {
+    renderTracks();
+    intro();
+    flight();
+    world();
+    reveals();
   }
-  renderTracks();
-  intro();
-  flight();
-  world();
-  reveals();
+  loadMe().then(me => {
+    if (!ME_OK) return; // сервер не ответил надёжно (502/429/403) — ничего не меняем
+    if (me) {
+      const k = document.querySelector('.hero .kicker');
+      if (k) k.textContent = `${t('hello')}, ${me.name}`;
+      if (!hint) setHomeHint(true); // в следующий раз главная сразу нарисуется как для вошедшего
+      return;
+    }
+    // подсказка устарела (вышел на другом устройстве): снимаем и перезагружаем, но не больше раза за вкладку
+    // и только если подсказка реально снялась и sessionStorage работает
+    if (!hint) return;
+    let once = false;
+    try { once = sessionStorage.getItem('kj_home_reload') === '1'; sessionStorage.setItem('kj_home_reload', '1'); if (sessionStorage.getItem('kj_home_reload') !== '1') once = true; } catch { once = true; }
+    const cleared = setHomeHint(false); // подсказку снимаем всегда
+    if (!once && cleared) location.reload();
+  }).catch(() => {});
   // пересчёт после загрузки картинок делает сам ScrollTrigger (событие load, см. autoRefreshEvents)
 });
 

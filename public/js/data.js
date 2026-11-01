@@ -1721,17 +1721,17 @@ const needsPortfolio = id => ['design', 'arch', 'media'].includes(id) || !!FIELD
 
 const CATEGORIES = {
   university: {
-    title: L('Университет', 'University'), img: '/img/campus.jpg',
+    title: L('Университет', 'University'), img: '/img/campus.jpg', bg: '/img/bg/campus.jpg',
     lead: L('Определим твои сильные стороны и подберём направление и вузы по всему миру.', 'We’ll find your strengths and match you with fields and universities worldwide.'),
     questions: [...PROFILE, 'u_area', 'u_abilities', 'u_day', 'u_task', 'u_value', 'u_years', 'u_where', 'u_budget'],
   },
   work: {
-    title: L('Работа', 'Career'), img: '/img/work.jpg',
+    title: L('Работа', 'Career'), img: '/img/work.jpg', bg: '/img/bg/work.jpg',
     lead: L('Подберём профессии под твои навыки, зарплаты в Узбекистане и мире, где они нужны.', 'We’ll match careers to your skills, with salaries in Uzbekistan and worldwide.'),
     questions: [...PROFILE, 'u_area', 'w_exp', 'w_skills', 'w_free', 'u_task', 'w_format', 'w_value', 'w_where'],
   },
   prep: {
-    title: L('Подготовка к вузу', 'University prep'), img: '/img/prep.jpg',
+    title: L('Подготовка к вузу', 'University prep'), img: '/img/prep.jpg', bg: '/img/bg/prep.jpg',
     lead: L('Составим личный план: экзамены, сроки, гранты и расписание подготовки.', 'We’ll build your personal plan: exams, deadlines, grants and a study schedule.'),
     questions: [...PROFILE, 'r_when', 'r_target', 'r_field', 'r_grades', 'r_exams', 'r_hours', 'r_weak'],
   },

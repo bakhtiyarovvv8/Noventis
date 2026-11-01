@@ -217,6 +217,7 @@ footer .container { display: flex; justify-content: space-between; gap: 20px; fl
 .auth { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100svh; }
 .auth-visual { position: relative; overflow: hidden; }
 .auth-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: drift 30s ease-in-out infinite alternate; }
+html.lite .auth-visual img { animation: none; transform: scale(1.1); }
 @keyframes drift { from { transform: scale(1.1) translate(0, 0); } to { transform: scale(1.25) translate(-3%, 2%); } }
 .auth-visual::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 40%, var(--bg)), linear-gradient(0deg, rgba(6,7,11,.85), transparent 50%); }
 .auth-visual .quote { position: absolute; z-index: 1; left: 48px; bottom: 56px; max-width: 460px; font-family: var(--display); font-size: clamp(22px, 2.2vw, 32px); line-height: 1.25; }
@@ -261,6 +262,12 @@ footer .container { display: flex; justify-content: space-between; gap: 20px; fl
 .test-bg { position: fixed; inset: 0; z-index: -1; }
 .test-bg img { width: 100%; height: 100%; object-fit: cover; filter: blur(30px) brightness(.32) saturate(1.2); transform: scale(1.2); transition: opacity 1s; }
 .test-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at top, transparent, var(--bg) 85%); }
+/* облегчённый режим: без тяжёлого filter и scale, затемнение — полупрозрачным слоем */
+html.lite .test-bg img { filter: none; transform: none; }
+html.lite .test-bg::after { background: radial-gradient(ellipse at top, rgba(6,7,11,.68), var(--bg) 85%); }
+html.lite .track-done, html.lite .modal-back { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html.lite .track-done { background: rgba(6,7,11,.9); }
+html.lite .modal-back { background: rgba(6,7,11,.88); }
 .test-wrap { width: min(860px, 100% - 32px); margin: 0 auto; padding: 120px 0 80px; }
 .progress-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; font-size: 13px; color: var(--ink-3); }
 .progress-row .sect { color: var(--gold); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; }

@@ -165,10 +165,32 @@ async function finish() {
   app.innerHTML = `<div class="loader"><div class="orbit"></div><p>${t('analyzing')}</p></div>`;
   const summary = buildSummary();
   current = { category: CAT, answers, summary };
-  const [r] = await Promise.all([api('/api/results', { method: 'POST', body: current }), new Promise(r => setTimeout(r, 1600))]);
-  if (r.ok) current.id = r.data.id;
+  const saving = saveResult(current);
+  await new Promise(r => setTimeout(r, 1600));
   renderResult();
-  if (r.ok) toast(t('saved'));
+  saving.then(afterSave);
+}
+
+// сохранение результата — в фоне; ошибки страницу не ломают. Итог: 'ok' | 'auth' (гость) | 'fail'
+async function saveResult(cur) {
+  try {
+    await whenMe();
+    if (!ME && ME_OK) return 'auth';
+    const r = await api('/api/results', { method: 'POST', body: cur });
+    if (r.ok) { cur.id = r.data.id; return 'ok'; }
+    return r.status === 401 ? 'auth' : 'fail';
+  } catch { return 'fail'; }
+}
+function afterSave(res) {
+  if (res === 'ok') return toast(t('saved'));
+  if (res !== 'auth' || view !== 'result' || document.getElementById('save-note')) return;
+  const next = encodeURIComponent(location.pathname + location.search);
+  const n = document.createElement('div');
+  n.id = 'save-note';
+  n.className = 'card';
+  n.style.cssText = 'margin:0 0 18px;padding:16px 20px;border:1px solid var(--gold)';
+  n.innerHTML = `${T3('Результат не сохранён: войдите, чтобы он появился в кабинете.', 'The result is not saved: log in to keep it in your dashboard.', 'Natija saqlanmadi: kabinetda saqlash uchun kiring.')} <a href="/auth?next=${next}" style="color:var(--gold);font-weight:700">${T3('Войти', 'Log in', 'Kirish')}</a>`;
+  app.prepend(n);
 }
 
 // ---------- рендер результата ----------
@@ -402,7 +424,7 @@ function renderResult() {
     .map(k => `<a class="btn btn-ghost" href="/test?cat=${k}">${tx(CATEGORIES[k].title)} →</a>`).join('');
   const date = (current.created_at ? new Date(current.created_at.replace(' ', 'T') + 'Z') : new Date())
     .toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
-  app.innerHTML = `<div class="print-head"><b>Noventis<span>.</span></b><span>${t('report_for')} ${escapeHtml(ME.name)} · ${t('report_date')}: ${date}</span></div>`
+  app.innerHTML = `<div class="print-head"><b>Noventis<span>.</span></b><span>${t('report_for')} ${escapeHtml(ME ? ME.name : '')} · ${t('report_date')}: ${date}</span></div>`
     + html + `<div class="result-actions">
       <button class="btn btn-gold" id="pdf">${t('pdf_btn')}</button>
       <button class="btn btn-ghost" id="share">${t('share_btn')} ↗</button>
@@ -610,10 +632,10 @@ async function adFinish() {
   app.innerHTML = `<div class="loader"><div class="orbit"></div><p>${t('analyzing')}</p></div>`;
   const summary = ADAPTIVE.result(ad);
   current = { category: 'university', answers: summary.answers, summary, adaptive: true };
-  const [r] = await Promise.all([api('/api/results', { method: 'POST', body: current }), new Promise(r => setTimeout(r, 1600))]);
-  if (r.ok) current.id = r.data.id;
+  const saving = saveResult(current);
+  await new Promise(r => setTimeout(r, 1600));
   renderAdaptiveResult();
-  if (r.ok) toast(t('saved'));
+  saving.then(afterSave);
 }
 
 // ссылка «К вузам» — та же, что на экране результата и в кабинете
@@ -636,7 +658,7 @@ function renderAdaptiveResult() {
       <p class="desc">${tx(G.desc)}</p>
     </article>`;
   }).join('');
-  app.innerHTML = `<div class="print-head"><b>Noventis<span>.</span></b><span>${t('report_for')} ${escapeHtml(ME.name)} · ${t('report_date')}: ${date}</span></div>
+  app.innerHTML = `<div class="print-head"><b>Noventis<span>.</span></b><span>${t('report_for')} ${escapeHtml(ME ? ME.name : '')} · ${t('report_date')}: ${date}</span></div>
     <div class="result-head">
       <span class="kicker">${t('res_kicker')}</span>
       <h1>${T3('Твоё направление', 'Your field', 'Sizning yoʻnalishingiz')}</h1>
@@ -670,20 +692,40 @@ document.addEventListener('langchange', () => {
 });
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const me = await loadMe();
-  if (!me) { location.href = '/auth?next=' + encodeURIComponent(location.pathname + location.search); return; }
-  await loadFavs();
   const rid = params.get('result');
+  const started = () => !!adNode || ad.length > 0 || view === 'result';
+  const goAuth = () => { location.href = '/auth?next=' + encodeURIComponent(location.pathname + location.search); };
+  if (!rid) {
+    // тест рисуется сразу; вход проверяем в фоне
+    document.getElementById('bg').src = cat.bg || cat.img;
+    adIntro();
+    loadAuthBg(async me => {
+      if (!me) { if (ME_OK && !started()) goAuth(); return; }
+      if (started()) return;
+      // тест уже проходили — спрашиваем, точно ли пройти ещё раз
+      const prev = ((await api('/api/results')).data.results || []).filter(x => x.category === 'university');
+      if (!prev.length || started()) return;
+      const v = await ask(t('rt_title'), `${t('rt_text')}<br><br><b>${t('rt_count')}: ${prev.length}</b>`, [
+        { v: 'yes', label: t('rt_yes'), gold: true }, { v: 'last', label: t('rt_last') }, { v: null, label: t('cancel') }]);
+      if (v === 'last') { location.href = '/test?result=' + prev[0].id; return; }
+      if (v !== 'yes') location.href = document.referrer.startsWith(location.origin) ? document.referrer : '/';
+    });
+    return;
+  }
+  app.innerHTML = `<div class="loader"><div class="orbit"></div><p>${t('analyzing')}</p></div>`;
+  const me = await loadMe().catch(() => null);
+  if (!me) { goAuth(); return; }
+  await loadFavs();
   if (rid) {
     const r = await api('/api/results/' + encodeURIComponent(rid));
     if (r.ok && CATEGORIES[r.data.category] && !isHidden(r.data.category)) {
       current = r.data;
-      document.getElementById('bg').src = CATEGORIES[current.category].img;
+      document.getElementById('bg').src = CATEGORIES[current.category].bg || CATEGORIES[current.category].img;
       return isAdResult(current) ? renderAdaptiveResult() : renderResult();
     }
     // результат старого скрытого теста («Работа» / «Подготовка») — объясняем и ведём к новому тесту
     if (r.ok && CATEGORIES[r.data.category] && isHidden(r.data.category)) {
-      document.getElementById('bg').src = cat.img;
+      document.getElementById('bg').src = cat.bg || cat.img;
       await ask(tx({ ru: 'Этот тест больше не используется', en: 'This test is no longer used', uz: 'Bu test endi ishlatilmaydi' }),
         tx({ ru: 'Этот тест больше не используется — пройдите новый тест.', en: 'This test is no longer used — take the new test.', uz: 'Bu test endi ishlatilmaydi — yangi testni topshiring.' }),
         [{ v: 'yes', label: tx({ ru: 'Пройти новый тест', en: 'Take the new test', uz: 'Yangi testni topshirish' }), gold: true }]);
@@ -691,14 +733,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
   }
-  document.getElementById('bg').src = cat.img;
-  // тест уже проходили — сначала спрашиваем, точно ли пройти ещё раз
-  const prev = ((await api('/api/results')).data.results || []).filter(x => x.category === 'university');
-  if (prev.length) {
-    const v = await ask(t('rt_title'), `${t('rt_text')}<br><br><b>${t('rt_count')}: ${prev.length}</b>`, [
-      { v: 'yes', label: t('rt_yes'), gold: true }, { v: 'last', label: t('rt_last') }, { v: null, label: t('cancel') }]);
-    if (v === 'last') { location.href = '/test?result=' + prev[0].id; return; }
-    if (v !== 'yes') { location.href = document.referrer.startsWith(location.origin) ? document.referrer : '/'; return; }
-  }
+  document.getElementById('bg').src = cat.bg || cat.img;
   adIntro();
 });

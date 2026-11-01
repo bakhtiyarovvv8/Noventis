@@ -357,6 +357,7 @@ app.addEventListener('click', async e => {
 document.addEventListener('langchange', render);
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!app.children.length) app.innerHTML = `<div class="loader"><div class="orbit"></div></div>`;
   if (!await loadMe()) { location.href = '/auth?next=' + encodeURIComponent(location.pathname + location.search); return; }
   await loadFavs();
   const [p, results] = await Promise.all([api('/api/plan'), api('/api/results'), loadEvents()]);

@@ -305,7 +305,7 @@ document.addEventListener('langchange', () => { renderStatic(); showSug(); hideS
 document.addEventListener('favchange', () => { renderPick(); paintHearts(); });
 
 document.addEventListener('DOMContentLoaded', async () => {
-  await loadMe(); await loadFavs();
   renderStatic(); save(); renderAll();
+  loadAuthBg(() => { renderPick(); renderOut(); });
   gsap.from('.page-head > *, .card', { y: 30, opacity: 0, stagger: .06, duration: 1, ease: 'expo.out' });
 });
