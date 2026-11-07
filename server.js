@@ -114,6 +114,26 @@ const ready = db.batch([
   'CREATE INDEX IF NOT EXISTS leads_created ON leads(created_at)',
   'CREATE INDEX IF NOT EXISTS leads_phone ON leads(phone)',
   'CREATE INDEX IF NOT EXISTS leads_user ON leads(user_id)',
+  // посещения: свой счётчик. IP не храним. day — YYYY-MM-DD по Ташкенту (UTC+5), ts — UTC, vid — анонимный id из браузера,
+  // device: mobile | tablet | desktop, ref — только хост реферера, lang: ru | en | uz
+  `CREATE TABLE IF NOT EXISTS visits (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    day TEXT NOT NULL,
+    ts TEXT NOT NULL DEFAULT (datetime('now')),
+    path TEXT NOT NULL,
+    vid TEXT NOT NULL,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    device TEXT NOT NULL DEFAULT 'desktop',
+    ref TEXT NOT NULL DEFAULT '',
+    lang TEXT NOT NULL DEFAULT 'ru'
+  )`,
+  // покрывающий индекс для stats (все запросы по visits идут только по нему, без чтения таблицы); старый visits_day он заменяет
+  // ref тоже в индексе — иначе запрос «источники» читает таблицу
+  'CREATE INDEX IF NOT EXISTS visits_cover2 ON visits(day, vid, path, device, ref)',
+  'DROP INDEX IF EXISTS visits_cover',
+  'DROP INDEX IF EXISTS visits_day',
+  'CREATE INDEX IF NOT EXISTS visits_user ON visits(user_id, ts)',
+  'CREATE INDEX IF NOT EXISTS results_created ON results(created_at)',
 ], 'write').then(async () => {
   // миграция для баз, где leads уже есть: поле is_demo (1 — курс-пример)
   const cols = await db.execute('PRAGMA table_info(leads)');
@@ -188,14 +208,16 @@ function json(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+function noContent(res) { res.writeHead(204, { 'Cache-Control': 'no-store' }); res.end(); }
+
 class HttpError extends Error { constructor(status, code) { super(code); this.status = status; } }
 
-function readBody(req) {
+function readBody(req, maxBytes = 200_000) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
     req.on('data', c => {
       size += c.length;
-      if (size > 200_000) { reject(new HttpError(413, 'too_large')); req.destroy(); return; }
+      if (size > maxBytes) { reject(new HttpError(413, 'too_large')); req.destroy(); return; }
       chunks.push(c);
     });
     req.on('end', () => {
@@ -257,7 +279,8 @@ function jsonField(v) {
   return t.length <= 4096 ? t : null;
 }
 const parseJson = t => { try { return t ? JSON.parse(t) : null; } catch { return null; } };
-const leadOut = r => ({ ...r, test_summary: parseJson(r.test_summary), countries: parseJson(r.countries), unis: parseJson(r.unis) });
+// ip наружу не отдаём (он нужен только серверу для лимита заявок)
+const leadOut = ({ ip: _ip, ...r }) => ({ ...r, test_summary: parseJson(r.test_summary), countries: parseJson(r.countries), unis: parseJson(r.unis) });
 
 // доступ админа: заголовок x-admin-token или Authorization: Bearer; без ADMIN_TOKEN (≥16 символов) в .env — всегда 403
 const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || '').trim();
@@ -267,6 +290,81 @@ function isAdmin(req) {
   const t = str(req.headers['x-admin-token']) || bearer;
   return !!t && safeEqual(t, ADMIN_TOKEN);
 }
+// роль admin по входу: email пользователя есть в ADMIN_EMAILS (через запятую, без учёта регистра)
+const ADMIN_EMAILS = new Set((process.env.ADMIN_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+const isAdminUser = u => !!u && ADMIN_EMAILS.has(str(u.email).trim().toLowerCase());
+
+// ---------- посещения ----------
+// Белый список страниц: public/*.html → /имя, index → /
+const VISIT_PATHS = new Set(['/']);
+try {
+  for (const f of fs.readdirSync(PUBLIC)) if (f.endsWith('.html') && f !== 'index.html' && f !== 'admin.html') VISIT_PATHS.add('/' + f.slice(0, -5));
+} catch { /* public нет — остаётся только / */ }
+const OWN_HOSTS = new Set(['noventis.pages.dev', 'noventis.onrender.com', 'localhost', '127.0.0.1',
+  ...(process.env.SITE_HOSTS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)]);
+// лимиты записи визитов: IP+vid 300/час, IP 3000/час (NAT мобильных операторов), весь сервер 200/минуту
+const visitIpHits = new Map(), visitIpVidHits = new Map();
+const VISIT_WINDOW = 36e5;
+const visitGlobal = { n: 0, t: 0 };
+const VISIT_CAP_PER_MIN = Math.max(1, parseInt(process.env.VISIT_CAP_PER_MIN, 10) || 200);   // тесты задают свой
+function visitCount(map, key, max) {
+  const now = Date.now(), rec = map.get(key);
+  if (!rec || now - rec.t > VISIT_WINDOW) {
+    if (map.size >= 100_000) map.clear();   // страховка от раздувания
+    map.set(key, { n: 1, t: now }); return false;
+  }
+  return ++rec.n > max;
+}
+function visitGlobalOver() {
+  const now = Date.now();
+  if (now - visitGlobal.t > 6e4) { visitGlobal.t = now; visitGlobal.n = 0; }
+  return ++visitGlobal.n > VISIT_CAP_PER_MIN;   // 200/мин ≈ 8,6 млн строк в месяц максимум — ниже бесплатных 10 млн записей Turso
+}
+// день по Ташкенту (UTC+5)
+const tashkentDay = (offsetDays = 0) => new Date(Date.now() + 5 * 36e5 + offsetDays * 864e5).toISOString().slice(0, 10);
+// Общая запись визита (POST /api/visit и GET /api/me?vp=…). Ничего не бросает наружу, при неверном вводе или лимите молча выходит.
+async function recordVisit(req, ip, b, user) {
+  try {
+    if (BOT_RE.test(str(req.headers['user-agent']))) return;
+    const p = visitPath(b.path), vid = str(b.vid);
+    if (!p || !/^[A-Za-z0-9_-]{1,40}$/.test(vid)) return;
+    if (visitCount(visitIpHits, ip, 3000) || visitCount(visitIpVidHits, ip + '|' + vid, 300) || visitGlobalOver()) return;
+    await run(`INSERT INTO visits (day, ts, path, vid, user_id, device, ref, lang)
+      VALUES (date('now', '+5 hours'), datetime('now'), ?, ?, ?, ?, ?, ?)`,
+    p, vid, user ? user.id : null, visitDevice(req.headers['user-agent']), visitRef(b.ref, req),
+    ['ru', 'en', 'uz'].includes(b.lang) ? b.lang : 'ru');
+  } catch (e) { console.error(e); }
+}
+function visitPath(v) {
+  let p = str(v).split(/[?#]/)[0];
+  if (p.length > 100) return '';
+  p = p.replace(/\.html$/, '').replace(/\/+$/, '');
+  if (p === '' || p === '/index') p = '/';
+  return VISIT_PATHS.has(p) ? p : '';
+}
+function visitDevice(ua) {
+  ua = str(ua);
+  if (/ipad|tablet/i.test(ua) || (/android/i.test(ua) && !/mobile/i.test(ua))) return 'tablet';
+  if (/mobi|iphone|ipod|android/i.test(ua)) return 'mobile';
+  return 'desktop';
+}
+// только хост реферера; свой домен и мусор → ''
+function visitRef(v, req) {
+  const s = str(v).trim();
+  if (!s || s.length > 500) return '';
+  let host;
+  try { host = new URL(s).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; }
+  if (!host || host.length > 100 || !/^[a-z0-9.\-]+$/.test(host)) return '';
+  const own = [req.headers.host, req.headers['x-forwarded-host']].map(h => str(h).split(':')[0].toLowerCase().replace(/^www\./, ''));
+  if (OWN_HOSTS.has(host) || own.includes(host) || host.endsWith('.noventis.pages.dev')) return '';
+  return host;
+}
+const BOT_RE = /bot|crawl|spider|slurp|headless|preview|facebookexternalhit|lighthouse|monitor|curl\/|wget/i;
+// хранится ровно 180 дней по Ташкенту: сегодня + 179 предыдущих
+const cleanVisits = () => run(`DELETE FROM visits WHERE day < date('now', '+5 hours', '-179 days')`).catch(e => console.error(e));
+// поле направления из результата: у адаптивного теста summary.top[0].id, у старых — summary.fields[0].id
+const FIELD_SQL = `COALESCE(json_extract(summary, '$.top[0].id'), json_extract(summary, '$.fields[0].id'))`;
+const likeEsc = s => s.replace(/[\\%_]/g, c => '\\' + c);
 const csvCell = v => {
   let s = String(v ?? '');
   if ((/^[=+\-@\t\r]/.test(s) || /^[=+\-@]/.test(s.replace(/^[\s ]+/, ''))) && !/^\+998\d{9}$/.test(s)) s = "'" + s;   // защита от формул в Excel
@@ -298,6 +396,17 @@ async function api(req, res, url) {
 
   const route = `${req.method} ${url.pathname}`;
   const ip = clientIp(req);
+
+  // Счётчик посещений: всегда 204, при неверном вводе или лимите — молча без записи. Свои лимиты, общий не расходует. Тело до 2 КБ.
+  if (route === 'POST /api/visit') {
+    try {
+      if (BOT_RE.test(str(req.headers['user-agent']))) return noContent(res);
+      const b = await readBody(req, 2048);
+      await recordVisit(req, ip, b, await currentUser(req));
+    } catch (e) { if (!(e instanceof HttpError)) console.error(e); }
+    return noContent(res);
+  }
+
   if (overLimit(apiHits, ip, 300)) return json(res, 429, { error: 'too_many' });
 
   if (route === 'GET /api/health') return json(res, 200, { ok: true });
@@ -313,7 +422,8 @@ async function api(req, res, url) {
     if (email.length > 254 || !EMAIL_RE.test(email)) return json(res, 400, { error: 'email_invalid' });
     if (password.length < 8) return json(res, 400, { error: 'password_short' });
     if (password.length > 200) return json(res, 400, { error: 'bad_json' });
-    if (await one('SELECT 1 FROM users WHERE email = ?', email)) return json(res, 409, { error: 'email_taken' });
+    // админский адрес нельзя занять новой регистрацией: роль получает только уже существующий аккаунт
+    if (ADMIN_EMAILS.has(email) || await one('SELECT 1 FROM users WHERE email = ?', email)) return json(res, 409, { error: 'email_taken' });
     const salt = crypto.randomBytes(16).toString('hex');
     const r = await run('INSERT INTO users (name, email, pass_hash, salt) VALUES (?, ?, ?, ?)',
       name.slice(0, 60), email, await hashPassword(password, salt), salt);
@@ -343,10 +453,105 @@ async function api(req, res, url) {
 
   // ---------- админ: заявки (по ADMIN_TOKEN, не по входу пользователя) ----------
   if (url.pathname.startsWith('/api/admin/')) {
-    if (!isAdmin(req)) {
+    // админ: верный ADMIN_TOKEN или сессия пользователя, чей email в ADMIN_EMAILS
+    if (!isAdmin(req) && !isAdminUser(await currentUser(req))) {
       overLimit(authHits, ip + '|admin', 10);   // считаем попытки; после 10 неудач — 429
       return json(res, authHits.get(ip + '|admin').n > 10 ? 429 : 403, { error: authHits.get(ip + '|admin').n > 10 ? 'too_many' : 'forbidden' });
     }
+
+    if (route === 'GET /api/admin/stats') {
+      const days = Math.min(365, Math.max(1, parseInt(url.searchParams.get('days'), 10) || 30));
+      const today = tashkentDay();   // «сегодня» и периоды — по Ташкенту (UTC+5)
+      const from = tashkentDay(-(days - 1));
+      const [t, dayRows, pages, devices, refs, fields] = await Promise.all([
+        // views_* и visitors_today берём из строк по дням (ниже), здесь только то, чего там нет
+        one(`SELECT
+          (SELECT COUNT(*) FROM users) AS users,
+          (SELECT COUNT(*) FROM users WHERE created_at >= datetime('now', '-7 days')) AS users_new_7d,
+          (SELECT COUNT(*) FROM results) AS results,
+          (SELECT COUNT(*) FROM leads) AS leads,
+          (SELECT COUNT(*) FROM leads WHERE status = 'new') AS leads_new,
+          (SELECT COUNT(DISTINCT vid) FROM visits WHERE day >= ?1) AS visitors_period`, from),
+        all('SELECT day, COUNT(*) AS views, COUNT(DISTINCT vid) AS visitors FROM visits WHERE day >= ? GROUP BY day', from),
+        all('SELECT path, COUNT(*) AS views, COUNT(DISTINCT vid) AS visitors FROM visits WHERE day >= ? GROUP BY path ORDER BY views DESC LIMIT 15', from),
+        all('SELECT device, COUNT(*) AS views FROM visits WHERE day >= ? GROUP BY device ORDER BY views DESC', from),
+        all(`SELECT ref, COUNT(*) AS views FROM visits WHERE day >= ? AND ref <> '' GROUP BY ref ORDER BY views DESC LIMIT 10`, from),
+        all(`SELECT ${FIELD_SQL} AS field, COUNT(*) AS count FROM results WHERE created_at >= datetime(?, '-5 hours') AND ${FIELD_SQL} IS NOT NULL
+          GROUP BY field ORDER BY count DESC LIMIT 20`, from),
+      ]);
+      const byDay = new Map(dayRows.map(r => [r.day, r]));
+      const list = [];
+      for (let i = 0; i < days; i++) {
+        const d = new Date(Date.parse(from) + i * 864e5).toISOString().slice(0, 10);
+        const r = byDay.get(d);
+        list.push({ day: d, views: r ? Number(r.views) : 0, visitors: r ? Number(r.visitors) : 0 });
+      }
+      const totals = {};
+      for (const k of ['users', 'users_new_7d', 'results', 'leads', 'leads_new', 'visitors_period']) totals[k] = Number(t ? t[k] : 0);
+      const td = list[list.length - 1];
+      totals.views_today = td.views; totals.visitors_today = td.visitors;
+      totals.views_period = list.reduce((s, d) => s + d.views, 0);
+      return json(res, 200, {
+        tz: 'UTC+5', totals, days: list,
+        pages: pages.map(r => ({ path: r.path, views: Number(r.views), visitors: Number(r.visitors) })),
+        devices: devices.map(r => ({ device: r.device, views: Number(r.views) })),
+        refs: refs.map(r => ({ ref: r.ref, views: Number(r.views) })),
+        fields: fields.map(r => ({ field: r.field, count: Number(r.count) })),
+      });
+    }
+
+    if (route === 'GET /api/admin/users') {
+      const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit'), 10) || 50));
+      const offset = Math.max(0, parseInt(url.searchParams.get('offset'), 10) || 0);
+      const q = str(url.searchParams.get('q')).trim().slice(0, 100);
+      // SQLite LIKE не различает регистр только у ASCII; для кириллицы пробуем варианты регистра через OR
+      const variants = new Set(q ? [q] : []);
+      if (/[^\x00-\x7f]/.test(q)) {
+        const low = q.toLowerCase();
+        variants.add(low); variants.add(q.toUpperCase());
+        variants.add(low.charAt(0).toUpperCase() + low.slice(1));
+        variants.add(low.replace(/(^|[\s\-.'])(\S)/gu, (_, a, b) => a + b.toUpperCase()));
+      }
+      const qa = [...variants].map(v => '%' + likeEsc(v) + '%');
+      const where = qa.length ? 'WHERE ' + qa.map((_, i) => `u.name LIKE ?${i + 1} ESCAPE '\\' OR u.email LIKE ?${i + 1} ESCAPE '\\'`).join(' OR ') : '';
+      const total = await one(`SELECT COUNT(*) AS c FROM users u ${where}`, ...qa);
+      const rows = await all(`SELECT u.id, u.name, u.email, u.created_at,
+          (SELECT MAX(ts) FROM visits WHERE user_id = u.id) AS last_seen,
+          (SELECT COUNT(*) FROM results WHERE user_id = u.id) AS results,
+          (SELECT ${FIELD_SQL} FROM results WHERE user_id = u.id ORDER BY id DESC LIMIT 1) AS last_field,
+          (SELECT COUNT(*) FROM favorites WHERE user_id = u.id) AS favorites,
+          (SELECT COUNT(*) FROM calcs WHERE user_id = u.id) AS calcs,
+          (SELECT COUNT(*) FROM leads WHERE user_id = u.id) AS leads
+        FROM users u ${where} ORDER BY u.id DESC LIMIT ?${qa.length + 1} OFFSET ?${qa.length + 2}`, ...qa, limit, offset);
+      return json(res, 200, { total: Number(total.c), limit, offset, users: rows.map(r => ({
+        id: Number(r.id), name: r.name, email: r.email, created_at: r.created_at, last_seen: r.last_seen || null,
+        results: Number(r.results), last_field: r.last_field || null,
+        favorites: Number(r.favorites), calcs: Number(r.calcs), leads: Number(r.leads) })) });
+    }
+
+    const um = url.pathname.match(/^\/api\/admin\/users\/(\d{1,12})$/);
+    if (um && req.method === 'GET') {
+      const id = Number(um[1]);
+      const u = await one('SELECT id, name, email, created_at FROM users WHERE id = ?', id);
+      if (!u) return json(res, 404, { error: 'not_found' });
+      const [results, favorites, calcs, leads, visits] = await Promise.all([
+        all(`SELECT id, category, ${FIELD_SQL} AS field, summary, created_at FROM results WHERE user_id = ? ORDER BY id DESC LIMIT 200`, id),
+        all('SELECT name, place, web, created_at FROM favorites WHERE user_id = ? ORDER BY id DESC LIMIT 300', id),
+        all('SELECT id, kind, created_at FROM calcs WHERE user_id = ? ORDER BY id DESC LIMIT 100', id),
+        all(`SELECT id, created_at, status, name, phone, city, course_id, course_title, center_id, center_name, field, is_demo, test_summary, lang
+          FROM leads WHERE user_id = ? ORDER BY id DESC LIMIT 100`, id),
+        all('SELECT ts, path, device FROM visits WHERE user_id = ? ORDER BY ts DESC, id DESC LIMIT 100', id),
+      ]);
+      return json(res, 200, {
+        user: { id: Number(u.id), name: u.name, email: u.email, created_at: u.created_at },
+        results: results.map(r => ({ id: Number(r.id), category: r.category, field: r.field || null, summary: parseJson(r.summary), created_at: r.created_at })),
+        favorites,
+        calcs: calcs.map(r => ({ id: Number(r.id), kind: r.kind, created_at: r.created_at })),
+        leads: leads.map(r => ({ ...r, test_summary: parseJson(r.test_summary) })),
+        visits,
+      });
+    }
+
     const status = url.searchParams.get('status') || '';
     if (status && !LEAD_STATUSES.includes(status)) return json(res, 400, { error: 'bad_status' });
     const where = status ? 'WHERE status = ?' : '';
@@ -417,7 +622,13 @@ async function api(req, res, url) {
     return json(res, 201, { ok: true, id: Number(r.lastInsertRowid) });
   }
 
-  if (route === 'GET /api/me') return json(res, 200, { user });
+  if (route === 'GET /api/me') {
+    // vp/vid/vr/vl: визит той же записью, что и POST /api/visit (экономим вызов Cloudflare Functions)
+    const sp = url.searchParams;
+    // без await: ответ /api/me (меню, кабинет, вход) не ждёт записи визита в Turso
+    if (sp.has('vp')) recordVisit(req, ip, { path: sp.get('vp'), vid: sp.get('vid'), ref: sp.get('vr'), lang: sp.get('vl') }, user).catch(() => {});
+    return json(res, 200, { user, is_admin: isAdminUser(user) });
+  }
 
   if (!user) return json(res, 401, { error: 'unauthorized' });
 
@@ -595,4 +806,9 @@ setInterval(() => {
   run('DELETE FROM sessions WHERE expires_at < ?', Date.now()).catch(e => console.error(e));
   const now = Date.now();
   for (const map of [authHits, apiHits]) for (const [key, rec] of map) if (now - rec.t > WINDOW) map.delete(key);
+  for (const map of [visitIpHits, visitIpVidHits]) for (const [key, rec] of map) if (now - rec.t > VISIT_WINDOW) map.delete(key);
 }, 36e5).unref();
+
+// посещения старше 180 дней удаляем: при старте и раз в сутки
+ready.then(cleanVisits).catch(() => {});
+setInterval(cleanVisits, 864e5).unref();

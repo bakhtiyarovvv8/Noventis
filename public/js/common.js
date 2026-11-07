@@ -250,16 +250,30 @@ async function api(path, opts = {}) {
 }
 
 let ME = null;
-let ME_OK = false;   // true — сервер ответил надёжно (200), и «гость» значит именно гость
-let ME_P = null;     // промис последней загрузки /api/me (чтобы дождаться его, а не гадать)
+let ME_ADMIN = false; // сервер сказал is_admin (роль по ADMIN_EMAILS); только для показа пункта «Админка», доступ проверяет сервер
+let ME_OK = false;  // true — сервер ответил надёжно (200), и «гость» значит именно гость
+let VISIT_DONE = false;   // визит за эту загрузку уже ушёл (через /api/me или маяком)
+const isAdminPage = () => /^\/admin(\.html)?\/?$/.test(location.pathname);
+let ME_P = null;    // промис последней загрузки /api/me (чтобы дождаться его, а не гадать)
 function loadMe() {
-  ME_P = api('/api/me').then(r => {
+  // первый вызов за загрузку страницы несёт данные визита (сервер сам запишет); повторные — без них
+  let qs = '';
+  if (!VISIT_DONE && !isAdminPage()) {
+    VISIT_DONE = true;
+    try {
+      qs = '?vp=' + encodeURIComponent(location.pathname) + '&vid=' + encodeURIComponent(visitorId())
+        + '&vr=' + encodeURIComponent(document.referrer || '') + '&vl=' + encodeURIComponent(LANG);
+    } catch { qs = ''; }
+  }
+  ME_P = api('/api/me' + qs).then(r => {
+    if (qs && !r.ok) visitRetry();   // /api/me не ответил — визит уйдёт маяком
     ME = r.data.user || null;
+    ME_ADMIN = !!(ME && r.data.is_admin === true);
     ME_OK = r.ok;
     renderNavAuth();
     return ME;
   });
-  ME_P.catch(() => {});
+  ME_P.catch(() => { if (qs) visitRetry(); });
   return ME_P;
 }
 // ждём, пока станет известно, кто пользователь (не запускает второй запрос)
@@ -277,7 +291,8 @@ function renderNavAuth() {
   const box = document.querySelector('.nav-auth');
   if (!box) return;
   if (ME) {
-    box.innerHTML = `<a class="btn btn-ghost" href="/profile"><span class="avatar">${escapeHtml(ME.name[0] || '?').toUpperCase()}</span><span data-i18n="nav_profile">${t('nav_profile')}</span></a>`;
+    const adm = ME_ADMIN ? `<a class="btn btn-ghost nav-admin" href="/admin">${tx({ ru: 'Админка', en: 'Admin', uz: 'Admin' })}</a>` : '';
+    box.innerHTML = adm + `<a class="btn btn-ghost" href="/profile"><span class="avatar">${escapeHtml(ME.name[0] || '?').toUpperCase()}</span><span data-i18n="nav_profile">${t('nav_profile')}</span></a>`;
   } else {
     box.innerHTML = `<a class="btn btn-ghost" href="/auth" data-i18n="nav_login">${t('nav_login')}</a>`;
   }
@@ -383,6 +398,41 @@ document.addEventListener('click', async e => {
   toast(t(had ? 'fav_removed' : 'fav_added'));
   document.dispatchEvent(new CustomEvent('favchange'));
 });
+
+document.addEventListener('langchange', () => { if (ME) renderNavAuth(); });
+
+// Счётчик посещений: один раз на загрузку страницы, в фоне, ответ не ждём. Без cookie, id посетителя — случайный (kj_vid).
+let VID_MEM = '';
+function visitorId() {
+  const gen = () => {
+    const a = new Uint8Array(12);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(a);
+    else a.forEach((_, i) => { a[i] = Math.random() * 256; });
+    return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');   // hex: без перекоса
+  };
+  try {
+    let v = localStorage.getItem('kj_vid');
+    if (!v || !/^[A-Za-z0-9_-]{6,40}$/.test(v)) { v = gen(); localStorage.setItem('kj_vid', v); }
+    return v;
+  } catch { return VID_MEM || (VID_MEM = gen()); }
+}
+function sendVisit() {
+  if (VISIT_DONE || isAdminPage()) return;   // уже ушёл вместе с /api/me; свои заходы в админку не пишем
+  VISIT_DONE = true;
+  try {
+    const body = JSON.stringify({ path: location.pathname, vid: visitorId(), ref: document.referrer || '', lang: LANG });
+    if (!(navigator.sendBeacon && navigator.sendBeacon('/api/visit', body))) {
+      fetch('/api/visit', { method: 'POST', body, headers: { 'Content-Type': 'text/plain' }, keepalive: true, credentials: 'same-origin' }).catch(() => {});
+    }
+  } catch {}
+}
+// визит через /api/me не прошёл: снять флаг и отправить маяком (сразу, если load уже был, иначе — по load)
+function visitRetry() {
+  VISIT_DONE = false;
+  if (document.readyState === 'complete') setTimeout(sendVisit, 0);
+}
+// после отрисовки (не блокируем страницу); из bfcache (pageshow persisted) повторно не шлём
+if (document.readyState === 'complete') setTimeout(sendVisit, 0); else addEventListener('load', () => setTimeout(sendVisit, 0), { once: true });
 
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.lang-toggle button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
