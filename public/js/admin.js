@@ -41,7 +41,15 @@ const S = {
   tab: 'overview', days: 30, stats: null,
   users: { q: '', offset: 0, data: null }, detail: null,   // detail: { id, data } | null
   leads: { status: '', offset: 0, data: null },
+  orders: { status: '', offset: 0, data: null },
 };
+const ORDER_STATUSES = ['pending', 'paid', 'cancelled', 'refunded'];
+const orderStatusName = s => ({
+  pending: T3('Ждёт оплаты', 'Pending', 'Toʻlov kutilmoqda'), paid: T3('Оплачен', 'Paid', 'Toʻlangan'),
+  cancelled: T3('Отменён', 'Cancelled', 'Bekor qilingan'), refunded: T3('Возврат', 'Refunded', 'Qaytarilgan'),
+})[s] || s;
+const methodName = m => ({ lemon: 'Lemon Squeezy', click: 'Click' })[m] || m;
+const orderSum = o => (o.currency === 'USD' ? '$' + num(o.amount) : num(o.amount) + ' ' + (o.currency === 'UZS' ? t('sum') : o.currency));
 const PAGE = 50;
 let seq = 0;   // защита от устаревших ответов
 
@@ -59,7 +67,7 @@ function denied() {
 
 // ---------- каркас ----------
 function shell(body) {
-  const tabs = [['overview', T3('Обзор', 'Overview', 'Umumiy koʻrinish')], ['users', T3('Аккаунты', 'Accounts', 'Hisoblar')], ['leads', T3('Заявки', 'Leads', 'Arizalar')]];
+  const tabs = [['overview', T3('Обзор', 'Overview', 'Umumiy koʻrinish')], ['users', T3('Аккаунты', 'Accounts', 'Hisoblar')], ['leads', T3('Заявки', 'Leads', 'Arizalar')], ['orders', T3('Заказы', 'Orders', 'Buyurtmalar')]];
   app.replaceChildren(
     h('div', { class: 'page-head' }, h('span', { class: 'kicker', text: 'Noventis' }),
       h('h1', { text: T3('Админка', 'Admin', 'Admin panel') })),
@@ -74,6 +82,7 @@ const failed = () => h('p', { class: 'adm-note adm-err', text: T3('Не удал
 function show() {
   if (S.tab === 'overview') return showOverview();
   if (S.tab === 'users') return S.detail ? showDetail() : showUsers();
+  if (S.tab === 'orders') return showOrders();
   return showLeads();
 }
 // 403 от сервера — значит, не админ
@@ -114,6 +123,9 @@ function drawOverview(body) {
       card(T3('Аккаунтов', 'Accounts', 'Hisoblar'), t.users, T3('за 7 дней: +', '7 days: +', '7 kun: +') + num(t.users_new_7d)),
       card(T3('Результатов теста', 'Test results', 'Test natijalari'), t.results),
       card(T3('Заявок', 'Leads', 'Arizalar'), t.leads, T3('новых: ', 'new: ', 'yangi: ') + num(t.leads_new)),
+      card(T3('Оплаченных заказов', 'Paid orders', 'Toʻlangan buyurtmalar'), t.orders_paid || 0, T3('за период', 'in period', 'davr uchun')),
+      card(T3('Выручка, $', 'Revenue, $', 'Tushum, $'), t.revenue_usd || 0, T3('Lemon Squeezy, за период', 'Lemon Squeezy, in period', 'Lemon Squeezy, davr uchun')),
+      card(T3('Выручка, сум', 'Revenue, UZS', 'Tushum, soʻm'), t.revenue_uzs || 0, T3('Click, за период', 'Click, in period', 'Click, davr uchun')),
       card(T3('Просмотров сегодня', 'Views today', 'Bugungi koʻrishlar'), t.views_today),
       card(T3('Посетителей сегодня', 'Visitors today', 'Bugungi tashrifchilar'), t.visitors_today),
       card(T3('Просмотров за период', 'Views in period', 'Davrdagi koʻrishlar'), t.views_period),
@@ -283,6 +295,15 @@ async function showDetail() {
       ? table([T3('Дата', 'Date', 'Sana'), T3('Курс', 'Course', 'Kurs'), T3('Центр', 'Center', 'Markaz'), T3('Телефон', 'Phone', 'Telefon'), T3('Статус', 'Status', 'Holat')],
         d.leads.map(x => h('tr', {}, h('td', { text: fmtDT(x.created_at) }), h('td', { text: x.course_title }), h('td', { text: x.center_name }),
           h('td', { text: x.phone }), h('td', { text: statusName(x.status) })))) : empty()),
+    sec(T3('Заказы', 'Orders', 'Buyurtmalar'), (d.orders || []).length, (d.orders || []).length
+      ? table([T3('Дата', 'Date', 'Sana'), T3('Код', 'Code', 'Kod'), T3('Способ', 'Method', 'Usul'), T3('Сумма', 'Amount', 'Summa'), T3('Статус', 'Status', 'Holat')],
+        d.orders.map(x => h('tr', {}, h('td', { text: fmtDT(x.created_at) }), h('td', { text: x.code }), h('td', { text: methodName(x.method) }),
+          h('td', { text: orderSum(x) }), h('td', { text: orderStatusName(x.status) })))) : empty()),
+    sec(T3('Дорожные карты', 'Roadmaps', 'Yoʻl xaritalari'), (d.roadmaps || []).length, (d.roadmaps || []).length
+      ? table([T3('Дата', 'Date', 'Sana'), T3('Направление', 'Field', 'Yoʻnalish'), T3('Степень', 'Degree', 'Daraja'), T3('Страны', 'Countries', 'Davlatlar')],
+        d.roadmaps.map(x => h('tr', {}, h('td', { text: fmtDT(x.created_at) }), h('td', { text: x.field ? fieldName(x.field) : '—' }),
+          h('td', { text: x.degree === 'master' ? T3('Магистратура', 'Master’s', 'Magistratura') : x.degree === 'bachelor' ? T3('Бакалавриат', 'Bachelor’s', 'Bakalavriat') : '—' }),
+          h('td', {}, (x.countries || []).map(placeName).join(', ') || '—', x.refunded ? h('span', { class: 'chip adm-chip-refunded adm-refchip', text: T3('возврат', 'refunded', 'qaytarilgan') }) : null)))) : empty()),
     sec(T3('Последние посещения', 'Recent visits', 'Oxirgi tashriflar'), d.visits.length, d.visits.length
       ? table([T3('Время', 'Time', 'Vaqt'), T3('Страница', 'Page', 'Sahifa'), T3('Устройство', 'Device', 'Qurilma')],
         d.visits.map(x => h('tr', {}, h('td', { text: fmtDT(x.ts) }), h('td', { text: x.path }), h('td', { text: deviceName(x.device) })))) : empty()));
@@ -329,6 +350,66 @@ async function showLeads() {
       T3('Курс', 'Course', 'Kurs'), T3('Направление', 'Field', 'Yoʻnalish'), T3('Статус', 'Status', 'Holat')], rows, 'adm-wide')
       : h('p', { class: 'adm-note', text: T3('Заявок нет', 'No leads', 'Arizalar yoʻq') }),
     pager(r.data.total, r.data.offset, o => { L_.offset = o; showLeads(); }));
+}
+
+// ---------- заказы «Дорожной карты» ----------
+async function showOrders() {
+  const O = S.orders;
+  const sel = h('select', { class: 'select', 'aria-label': T3('Фильтр по статусу', 'Filter by status', 'Holat boʻyicha filtr') },
+    h('option', { value: '', text: T3('Все статусы', 'All statuses', 'Barcha holatlar') }),
+    ORDER_STATUSES.map(s => h('option', { value: s, text: orderStatusName(s) })));
+  sel.value = O.status;
+  sel.addEventListener('change', () => { O.status = sel.value; O.offset = 0; showOrders(); });
+  const refresh = h('button', { type: 'button', class: 'btn btn-ghost', text: T3('Обновить', 'Refresh', 'Yangilash'), onclick: () => showOrders() });
+  const list = h('div', { class: 'adm-orders' }, loading());
+  shell(h('div', {}, h('div', { class: 'adm-search' }, sel, refresh), list));
+  const my = ++seq;
+  const qs = new URLSearchParams({ limit: PAGE, offset: O.offset });
+  if (O.status) qs.set('status', O.status);
+  const r = await api('/api/admin/orders?' + qs).catch(() => ({ ok: false, status: 0, data: {} }));
+  if (my !== seq || S.tab !== 'orders') return;
+  if (!guard(r)) return;
+  if (!r.ok) { list.replaceChildren(failed()); return; }
+  const rows = r.data.orders.map(o => {
+    const act = h('div', { class: 'adm-oact' });
+    const stCell = h('td', {});
+    const draw = () => {
+      act.replaceChildren();
+      stCell.replaceChildren(h('span', { class: 'chip adm-chip-' + o.status, text: orderStatusName(o.status) }));
+      if (o.status === 'pending' || o.status === 'cancelled') act.append(h('button', { type: 'button', class: 'btn btn-gold', text: T3('Оплачен', 'Mark paid', 'Toʻlangan'), onclick: () => ask1('paid') }));
+      if (o.status === 'pending') act.append(h('button', { type: 'button', class: 'btn btn-ghost', text: T3('Отменить', 'Cancel', 'Bekor qilish'), onclick: () => ask1('cancelled') }));
+      if (o.status === 'paid') act.append(h('button', { type: 'button', class: 'btn btn-ghost', text: T3('Возврат', 'Refund', 'Qaytarish'), onclick: () => ask1('refunded') }));
+    };
+    // своё подтверждение внутри строки (без alert/confirm браузера)
+    const ask1 = status => {
+      const msg = status === 'paid'
+        ? T3(`Подтвердить оплату ${o.code} (${orderSum(o)})?`, `Confirm payment ${o.code} (${orderSum(o)})?`, `${o.code} (${orderSum(o)}) toʻlovini tasdiqlaysizmi?`)
+        : status === 'refunded'
+          ? T3(`Отметить возврат по заказу ${o.code} (${orderSum(o)})? Деньги верните через Click вручную; готовая карта останется у клиента.`, `Mark order ${o.code} (${orderSum(o)}) as refunded? Return the money via Click manually; a finished map stays with the client.`, `${o.code} (${orderSum(o)}) buyurtmasini qaytarilgan deb belgilaysizmi? Pulni Click orqali qoʻlda qaytaring; tayyor xarita mijozda qoladi.`)
+          : T3(`Отменить заказ ${o.code}?`, `Cancel order ${o.code}?`, `${o.code} buyurtmasini bekor qilasizmi?`);
+      act.replaceChildren(h('div', { class: 'adm-confirm', role: 'alertdialog' }, h('span', { text: msg }),
+        h('button', { type: 'button', class: 'btn btn-gold', text: T3('Да', 'Yes', 'Ha'), onclick: async () => {
+          act.querySelectorAll('button').forEach(b => { b.disabled = true; });
+          const pr = await api('/api/admin/orders/' + o.id, { method: 'PATCH', body: { status } }).catch(() => ({ ok: false, status: 0, data: {} }));
+          if (pr.ok) { o.status = status; if (status === 'paid') o.paid_at = new Date().toISOString().slice(0, 19).replace('T', ' '); toast(T3('Сохранено', 'Saved', 'Saqlandi')); }
+          else if (pr.status === 409) { toast(T3('Статус уже изменился — обновляю', 'Status already changed — refreshing', 'Holat allaqachon oʻzgargan — yangilanmoqda')); showOrders(); return; }
+          else toast(T3('Не удалось сохранить', 'Could not save', 'Saqlab boʻlmadi'));
+          draw();
+        } }),
+        h('button', { type: 'button', class: 'btn btn-ghost', text: T3('Нет', 'No', 'Yoʻq'), onclick: draw })));
+      const y = act.querySelector('button'); if (y) y.focus();
+    };
+    draw();
+    return h('tr', {}, h('td', { text: fmtDT(o.created_at) }), h('td', { text: o.code }), h('td', { text: o.email }), h('td', { text: o.user_name }),
+      h('td', { text: methodName(o.method) }), h('td', { text: orderSum(o) }), stCell, h('td', { text: o.paid_at ? fmtDT(o.paid_at) : '—' }),
+      h('td', { text: o.used_at ? fmtDT(o.used_at) : '—' }), h('td', {}, act));
+  });
+  list.replaceChildren(
+    h('p', { class: 'adm-note', text: T3('Всего заказов: ', 'Total orders: ', 'Jami buyurtmalar: ') + num(r.data.total) }),
+    rows.length ? table([T3('Создан', 'Created', 'Yaratilgan'), T3('Код', 'Code', 'Kod'), 'Email', T3('Имя', 'Name', 'Ism'), T3('Способ', 'Method', 'Usul'),
+      T3('Сумма', 'Amount', 'Summa'), T3('Статус', 'Status', 'Holat'), T3('Оплачен', 'Paid', 'Toʻlangan'), T3('Использован', 'Used', 'Ishlatilgan'), T3('Действие', 'Action', 'Amal')], rows, 'adm-wide adm-ord')
+      : h('p', { class: 'adm-note', text: T3('Заказов нет', 'No orders', 'Buyurtmalar yoʻq') }),
+    pager(r.data.total, r.data.offset, o => { O.offset = o; showOrders(); }));
 }
 
 // ---------- запуск ----------

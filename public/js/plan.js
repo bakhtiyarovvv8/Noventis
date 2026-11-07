@@ -104,7 +104,7 @@ function buildPlan(s) {
   if (foreign) mark(T3('Мотивационное письмо и рекомендации готовы', 'Motivation letter and references ready', 'Motivatsion xat va tavsiyanomalar tayyor'), at(.85), 'task');
   mark(T3(`Подача в ${uniName}`, `Apply to ${uniName}`, `${uniName}ga hujjat topshirish`), s.deadline, 'deadline', '', '');
   // гранты страны вуза на бакалавриат, срок которых попадает в план (магистерские не берём)
-  const MASTER_ONLY = ['chevening', 'gks_g', 'daad', 'em', 'eyuf', 'au_awards'];
+  const MASTER_ONLY = ['chevening', 'gks_g', 'daad', 'em', 'eyuf'];
   DEADLINES.filter(dl => dl.type === 'grant' && !MASTER_ONLY.includes(dl.id) && ccMatch(dl, cc)).forEach(dl => {
     const d = nextDate(dl);
     if (d <= addDays(end, 60)) mark(tx(dl.n), iso(d), 'grant', tx(dl.note), dl.url);

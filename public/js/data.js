@@ -1449,7 +1449,7 @@ const GRANTS = {
   ru: [L('Квота «Образование в России» (бесплатно)', '“Education in Russia” quota (free tuition)')],
   me: [L('Khalifa University и KAUST — полные стипендии', 'Khalifa University & KAUST — full scholarships'),
        L('Стипендии правительства Катара и вузов Education City', 'Qatar government & Education City scholarships')],
-  au: [L('Australia Awards (магистратура)', 'Australia Awards (MA)'), L('Стипендии вузов — скидка до 50%', 'University scholarships — up to 50% off')],
+  au: [L('Стипендии вузов — скидка до 50%', 'University scholarships — up to 50% off')],
   all: [L('El-Yurt Umidi — фонд для учёбы за рубежом (магистратура/PhD)', 'El-Yurt Umidi — study abroad foundation (MA/PhD)')],
 };
 

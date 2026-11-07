@@ -1,7 +1,7 @@
 // Кабинет: всё своё в одном месте — попытки тестов, сохранённые расчёты, план, ближайшие события, избранные вузы
 const app = document.getElementById('app');
 const T3 = (ru, en, uz) => tx({ ru, en, uz });
-let RESULTS = [], CALCS = [], EVENTS = [], PLAN = null, LEADS = [];
+let RESULTS = [], CALCS = [], EVENTS = [], PLAN = null, LEADS = [], MAPS = [], ROADMAP_PRICE = null;
 
 const when = s => new Date(s.replace(' ', 'T') + 'Z').toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
 const day = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -53,7 +53,7 @@ function calcTitle(c) {
 }
 function calcsBlock() {
   if (!CALCS.length) return `<div class="empty">${T3('Здесь появятся расчёты, которые ты сохранишь в калькуляторах шансов и стоимости.', 'Calculations you save in the chances and cost calculators will appear here.', 'Imkoniyat va narx kalkulyatorlarida saqlagan hisoblaringiz shu yerda paydo boʻladi.')}
-    <div class="more-row"><a class="btn btn-ghost" href="/chances">${t('ch_title')}</a><a class="btn btn-ghost" href="/cost">${t('co_title')}</a></div></div>`;
+    <div class="more-row more-wrap"><a class="btn btn-ghost" href="/chances">${t('ch_title')}</a><a class="btn btn-ghost" href="/cost">${t('co_title')}</a></div></div>`;
   return `<div class="res-list">${CALCS.map(c => {
     const x = calcTitle(c);
     return `<div class="res-item" data-calc="${c.id}"><div class="glyph">${c.kind === 'cost' ? '$' : '◎'}</div>
@@ -81,6 +81,21 @@ function leadsBlock() {
   return `<div class="res-list">${LEADS.map(l => `<div class="res-item"><div class="glyph">✉</div>
     <div class="meta"><b>${escapeHtml(leadName('COURSES', l.course_id, l.course_title))}</b><span>${escapeHtml(leadName('CENTERS', l.center_id, l.center_name))} ·${when(l.created_at)}</span></div>
     <div class="actions"><span class="chip gold">${(LEAD_STATUS[l.status] || (() => escapeHtml(l.status || '')))()}</span></div></div>`).join('')}</div>`;
+}
+
+// Дорожные карты (платные): список и кнопка «Новая карта»
+function mapsBlock() {
+  const price = ROADMAP_PRICE ? '$' + ROADMAP_PRICE.usd : '$5';
+  const btn = `<div class="more-row cab-maps-new" style="justify-content:flex-start"><a class="btn btn-gold" href="/roadmap">${T3('Новая карта', 'New map', 'Yangi xarita')} — ${price}</a></div>`;
+  if (!MAPS.length) return `<div class="empty">${T3('Карт пока нет. Дорожная карта — личный план поступления: требования, гранты, что подтянуть, этапы по неделям.', 'No maps yet. A roadmap is a personal admission plan: requirements, grants, what to improve, week-by-week stages.', 'Hozircha xaritalar yoʻq. Yoʻl xaritasi — shaxsiy qabul rejasi: talablar, grantlar, nimani yaxshilash, haftalik bosqichlar.')}
+    ${btn}</div>`;
+  return `<div class="res-list">${MAPS.map(m => {
+    const cs = (m.countries || []).filter(c => typeof c === 'string').map(c => placeName(c)).join(', ');
+    const title = [m.field && FIELDS[m.field] ? tx(FIELDS[m.field].name) : '', m.degree === 'master' ? T3('Магистратура', 'Master’s', 'Magistratura') : m.degree === 'bachelor' ? T3('Бакалавриат', 'Bachelor’s', 'Bakalavriat') : ''].filter(Boolean).join(' · ') || T3('Дорожная карта', 'Roadmap', 'Yoʻl xaritasi');
+    return `<div class="res-item"><div class="glyph">№${m.id}</div>
+      <div class="meta"><b>${escapeHtml(title)}</b><span>${escapeHtml([cs, when(m.created_at), m.refunded ? T3('возврат', 'refunded', 'qaytarilgan') : ''].filter(Boolean).join(' · '))}</span></div>
+      <div class="actions"><a class="btn btn-gold" href="/roadmap?map=${Number(m.id)}">${t('open')}</a></div></div>`;
+  }).join('')}</div>${btn}`;
 }
 
 function planBlock() {
@@ -129,11 +144,12 @@ function render(animate) {
       <div class="big-avatar">${escapeHtml(ME.name[0]).toUpperCase()}</div>
       <div><h1>${t('hello')}, ${escapeHtml(ME.name)}</h1><p>${escapeHtml(ME.email)} · ${t('member_since')} ${since}</p></div>
     </div>
-    <nav class="cab-nav">${[['tests', t('my_results')], ['calcs', T3('Мои расчёты', 'My calculations', 'Hisoblarim')], ['leads', T3('Мои заявки', 'My requests', 'Arizalarim')], ['plan', t('pl_title')], ['events', t('dl_soon')], ['favorites', t('fav_title')]]
+    <nav class="cab-nav">${[['tests', t('my_results')], ['calcs', T3('Мои расчёты', 'My calculations', 'Hisoblarim')], ['leads', T3('Мои заявки', 'My requests', 'Arizalarim')], ['maps', T3('Мои дорожные карты', 'My roadmaps', 'Mening yoʻl xaritalarim')], ['plan', t('pl_title')], ['events', t('dl_soon')], ['favorites', t('fav_title')]]
       .filter(([id]) => !isHidden(id === 'events' ? 'deadlines' : id)).map(([id, n]) => `<a href="#${id}">${n}</a>`).join('')}</nav>
     ${section('tests', t('my_results'), testsBlock())}
     ${section('calcs', T3('Мои расчёты', 'My calculations', 'Hisoblarim'), calcsBlock())}
     ${section('leads', T3('Мои заявки', 'My requests', 'Arizalarim'), leadsBlock())}
+    ${section('maps', T3('Мои дорожные карты', 'My roadmaps', 'Mening yoʻl xaritalarim'), mapsBlock())}
     ${isHidden('plan') ? '' : section('plan', t('pl_title'), planBlock())}
     ${isHidden('deadlines') ? '' : section('events', t('dl_soon'), eventsBlock(), all('/deadlines', t('dl_open').replace(' →', '')))}
     ${section('favorites', t('fav_title'), favBlock(), all('/favorites', t('fav_find')))}
@@ -167,8 +183,11 @@ document.addEventListener('langchange', () => render(false));
 document.addEventListener('DOMContentLoaded', async () => {
   if (!app.children.length) app.innerHTML = `<div class="loader"><div class="orbit"></div></div>`;
   if (!await loadMe()) { location.href = '/auth?next=/profile'; return; }
-  const [, r, c, ev, p, ld] = await Promise.all([loadFavs(), api('/api/results'), api('/api/calcs'), api('/api/events'), api('/api/plan'), api('/api/leads/mine')]);
+  const [, r, c, ev, p, ld, mp, pr] = await Promise.all([loadFavs(), api('/api/results'), api('/api/calcs'), api('/api/events'), api('/api/plan'), api('/api/leads/mine'),
+    api('/api/roadmaps').catch(() => ({ ok: false, data: {} })), api('/api/roadmap/price').catch(() => ({ ok: false, data: {} }))]);
   LEADS = ld.ok ? ld.data.leads : [];
+  MAPS = mp.ok ? mp.data.roadmaps || [] : [];
+  ROADMAP_PRICE = pr.ok && pr.data.usd ? pr.data : null;
   RESULTS = (r.data.results || []).filter(x => CATEGORIES[x.category] && !isHidden(x.category));
   CALCS = c.ok ? c.data.calcs : [];
   EVENTS = ev.ok ? ev.data.events : [];

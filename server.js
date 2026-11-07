@@ -134,11 +134,44 @@ const ready = db.batch([
   'DROP INDEX IF EXISTS visits_day',
   'CREATE INDEX IF NOT EXISTS visits_user ON visits(user_id, ts)',
   'CREATE INDEX IF NOT EXISTS results_created ON results(created_at)',
+  // платная «Дорожная карта»: заказ (оплата) → один план. method: lemon | click; status: pending | paid | cancelled | refunded.
+  // amount — в валюте заказа (USD для lemon, UZS для click); provider_ref — id заказа в Lemon Squeezy или 'manual'.
+  `CREATE TABLE IF NOT EXISTS orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    method TEXT NOT NULL,
+    amount REAL NOT NULL,
+    currency TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    provider_ref TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    paid_at TEXT,
+    used_at TEXT,
+    roadmap_id INTEGER
+  )`,
+  'CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id, created_at)',
+  'CREATE INDEX IF NOT EXISTS orders_status ON orders(status, created_at)',
+  'CREATE INDEX IF NOT EXISTS orders_paid ON orders(status, paid_at)',
+  // сохранённый план: input и plan — JSON; progress — JSON-объект {"<id задачи>": true}; один заказ = один план
+  `CREATE TABLE IF NOT EXISTS roadmaps (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    order_id INTEGER NOT NULL UNIQUE REFERENCES orders(id),
+    input TEXT NOT NULL,
+    plan TEXT NOT NULL,
+    progress TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  'CREATE INDEX IF NOT EXISTS roadmaps_user ON roadmaps(user_id, id)',
 ], 'write').then(async () => {
   // миграция для баз, где leads уже есть: поле is_demo (1 — курс-пример)
   const cols = await db.execute('PRAGMA table_info(leads)');
   if (!cols.rows.some(c => c.name === 'is_demo')) await db.execute('ALTER TABLE leads ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0');
   await db.execute('CREATE INDEX IF NOT EXISTS leads_ip_created ON leads(ip, created_at)');
+  // миграция: ссылка на оплату Lemon хранится в заказе, чтобы можно было вернуться к оплате
+  const ocols = await db.execute('PRAGMA table_info(orders)');
+  if (!ocols.rows.some(c => c.name === 'checkout_url')) await db.execute('ALTER TABLE orders ADD COLUMN checkout_url TEXT');
 });
 
 const hashPassword = (password, salt) => new Promise((resolve, reject) =>
@@ -236,6 +269,7 @@ const isPlainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
 // --- заявки на курсы
 const LEAD_STATUSES = ['new', 'sent', 'done', 'rejected'];
+const ORDER_STATUSES = ['pending', 'paid', 'cancelled', 'refunded'];
 const LEAD_MSG = {
   ru: { too_many_leads: 'Слишком много заявок с вашего адреса. Попробуйте позже.', duplicate_lead: 'Вы уже оставили заявку на этот курс. Пока это пример центра — заявка сохранена у нас.' },
   en: { too_many_leads: 'Too many requests from your address. Please try again later.', duplicate_lead: 'You have already applied for this course. This is a sample center for now — your request is saved with us.' },
@@ -390,6 +424,133 @@ async function usdRate() {
   return rateCache.data;
 }
 
+// ---------- платная «Дорожная карта» ----------
+const posNum = (v, def) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : def; };
+const PRICE_USD = posNum(process.env.ROADMAP_PRICE_USD, 5);
+const PRICE_UZS = posNum(process.env.ROADMAP_PRICE_UZS, 60000);
+const env = k => (process.env[k] || '').trim();
+const LEMON_READY = !!(env('LEMON_API_KEY') && env('LEMON_STORE_ID') && env('LEMON_VARIANT_ID') && env('LEMON_WEBHOOK_SECRET'));
+const CLICK_PAY_INFO = env('CLICK_PAY_INFO');
+const SITE_URL = (env('SITE_URL') || 'https://noventis.pages.dev').replace(/\/+$/, '');
+const roadmapMethods = () => [...(LEMON_READY ? ['lemon'] : []), ...(CLICK_PAY_INFO ? ['click'] : [])];
+// без похожих символов: нет 0/O, 1/I/L
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const ORDER_CODE_RE = /^NV-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/;
+const newOrderCode = () => 'NV-' + Array.from({ length: 6 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('');
+const orderOut = o => ({ id: Number(o.id), code: o.code, method: o.method, amount: Number(o.amount), currency: o.currency, status: o.status,
+  created_at: o.created_at, paid_at: o.paid_at || null, used_at: o.used_at || null, roadmap_id: o.roadmap_id == null ? null : Number(o.roadmap_id) });
+
+// Генератор плана пишет noventis-data (lib/roadmap.js). Подключаем лениво; ROADMAP_STUB=1 — заглушка для тестов.
+function buildRoadmap(input) {
+  if (process.env.ROADMAP_STUB === '1') {
+    if (!isPlainObject(input)) throw new Error('bad_input:input');
+    if (!Array.isArray(input.countries) || !input.countries.length) throw new Error('bad_input:countries');
+    return { stub: true, tasks: [{ id: 't1', title: 'stub' }] };
+  }
+  let lib;
+  try { lib = require('./lib/roadmap'); } catch (e) { if (e.code === 'MODULE_NOT_FOUND') throw new HttpError(503, 'roadmap_unavailable'); throw e; }
+  return lib.buildRoadmap(input, new Date());
+}
+// краткое описание карты для списка: поля input, которые есть (страны, степень, направление)
+function roadmapBrief(r) {
+  const i = parseJson(r.input) || {};
+  return { id: Number(r.id), created_at: r.created_at, countries: Array.isArray(i.countries) ? i.countries.slice(0, 10) : [],
+    degree: i.degree ?? null, field: i.field ?? i.direction ?? null, order_status: r.order_status || null, refunded: r.order_status === 'refunded' };
+}
+
+function readRaw(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    let size = 0, over = false; const chunks = [];
+    req.on('data', c => {
+      size += c.length;
+      if (over) return;   // лишнее читаем и выбрасываем, чтобы успеть ответить 413
+      if (size > maxBytes) { over = true; chunks.length = 0; reject(new HttpError(413, 'too_large')); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+// Событие Lemon Squeezy (подпись уже проверена). Всегда отвечаем 200 на понятные, но нерелевантные события, чтобы Lemon не повторял.
+async function handleLemonEvent(ev, headerName) {
+  const meta = isPlainObject(ev.meta) ? ev.meta : {};
+  const data = isPlainObject(ev.data) ? ev.data : {};
+  const attrs = isPlainObject(data.attributes) ? data.attributes : {};
+  const name = str(meta.event_name) || headerName;
+  const code = str(isPlainObject(meta.custom_data) ? meta.custom_data.order_code : '');
+  if (!ORDER_CODE_RE.test(code)) return { ok: true, ignored: 'no_order' };
+  const order = await one(`SELECT * FROM orders WHERE code = ? AND method = 'lemon'`, code);
+  if (!order) return { ok: true, ignored: 'no_order' };
+  // тестовые события Lemon не засчитываем, если явно не разрешено (LEMON_ALLOW_TEST=1)
+  if (meta.test_mode === true && env('LEMON_ALLOW_TEST') !== '1') {
+    console.error('Lemon: тестовое событие проигнорировано, заказ', code);
+    return { ok: true, ignored: 'test_mode' };
+  }
+  if (attrs.refunded === true || name === 'order_refunded') {
+    // план, если уже создан, остаётся; заказ помечается refunded (в списке карт это видно)
+    await run(`UPDATE orders SET status = 'refunded' WHERE id = ? AND status <> 'refunded'`, order.id);
+    return { ok: true, status: 'refunded' };
+  }
+  if (name === 'order_created' && attrs.status === 'paid') {
+    // сверяем валюту и сумму, если Lemon их прислал (total — в центах)
+    const cur = str(attrs.currency).toUpperCase();
+    const total = attrs.total == null ? NaN : Number(attrs.total);
+    if ((cur && cur !== order.currency) || (Number.isFinite(total) && total < Math.round(Number(order.amount) * 100))) {
+      console.error('Lemon: сумма/валюта не совпала, заказ', code);
+      return { ok: true, ignored: 'amount_mismatch' };
+    }
+    // сверяем товар: оплата должна быть за наш вариант
+    const wantVariant = env('LEMON_VARIANT_ID');
+    const item = isPlainObject(attrs.first_order_item) ? attrs.first_order_item : {};
+    if (wantVariant && (item.variant_id == null || String(item.variant_id) !== wantVariant)) {
+      console.error('Lemon: другой товар, заказ', code);
+      return { ok: true, ignored: 'variant_mismatch' };
+    }
+    const ref = data.id == null ? null : String(data.id).slice(0, 60);
+    const r = await run(`UPDATE orders SET status = 'paid', paid_at = datetime('now'), provider_ref = ? WHERE id = ? AND status IN ('pending', 'cancelled')`,
+      ref, order.id);
+    // заказ уже оплачен другой оплатой по той же ссылке — вторая оплата требует ручного возврата
+    if (!r.rowsAffected && order.status === 'paid' && ref && order.provider_ref && order.provider_ref !== ref) {
+      console.error(`Lemon: повторная оплата оплаченного заказа ${code}, provider_ref ${ref} (первая: ${order.provider_ref}) — нужен ручной возврат`);
+    }
+    return { ok: true, status: 'paid' };
+  }
+  return { ok: true, ignored: 'event' };
+}
+
+async function createLemonCheckout(code) {
+  const r = await fetch('https://api.lemonsqueezy.com/v1/checkouts', {
+    method: 'POST',
+    headers: { Accept: 'application/vnd.api+json', 'Content-Type': 'application/vnd.api+json', Authorization: 'Bearer ' + env('LEMON_API_KEY') },
+    body: JSON.stringify({ data: { type: 'checkouts', attributes: {
+      product_options: { redirect_url: `${SITE_URL}/roadmap?order=${code}` },
+      checkout_data: { custom: { order_code: code } } },
+    relationships: {
+      store: { data: { type: 'stores', id: env('LEMON_STORE_ID') } },
+      variant: { data: { type: 'variants', id: env('LEMON_VARIANT_ID') } } } } }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) throw new Error('lemon_http_' + r.status);
+  const out = await r.json();
+  const u = out && out.data && out.data.attributes && out.data.attributes.url;
+  if (typeof u !== 'string' || !/^https:\/\//.test(u)) throw new Error('lemon_no_url');
+  return u;
+}
+
+// прогресс: объект {"<stage.key>:<номер задачи в stage.tasks>": true}, например "documents:2"; до 1000 отметок
+function cleanProgress(p) {
+  if (!isPlainObject(p)) return null;
+  const keys = Object.keys(p);
+  if (keys.length > 1000) return null;
+  const out = {};
+  for (const k of keys) {
+    if (!/^[a-z_]{1,30}:\d{1,3}$/.test(k) || typeof p[k] !== 'boolean') return null;
+    if (p[k]) out[k] = true;
+  }
+  return out;
+}
+
 async function api(req, res, url) {
   // Если сервер стоит за Cloudflare, напрямую на Render к API не пускаем.
   if (PROXY_KEY && !viaCloudflare(req)) return json(res, 403, { error: 'forbidden' });
@@ -405,6 +566,21 @@ async function api(req, res, url) {
       await recordVisit(req, ip, b, await currentUser(req));
     } catch (e) { if (!(e instanceof HttpError)) console.error(e); }
     return noContent(res);
+  }
+
+  // Вебхук Lemon Squeezy: без входа, защита — подпись HMAC-SHA256 сырого тела (заголовок X-Signature). Тело до 100 КБ.
+  if (route === 'POST /api/lemon/webhook') {
+    if (overLimit(apiHits, ip + '|hook', 120)) return json(res, 429, { error: 'too_many' });
+    const secret = env('LEMON_WEBHOOK_SECRET');
+    if (!secret) return json(res, 503, { error: 'webhook_disabled' });
+    const raw = await readRaw(req, 100_000);
+    const sig = str(req.headers['x-signature']).trim().toLowerCase();
+    const calc = crypto.createHmac('sha256', secret).update(raw).digest('hex');
+    if (!/^[0-9a-f]{64}$/.test(sig) || !safeEqual(sig, calc)) return json(res, 401, { error: 'bad_signature' });
+    let ev;
+    try { ev = JSON.parse(raw.toString('utf8')); } catch { return json(res, 400, { error: 'bad_json' }); }
+    if (!isPlainObject(ev)) return json(res, 400, { error: 'bad_json' });
+    return json(res, 200, await handleLemonEvent(ev, str(req.headers['x-event-name'])));
   }
 
   if (overLimit(apiHits, ip, 300)) return json(res, 429, { error: 'too_many' });
@@ -463,7 +639,7 @@ async function api(req, res, url) {
       const days = Math.min(365, Math.max(1, parseInt(url.searchParams.get('days'), 10) || 30));
       const today = tashkentDay();   // «сегодня» и периоды — по Ташкенту (UTC+5)
       const from = tashkentDay(-(days - 1));
-      const [t, dayRows, pages, devices, refs, fields] = await Promise.all([
+      const [t, rev, dayRows, pages, devices, refs, fields] = await Promise.all([
         // views_* и visitors_today берём из строк по дням (ниже), здесь только то, чего там нет
         one(`SELECT
           (SELECT COUNT(*) FROM users) AS users,
@@ -472,6 +648,10 @@ async function api(req, res, url) {
           (SELECT COUNT(*) FROM leads) AS leads,
           (SELECT COUNT(*) FROM leads WHERE status = 'new') AS leads_new,
           (SELECT COUNT(DISTINCT vid) FROM visits WHERE day >= ?1) AS visitors_period`, from),
+        // оплаченные заказы за период (по Ташкенту); возвраты и неоплаченные не считаются
+        one(`SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN currency = 'USD' THEN amount END), 0) AS usd,
+          COALESCE(SUM(CASE WHEN currency = 'UZS' THEN amount END), 0) AS uzs
+          FROM orders WHERE status = 'paid' AND paid_at >= datetime(?, '-5 hours')`, from),
         all('SELECT day, COUNT(*) AS views, COUNT(DISTINCT vid) AS visitors FROM visits WHERE day >= ? GROUP BY day', from),
         all('SELECT path, COUNT(*) AS views, COUNT(DISTINCT vid) AS visitors FROM visits WHERE day >= ? GROUP BY path ORDER BY views DESC LIMIT 15', from),
         all('SELECT device, COUNT(*) AS views FROM visits WHERE day >= ? GROUP BY device ORDER BY views DESC', from),
@@ -488,6 +668,7 @@ async function api(req, res, url) {
       }
       const totals = {};
       for (const k of ['users', 'users_new_7d', 'results', 'leads', 'leads_new', 'visitors_period']) totals[k] = Number(t ? t[k] : 0);
+      totals.orders_paid = Number(rev.n); totals.revenue_usd = Number(rev.usd); totals.revenue_uzs = Number(rev.uzs);
       const td = list[list.length - 1];
       totals.views_today = td.views; totals.visitors_today = td.visitors;
       totals.views_period = list.reduce((s, d) => s + d.views, 0);
@@ -534,13 +715,16 @@ async function api(req, res, url) {
       const id = Number(um[1]);
       const u = await one('SELECT id, name, email, created_at FROM users WHERE id = ?', id);
       if (!u) return json(res, 404, { error: 'not_found' });
-      const [results, favorites, calcs, leads, visits] = await Promise.all([
+      const [results, favorites, calcs, leads, visits, orders, roadmaps] = await Promise.all([
         all(`SELECT id, category, ${FIELD_SQL} AS field, summary, created_at FROM results WHERE user_id = ? ORDER BY id DESC LIMIT 200`, id),
         all('SELECT name, place, web, created_at FROM favorites WHERE user_id = ? ORDER BY id DESC LIMIT 300', id),
         all('SELECT id, kind, created_at FROM calcs WHERE user_id = ? ORDER BY id DESC LIMIT 100', id),
         all(`SELECT id, created_at, status, name, phone, city, course_id, course_title, center_id, center_name, field, is_demo, test_summary, lang
           FROM leads WHERE user_id = ? ORDER BY id DESC LIMIT 100`, id),
         all('SELECT ts, path, device FROM visits WHERE user_id = ? ORDER BY ts DESC, id DESC LIMIT 100', id),
+        all('SELECT id, code, method, amount, currency, status, created_at, paid_at, used_at, roadmap_id FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 50', id),
+        all(`SELECT r.id, r.input, r.created_at, o.status AS order_status FROM roadmaps r JOIN orders o ON o.id = r.order_id
+          WHERE r.user_id = ? ORDER BY r.id DESC LIMIT 50`, id),
       ]);
       return json(res, 200, {
         user: { id: Number(u.id), name: u.name, email: u.email, created_at: u.created_at },
@@ -549,7 +733,44 @@ async function api(req, res, url) {
         calcs: calcs.map(r => ({ id: Number(r.id), kind: r.kind, created_at: r.created_at })),
         leads: leads.map(r => ({ ...r, test_summary: parseJson(r.test_summary) })),
         visits,
+        orders: orders.map(orderOut),
+        roadmaps: roadmaps.map(roadmapBrief),
       });
+    }
+
+    // заказы «Дорожной карты» (оплаты): список с email и ручное подтверждение оплаты Click
+    if (route === 'GET /api/admin/orders') {
+      const st = url.searchParams.get('status') || '';
+      if (st && !ORDER_STATUSES.includes(st)) return json(res, 400, { error: 'bad_status' });
+      const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit'), 10) || 50));
+      const offset = Math.max(0, parseInt(url.searchParams.get('offset'), 10) || 0);
+      const w = st ? 'WHERE o.status = ?' : '', a = st ? [st] : [];
+      const total = await one(`SELECT COUNT(*) AS c FROM orders o ${w}`, ...a);
+      const rows = await all(`SELECT o.*, u.email, u.name AS user_name FROM orders o JOIN users u ON u.id = o.user_id ${w}
+        ORDER BY o.id DESC LIMIT ? OFFSET ?`, ...a, limit, offset);
+      return json(res, 200, { total: Number(total.c), limit, offset,
+        orders: rows.map(o => ({ ...orderOut(o), user_id: Number(o.user_id), email: o.email, user_name: o.user_name, provider_ref: o.provider_ref || null })) });
+    }
+    const om = url.pathname.match(/^\/api\/admin\/orders\/(\d{1,12})$/);
+    if (om && req.method === 'PATCH') {
+      const body = await readBody(req);
+      if (!['paid', 'cancelled', 'refunded'].includes(body.status)) return json(res, 400, { error: 'bad_status' });
+      const oid = Number(om[1]);
+      // paid — из pending/cancelled (provider_ref = 'manual', если не задан); cancelled — только неоплаченный;
+      // refunded — только из paid (возврат по Click); готовая карта остаётся у пользователя с пометкой refunded
+      const r = body.status === 'paid'
+        ? await run(`UPDATE orders SET status = 'paid', paid_at = datetime('now'), provider_ref = COALESCE(provider_ref, 'manual')
+            WHERE id = ? AND status IN ('pending', 'cancelled')`, oid)
+        : body.status === 'refunded'
+          ? await run(`UPDATE orders SET status = 'refunded' WHERE id = ? AND status = 'paid'`, oid)
+          : await run(`UPDATE orders SET status = 'cancelled' WHERE id = ? AND status = 'pending'`, oid);
+      if (!r.rowsAffected) {
+        const o = await one('SELECT status FROM orders WHERE id = ?', oid);
+        if (!o) return json(res, 404, { error: 'not_found' });
+        if (o.status === body.status) return json(res, 200, { ok: true });   // уже в нужном статусе — идемпотентно
+        return json(res, 409, { error: 'bad_state', status: o.status });
+      }
+      return json(res, 200, { ok: true });
     }
 
     const status = url.searchParams.get('status') || '';
@@ -697,6 +918,136 @@ async function api(req, res, url) {
   if (cc && req.method === 'DELETE') {
     await run('DELETE FROM calcs WHERE id = ? AND user_id = ?', Number(cc[1]), user.id);
     return json(res, 200, { ok: true });
+  }
+
+  // ---------- платная «Дорожная карта»: заказы, оплата, сохранённые карты ----------
+  if (route === 'GET /api/roadmap/price') {
+    return json(res, 200, { usd: PRICE_USD, uzs: PRICE_UZS, methods: roadmapMethods() });
+  }
+
+  if (route === 'POST /api/roadmap/orders') {
+    const body = await readBody(req);
+    const method = str(body.method);
+    if (!roadmapMethods().includes(method)) return json(res, 400, { error: 'method_unavailable' });
+    const amount = method === 'lemon' ? PRICE_USD : PRICE_UZS, currency = method === 'lemon' ? 'USD' : 'UZS';
+    // не больше 3 неоплаченных заказов за сутки (проверка и вставка одним запросом — параллельные запросы лимит не обходят)
+    let order = null;
+    for (let i = 0; i < 6 && !order; i++) {
+      const code = newOrderCode();
+      try {
+        const r = await run(`INSERT INTO orders (code, user_id, method, amount, currency)
+          SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM orders WHERE user_id = ? AND status = 'pending'
+            AND created_at > datetime('now', '-1 day')) < 3`, code, user.id, method, amount, currency, user.id);
+        if (!r.rowsAffected) return json(res, 429, { error: 'too_many_orders' });
+        order = await one('SELECT * FROM orders WHERE id = ?', Number(r.lastInsertRowid));
+      } catch (e) { if (!/UNIQUE|constraint/i.test(String(e.message))) throw e; }   // код уже занят — пробуем другой
+    }
+    if (!order) throw new Error('order_code_failed');
+    if (method === 'click') {
+      return json(res, 201, { order: orderOut(order), pay: { amount_uzs: PRICE_UZS, info: CLICK_PAY_INFO, comment: order.code } });
+    }
+    try {
+      const checkoutUrl = await createLemonCheckout(order.code);
+      await run('UPDATE orders SET checkout_url = ? WHERE id = ?', checkoutUrl, order.id);
+      return json(res, 201, { order: orderOut(order), checkout_url: checkoutUrl });
+    } catch (e) {
+      console.error('Lemon checkout:', e.message);
+      await run(`UPDATE orders SET status = 'cancelled' WHERE id = ? AND status = 'pending'`, order.id);
+      return json(res, 502, { error: 'payment_unavailable' });
+    }
+  }
+
+  if (route === 'GET /api/roadmap/orders') {
+    const rows = await all('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 100', user.id);
+    // для неоплаченных — данные для возврата к оплате
+    return json(res, 200, { orders: rows.map(o => {
+      const out = orderOut(o);
+      if (o.status === 'pending' && o.method === 'click') out.pay = { amount_uzs: PRICE_UZS, info: CLICK_PAY_INFO, comment: o.code };
+      if (o.status === 'pending' && o.method === 'lemon' && o.checkout_url) out.checkout_url = o.checkout_url;
+      return out;
+    }) });
+  }
+
+  // отмена своего неоплаченного заказа (отменённые в лимит 3 в сутки не входят: он считает только pending)
+  const oc = url.pathname.match(/^\/api\/roadmap\/orders\/(NV-[A-Z0-9]{6})\/cancel$/);
+  if (oc && req.method === 'POST') {
+    const code = oc[1];
+    if (!ORDER_CODE_RE.test(code)) return json(res, 400, { error: 'bad_order_code' });
+    const r = await run(`UPDATE orders SET status = 'cancelled' WHERE code = ? AND user_id = ? AND status = 'pending'`, code, user.id);
+    if (!r.rowsAffected) {
+      const o = await one('SELECT status FROM orders WHERE code = ? AND user_id = ?', code, user.id);
+      if (!o) return json(res, 404, { error: 'not_found' });
+      if (o.status === 'cancelled') return json(res, 200, { ok: true });
+      return json(res, 409, { error: 'bad_state', status: o.status });
+    }
+    return json(res, 200, { ok: true });
+  }
+
+  // создать карту по оплаченному и ещё не использованному заказу
+  if (route === 'POST /api/roadmap') {
+    const body = await readBody(req);
+    const code = str(body.order_code).trim().toUpperCase();
+    if (!ORDER_CODE_RE.test(code)) return json(res, 400, { error: 'bad_order_code' });
+    if (!isPlainObject(body.input) || JSON.stringify(body.input).length > 4096) return json(res, 400, { error: 'bad_input:input' });
+    const order = await one('SELECT * FROM orders WHERE code = ? AND user_id = ?', code, user.id);
+    if (!order) return json(res, 404, { error: 'not_found' });
+    if (order.used_at || order.roadmap_id) return json(res, 409, { error: 'order_used' });
+    if (order.status !== 'paid') return json(res, 402, { error: 'payment_required' });
+    let plan;
+    try { plan = buildRoadmap(body.input); }
+    catch (e) {
+      if (e instanceof HttpError) throw e;
+      const bi = [e.code, e.message].find(x => /^bad_input:[\w.\-]{1,60}$/.test(String(x)));
+      if (bi) return json(res, 400, { error: bi });
+      throw e;
+    }
+    const planText = JSON.stringify(plan);
+    if (planText.length > 300_000) throw new Error('plan_too_large');
+    // атомарно (одна транзакция): вставка проходит, только если заказ мой, оплачен и не использован; UNIQUE(order_id) закрывает гонку.
+    // Сохраняем очищенный ввод из плана (если генератор его вернул), а не сырой body.input.
+    const cleanInput = isPlainObject(plan.input) ? plan.input : body.input;
+    let r;
+    try {
+      const rs = await db.batch([
+        { sql: `INSERT INTO roadmaps (user_id, order_id, input, plan)
+          SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM orders WHERE id = ? AND user_id = ? AND status = 'paid' AND used_at IS NULL)`,
+        args: [user.id, order.id, JSON.stringify(cleanInput), planText, order.id, user.id] },
+        { sql: `UPDATE orders SET used_at = datetime('now'), roadmap_id = (SELECT id FROM roadmaps WHERE order_id = ?)
+          WHERE id = ? AND used_at IS NULL AND EXISTS (SELECT 1 FROM roadmaps WHERE order_id = ?)`, args: [order.id, order.id, order.id] },
+      ], 'write');
+      r = rs[0];
+    } catch (e) {
+      if (/UNIQUE|constraint/i.test(String(e.message))) return json(res, 409, { error: 'order_used' });
+      throw e;
+    }
+    if (!r.rowsAffected) {
+      const cur = await one('SELECT status, used_at FROM orders WHERE id = ?', order.id);
+      return cur && cur.used_at ? json(res, 409, { error: 'order_used' }) : json(res, 402, { error: 'payment_required' });
+    }
+    const rid = Number(r.lastInsertRowid);
+    return json(res, 201, { id: rid, plan, input: cleanInput });
+  }
+
+  if (route === 'GET /api/roadmaps') {
+    const rows = await all(`SELECT r.id, r.input, r.created_at, o.status AS order_status FROM roadmaps r
+      JOIN orders o ON o.id = r.order_id WHERE r.user_id = ? ORDER BY r.id DESC LIMIT 100`, user.id);
+    return json(res, 200, { roadmaps: rows.map(roadmapBrief) });
+  }
+  const rm = url.pathname.match(/^\/api\/roadmaps\/(\d{1,12})$/);
+  if (rm && req.method === 'GET') {
+    const r = await one(`SELECT r.*, o.status AS order_status FROM roadmaps r JOIN orders o ON o.id = r.order_id
+      WHERE r.id = ? AND r.user_id = ?`, Number(rm[1]), user.id);
+    if (!r) return json(res, 404, { error: 'not_found' });
+    return json(res, 200, { id: Number(r.id), created_at: r.created_at, refunded: r.order_status === 'refunded',
+      input: parseJson(r.input), plan: parseJson(r.plan), progress: parseJson(r.progress) || {} });
+  }
+  if (rm && req.method === 'PATCH') {
+    const body = await readBody(req, 50_000);
+    const progress = cleanProgress(body.progress);
+    if (!progress) return json(res, 400, { error: 'bad_progress' });
+    const r = await run('UPDATE roadmaps SET progress = ? WHERE id = ? AND user_id = ?', JSON.stringify(progress), Number(rm[1]), user.id);
+    if (!r.rowsAffected) return json(res, 404, { error: 'not_found' });
+    return json(res, 200, { ok: true, progress });
   }
 
   // ---------- план по неделям ----------

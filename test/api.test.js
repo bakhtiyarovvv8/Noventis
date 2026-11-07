@@ -446,3 +446,222 @@ test('в продакшене кука входа с флагом Secure', async
   assert.match(r.rawCookie, /HttpOnly/);
   assert.match(r.rawCookie, /Secure/);
 });
+
+// ---------- «Дорожная карта»: заказы, оплата, вебхук Lemon, сохранённые карты ----------
+test('дорожная карта: заказ click → 402 → админ ставит paid → план → 409 → чужой 404; лимит заказов', async () => {
+  const crypto = require('node:crypto');
+  const dbFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'noventis-')), 'rm.db');
+  // LEMON_WEBHOOK_SECRET задан, а ключа API нет → способ lemon недоступен
+  const S = await startServer(3305, { ADMIN_TOKEN: ADMIN, ROADMAP_STUB: '1', CLICK_PAY_INFO: '8600 0000 0000 0000', LEMON_WEBHOOK_SECRET: 'whsec-test', LEMON_API_KEY: '', LEMON_VARIANT_ID: '555', LEMON_ALLOW_TEST: '' }, dbFile);
+  const reg = p => call(S, '/api/register', { method: 'POST', body: { name: 'Тест', email: uniq(p), password: '12345678' } });
+  const a = await reg('ra'), b = await reg('rb');
+  const input = { countries: ['KR'], degree: 'bachelor', field: 'it' };
+
+  // без входа — 401; цена и способы
+  assert.equal((await call(S, '/api/roadmap/price')).status, 401);
+  assert.equal((await call(S, '/api/roadmap/orders', { method: 'POST', body: { method: 'click' } })).status, 401);
+  assert.deepEqual((await call(S, '/api/roadmap/price', { cookie: a.cookie })).data, { usd: 5, uzs: 60000, methods: ['click'] });
+  assert.equal((await call(S, '/api/roadmap/orders', { method: 'POST', cookie: a.cookie, body: { method: 'lemon' } })).status, 400, 'без ключей lemon недоступен');
+
+  const o = await call(S, '/api/roadmap/orders', { method: 'POST', cookie: a.cookie, body: { method: 'click' } });
+  assert.equal(o.status, 201);
+  const code = o.data.order.code;
+  assert.match(code, /^NV-[A-HJKMN-Z2-9]{6}$/);
+  assert.equal(o.data.pay.comment, code);
+  assert.equal(o.data.pay.amount_uzs, 60000);
+  assert.equal(o.data.order.status, 'pending');
+
+  const mk = (cookie, c, inp = input) => call(S, '/api/roadmap', { method: 'POST', cookie, body: { order_code: c, input: inp } });
+  assert.equal((await mk(a.cookie, code)).status, 402, 'без оплаты');
+  assert.equal((await mk(b.cookie, code)).status, 404, 'чужой заказ');
+
+  // админ подтверждает оплату; обычный пользователь не может
+  assert.equal((await call(S, `/api/admin/orders/${o.data.order.id}`, { method: 'PATCH', cookie: a.cookie, body: { status: 'paid' } })).status, 403);
+  const list = await call(S, '/api/admin/orders?status=pending', { headers: adm });
+  assert.equal(list.status, 200);
+  assert.ok(list.data.orders.some(x => x.code === code && x.email));
+  assert.equal((await call(S, `/api/admin/orders/${o.data.order.id}`, { method: 'PATCH', headers: adm, body: { status: 'paid' } })).status, 200);
+
+  // неверный ввод — 400, заказ не тратится
+  const bad = await mk(a.cookie, code, { countries: [] });
+  assert.equal(bad.status, 400);
+  assert.match(bad.data.error, /^bad_input:/);
+
+  // параллельные запросы: ровно один успех
+  const par = await Promise.all([mk(a.cookie, code), mk(a.cookie, code), mk(a.cookie, code)]);
+  assert.deepEqual(par.map(r => r.status).sort(), [201, 409, 409]);
+  const made = par.find(r => r.status === 201);
+  assert.equal((await mk(a.cookie, code)).status, 409);
+  assert.equal(made.data.plan.stub, true);
+
+  // свои карты и прогресс
+  const rid = made.data.id;
+  const mine = await call(S, '/api/roadmaps', { cookie: a.cookie });
+  assert.equal(mine.data.roadmaps.length, 1);
+  assert.deepEqual(mine.data.roadmaps[0].countries, ['KR']);
+  assert.equal((await call(S, `/api/roadmaps/${rid}`, { cookie: a.cookie })).data.input.degree, 'bachelor');
+  assert.equal((await call(S, `/api/roadmaps/${rid}`, { cookie: b.cookie })).status, 404, 'чужой план не виден');
+  assert.equal((await call(S, `/api/roadmaps/${rid}`, { method: 'PATCH', cookie: b.cookie, body: { progress: { 'research:0': true } } })).status, 404);
+  assert.equal((await call(S, `/api/roadmaps/${rid}`, { method: 'PATCH', cookie: a.cookie, body: { progress: { 'research:0': true } } })).status, 200);
+  assert.equal((await call(S, `/api/roadmaps/${rid}`, { cookie: a.cookie })).data.progress['research:0'], true);
+  assert.equal((await call(S, `/api/roadmaps/${rid}`, { method: 'PATCH', cookie: a.cookie, body: { progress: { 'research:0': 'yes' } } })).status, 400);
+  assert.equal((await call(S, `/api/roadmaps/${rid}`, { method: 'PATCH', cookie: a.cookie, body: { progress: [1] } })).status, 400);
+  assert.equal((await call(S, '/api/roadmap/orders', { cookie: b.cookie })).data.orders.length, 0, 'чужие заказы не видны');
+  const ao = (await call(S, '/api/roadmap/orders', { cookie: a.cookie })).data.orders[0];
+  assert.equal(ao.roadmap_id, rid);
+  assert.ok(ao.used_at);
+
+  // статистика
+  const st = await call(S, '/api/admin/stats?days=7', { headers: adm });
+  assert.equal(st.data.totals.orders_paid, 1);
+  assert.equal(st.data.totals.revenue_uzs, 60000);
+  assert.equal(st.data.totals.revenue_usd, 0);
+
+  // лимит: не больше 3 неоплаченных заказов за сутки
+  const codes = new Set();
+  for (let i = 0; i < 3; i++) {
+    const r = await call(S, '/api/roadmap/orders', { method: 'POST', cookie: b.cookie, body: { method: 'click' } });
+    assert.equal(r.status, 201); codes.add(r.data.order.code);
+  }
+  assert.equal(codes.size, 3);
+  assert.equal((await call(S, '/api/roadmap/orders', { method: 'POST', cookie: b.cookie, body: { method: 'click' } })).status, 429);
+
+  // вебхук Lemon: заказ lemon вставляем прямо в базу (Lemon API в тестах не вызываем)
+  const { createClient } = require('@libsql/client');
+  const dbc = createClient({ url: 'file:' + dbFile.replace(/\\/g, '/') });
+  const uid = (await call(S, '/api/me', { cookie: a.cookie })).data.user.id;
+  const addLemon = c => dbc.execute({ sql: `INSERT INTO orders (code, user_id, method, amount, currency) VALUES (?, ?, 'lemon', 5, 'USD')`, args: [c, uid] });
+  await addLemon('NV-KEMN22');
+  const hook = (payload, sig) => {
+    const raw = typeof payload === 'string' ? payload : JSON.stringify(payload);
+    const good = crypto.createHmac('sha256', 'whsec-test').update(raw).digest('hex');
+    return call(S, '/api/lemon/webhook', { method: 'POST', body: raw, headers: { 'x-signature': sig === undefined ? good : sig } });
+  };
+  const ev = (name, c, attrs, id = '777', meta = {}) => ({ meta: { event_name: name, custom_data: { order_code: c }, ...meta },
+    data: { id, attributes: { first_order_item: { variant_id: 555 }, ...attrs } } });
+  const paidEv = ev('order_created', 'NV-KEMN22', { status: 'paid', refunded: false, currency: 'USD', total: 500 });
+  assert.equal((await hook(paidEv, 'deadbeef')).status, 401);
+  assert.equal((await hook(paidEv, '0'.repeat(64))).status, 401);
+  assert.equal((await hook(paidEv, '')).status, 401);
+  const state = async c => (await dbc.execute({ sql: 'SELECT status, provider_ref FROM orders WHERE code = ?', args: [c] })).rows[0];
+  assert.equal((await state('NV-KEMN22')).status, 'pending', 'с неверной подписью заказ не меняется');
+  assert.equal((await hook(paidEv)).status, 200);
+  assert.equal((await hook(paidEv)).status, 200, 'повтор идемпотентен');
+  assert.deepEqual({ ...(await state('NV-KEMN22')) }, { status: 'paid', provider_ref: '777' });
+  assert.equal((await call(S, '/api/admin/stats?days=7', { headers: adm })).data.totals.revenue_usd, 5);
+  // сумма меньше цены — оплата не подтверждается
+  await addLemon('NV-KEMN33');
+  assert.equal((await hook(ev('order_created', 'NV-KEMN33', { status: 'paid', refunded: false, currency: 'USD', total: 100 }, '778'))).status, 200);
+  assert.equal((await state('NV-KEMN33')).status, 'pending');
+  // тестовое событие (test_mode) и чужой товар не засчитываются
+  const okAttrs = { status: 'paid', refunded: false, currency: 'USD', total: 500 };
+  assert.equal((await hook(ev('order_created', 'NV-KEMN33', okAttrs, '779', { test_mode: true }))).data.ignored, 'test_mode');
+  assert.equal((await state('NV-KEMN33')).status, 'pending');
+  assert.equal((await hook(ev('order_created', 'NV-KEMN33', { ...okAttrs, first_order_item: { variant_id: 999 } }, '780'))).data.ignored, 'variant_mismatch');
+  assert.equal((await hook(ev('order_created', 'NV-KEMN33', { ...okAttrs, first_order_item: {} }, '780'))).data.ignored, 'variant_mismatch');
+  assert.equal((await state('NV-KEMN33')).status, 'pending');
+  assert.equal((await hook(ev('order_created', 'NV-KEMN33', { ...okAttrs, first_order_item: { variant_id: '555' } }, '781'))).data.status, 'paid', 'вариант строкой тоже подходит');
+  assert.equal((await hook(ev('order_created', 'NV-KEMN33', okAttrs, '782'))).status, 200, 'вторая оплата: 200, ref первой остаётся');
+  assert.equal((await state('NV-KEMN33')).provider_ref, '781');
+
+  // возврат: заказ refunded, карту по нему больше не создать
+  assert.equal((await hook(ev('order_refunded', 'NV-KEMN22', { status: 'refunded', refunded: true }))).status, 200);
+  assert.equal((await state('NV-KEMN22')).status, 'refunded');
+  assert.equal((await mk(a.cookie, 'NV-KEMN22')).status, 402);
+  assert.equal((await hook('x'.repeat(120_000))).status, 413);
+  dbc.close();
+});
+
+test('дорожная карта: отмена заказа, возврат к оплате, возврат денег админом, test_mode по разрешению', async () => {
+  const crypto = require('node:crypto');
+  const { createClient } = require('@libsql/client');
+  const dbFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'noventis-')), 'rc.db');
+  const S = await startServer(3307, { ADMIN_TOKEN: ADMIN, ROADMAP_STUB: '1', CLICK_PAY_INFO: 'card-1', LEMON_WEBHOOK_SECRET: 'whsec-2', LEMON_API_KEY: '', LEMON_VARIANT_ID: '', LEMON_ALLOW_TEST: '1' }, dbFile);
+  const reg = p => call(S, '/api/register', { method: 'POST', body: { name: 'Тест', email: uniq(p), password: '12345678' } });
+  const a = await reg('oa'), b = await reg('ob');
+  const mkOrder = async cookie => (await call(S, '/api/roadmap/orders', { method: 'POST', cookie, body: { method: 'click' } })).data.order;
+
+  // pending click: в списке есть данные для оплаты
+  const o1 = await mkOrder(a.cookie);
+  const l1 = (await call(S, '/api/roadmap/orders', { cookie: a.cookie })).data.orders.find(x => x.code === o1.code);
+  assert.deepEqual(l1.pay, { amount_uzs: 60000, info: 'card-1', comment: o1.code });
+
+  // отмена: чужой 404, свой 200, повтор идемпотентен, оплаченный 409
+  const cancel = (cookie, c) => call(S, `/api/roadmap/orders/${c}/cancel`, { method: 'POST', cookie });
+  assert.equal((await cancel(b.cookie, o1.code)).status, 404);
+  assert.equal((await call(S, `/api/roadmap/orders/${o1.code}/cancel`, { method: 'POST' })).status, 401);
+  assert.equal((await cancel(a.cookie, o1.code)).status, 200);
+  assert.equal((await cancel(a.cookie, o1.code)).status, 200);
+  const l2 = (await call(S, '/api/roadmap/orders', { cookie: a.cookie })).data.orders.find(x => x.code === o1.code);
+  assert.equal(l2.status, 'cancelled');
+  assert.equal(l2.pay, undefined);
+
+  // отменённые не считаются в лимит 3 в сутки
+  const keep = [];
+  for (let i = 0; i < 3; i++) { const o = await mkOrder(a.cookie); keep.push(o); }
+  assert.equal((await call(S, '/api/roadmap/orders', { method: 'POST', cookie: a.cookie, body: { method: 'click' } })).status, 429);
+  assert.equal((await cancel(a.cookie, keep[2].code)).status, 200);
+  assert.equal((await call(S, '/api/roadmap/orders', { method: 'POST', cookie: a.cookie, body: { method: 'click' } })).status, 201, 'после отмены лимит освободился');
+
+  // оплаченный отменить нельзя; карта; возврат админом из paid; из pending нельзя
+  const idm = keep[0];
+  assert.equal((await call(S, `/api/admin/orders/${idm.id}`, { method: 'PATCH', headers: adm, body: { status: 'refunded' } })).status, 409, 'refunded только из paid');
+  assert.equal((await call(S, `/api/admin/orders/${idm.id}`, { method: 'PATCH', headers: adm, body: { status: 'paid' } })).status, 200);
+  assert.equal((await cancel(a.cookie, idm.code)).status, 409);
+  const made = await call(S, '/api/roadmap', { method: 'POST', cookie: a.cookie, body: { order_code: idm.code, input: { countries: ['KR'], degree: 'bachelor' } } });
+  assert.equal(made.status, 201);
+  assert.equal((await call(S, `/api/admin/orders/${idm.id}`, { method: 'PATCH', cookie: a.cookie, body: { status: 'refunded' } })).status, 403);
+  assert.equal((await call(S, `/api/admin/orders/${idm.id}`, { method: 'PATCH', headers: adm, body: { status: 'refunded' } })).status, 200);
+  assert.equal((await call(S, `/api/admin/orders/${idm.id}`, { method: 'PATCH', headers: adm, body: { status: 'refunded' } })).status, 200, 'идемпотентно');
+  const card = await call(S, `/api/roadmaps/${made.data.id}`, { cookie: a.cookie });
+  assert.equal(card.status, 200, 'карта остаётся у пользователя');
+  assert.equal(card.data.refunded, true);
+  assert.equal((await call(S, '/api/roadmaps', { cookie: a.cookie })).data.roadmaps[0].refunded, true);
+  assert.equal((await call(S, `/api/admin/orders/${idm.id}`, { method: 'PATCH', headers: adm, body: { status: 'paid' } })).status, 409, 'из refunded обратно нельзя');
+
+  // lemon: ссылка на оплату хранится в заказе и отдаётся для pending
+  const dbc = createClient({ url: 'file:' + dbFile.replace(/\\/g, '/') });
+  const uid = (await call(S, '/api/me', { cookie: b.cookie })).data.user.id;
+  await dbc.execute({ sql: `INSERT INTO orders (code, user_id, method, amount, currency, checkout_url) VALUES ('NV-KMN222', ?, 'lemon', 5, 'USD', 'https://pay.example/c/1')`, args: [uid] });
+  const lb = (await call(S, '/api/roadmap/orders', { cookie: b.cookie })).data.orders.find(x => x.code === 'NV-KMN222');
+  assert.equal(lb.checkout_url, 'https://pay.example/c/1');
+  assert.equal(lb.pay, undefined);
+
+  // test_mode: при LEMON_ALLOW_TEST=1 засчитывается
+  const raw = JSON.stringify({ meta: { event_name: 'order_created', test_mode: true, custom_data: { order_code: 'NV-KMN222' } },
+    data: { id: '901', attributes: { status: 'paid', refunded: false, currency: 'USD', total: 500 } } });
+  const sig = crypto.createHmac('sha256', 'whsec-2').update(raw).digest('hex');
+  assert.equal((await call(S, '/api/lemon/webhook', { method: 'POST', body: raw, headers: { 'x-signature': sig } })).data.status, 'paid');
+  const after = (await dbc.execute({ sql: `SELECT status FROM orders WHERE code = 'NV-KMN222'` })).rows[0];
+  assert.equal(after.status, 'paid');
+  dbc.close();
+});
+
+test('дорожная карта: настоящий генератор (lib/roadmap.js) — 201 со stages, неверный ввод → 400 bad_input', async () => {
+  const S = await startServer(3306, { ADMIN_TOKEN: ADMIN, ROADMAP_STUB: '', CLICK_PAY_INFO: 'card' });
+  const a = await call(S, '/api/register', { method: 'POST', body: { name: 'Тест', email: uniq('rg'), password: '12345678' } });
+  // приём считаем от текущей даты: сентябрь этого года (до марта) или следующего
+  const nowD = new Date();
+  const intakeSep = `${nowD.getUTCFullYear() + (nowD.getUTCMonth() >= 2 ? 1 : 0)}-09`;
+  const order = async () => {
+    const o = (await call(S, '/api/roadmap/orders', { method: 'POST', cookie: a.cookie, body: { method: 'click' } })).data.order;
+    await call(S, `/api/admin/orders/${o.id}`, { method: 'PATCH', headers: adm, body: { status: 'paid' } });
+    return o.code;
+  };
+  const input = { age: 18, degree: 'bachelor', field: 'it', grant: 'want', countries: ['KR'],
+    level: { english: { kind: 'ielts', score: 6 }, gpa: { value: 4, scale: 5 }, stage: 'school11' }, intake: intakeSep, hours: 6 };
+  const code = await order();
+  const bad = await call(S, '/api/roadmap', { method: 'POST', cookie: a.cookie, body: { order_code: code, input: { ...input, countries: ['xx'] } } });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.data.error, 'bad_input:countries');
+  assert.equal((await call(S, '/api/roadmap', { method: 'POST', cookie: a.cookie, body: { order_code: code, input: { ...input, degree: 'phd' } } })).data.error, 'bad_input:degree');
+  const big = await call(S, '/api/roadmap', { method: 'POST', cookie: a.cookie, body: { order_code: code, input: { ...input, note: 'x'.repeat(5000) } } });
+  assert.equal(big.status, 400, 'слишком большой input');
+  const ok = await call(S, '/api/roadmap', { method: 'POST', cookie: a.cookie, body: { order_code: code, input } });
+  assert.equal(ok.status, 201);
+  assert.ok(Array.isArray(ok.data.plan.stages) && ok.data.plan.stages.length > 0);
+  const list = (await call(S, '/api/roadmaps', { cookie: a.cookie })).data.roadmaps[0];
+  assert.deepEqual([list.countries, list.degree, list.field], [['KR'], 'bachelor', 'it']);
+  const key = ok.data.plan.stages[0].key + ':0';
+  assert.equal((await call(S, `/api/roadmaps/${ok.data.id}`, { method: 'PATCH', cookie: a.cookie, body: { progress: { [key]: true } } })).status, 200);
+});

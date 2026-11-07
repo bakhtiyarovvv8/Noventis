@@ -24,3 +24,19 @@ services:
         sync: false
       - key: ADMIN_EMAILS
         sync: false
+      - key: ROADMAP_PRICE_USD
+        sync: false
+      - key: ROADMAP_PRICE_UZS
+        sync: false
+      - key: LEMON_API_KEY
+        sync: false
+      - key: LEMON_STORE_ID
+        sync: false
+      - key: LEMON_VARIANT_ID
+        sync: false
+      - key: LEMON_WEBHOOK_SECRET
+        sync: false
+      - key: CLICK_PAY_INFO
+        sync: false
+      - key: SITE_URL
+        sync: false

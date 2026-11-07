@@ -39,8 +39,6 @@ const DEADLINES = [
     n: L('CSC — стипендия Китая', 'CSC — Chinese Government Scholarship'), note: L('Сроки зависят от вуза: декабрь–апрель', 'Dates vary by university: December–April') },
   { id: 'eyuf', m: 4, d: 15, type: 'grant', cc: 'UZ', url: 'https://eyuf.uz',
     n: 'El-Yurt Umidi', note: L('Магистратура и PhD за рубежом, весенний набор', 'Master’s and PhD abroad, spring call') },
-  { id: 'au_awards', m: 4, d: 30, type: 'grant', cc: 'AU', url: 'https://www.dfat.gov.au/people-to-people/australia-awards',
-    n: 'Australia Awards', note: L('Магистратура в Австралии', 'Master’s in Australia') },
   { id: 'mext', m: 5, d: 31, type: 'grant', cc: 'JP', url: 'https://www.uz.emb-japan.go.jp',
     n: L('MEXT — стипендия Японии', 'MEXT — Japanese Government Scholarship'), note: L('Через посольство Японии, экзамен в июне', 'Via the Japanese embassy, exam in June') },
   { id: 'kr_fall', m: 5, d: 31, type: 'apply', cc: 'KR', url: 'https://www.studyinkorea.go.kr',
