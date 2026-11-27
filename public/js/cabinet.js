@@ -145,11 +145,11 @@ function render(animate) {
       <div><h1>${t('hello')}, ${escapeHtml(ME.name)}</h1><p>${escapeHtml(ME.email)} · ${t('member_since')} ${since}</p></div>
     </div>
     <nav class="cab-nav">${[['tests', t('my_results')], ['calcs', T3('Мои расчёты', 'My calculations', 'Hisoblarim')], ['leads', T3('Мои заявки', 'My requests', 'Arizalarim')], ['maps', T3('Мои дорожные карты', 'My roadmaps', 'Mening yoʻl xaritalarim')], ['plan', t('pl_title')], ['events', t('dl_soon')], ['favorites', t('fav_title')]]
-      .filter(([id]) => !isHidden(id === 'events' ? 'deadlines' : id)).map(([id, n]) => `<a href="#${id}">${n}</a>`).join('')}</nav>
+      .filter(([id]) => !isHidden(id === 'events' ? 'deadlines' : id === 'maps' ? 'roadmap' : id)).map(([id, n]) => `<a href="#${id}">${n}</a>`).join('')}</nav>
     ${section('tests', t('my_results'), testsBlock())}
     ${section('calcs', T3('Мои расчёты', 'My calculations', 'Hisoblarim'), calcsBlock())}
     ${section('leads', T3('Мои заявки', 'My requests', 'Arizalarim'), leadsBlock())}
-    ${section('maps', T3('Мои дорожные карты', 'My roadmaps', 'Mening yoʻl xaritalarim'), mapsBlock())}
+    ${isHidden('roadmap') ? '' : section('maps', T3('Мои дорожные карты', 'My roadmaps', 'Mening yoʻl xaritalarim'), mapsBlock())}
     ${isHidden('plan') ? '' : section('plan', t('pl_title'), planBlock())}
     ${isHidden('deadlines') ? '' : section('events', t('dl_soon'), eventsBlock(), all('/deadlines', t('dl_open').replace(' →', '')))}
     ${section('favorites', t('fav_title'), favBlock(), all('/favorites', t('fav_find')))}
@@ -184,7 +184,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!app.children.length) app.innerHTML = `<div class="loader"><div class="orbit"></div></div>`;
   if (!await loadMe()) { location.href = '/auth?next=/profile'; return; }
   const [, r, c, ev, p, ld, mp, pr] = await Promise.all([loadFavs(), api('/api/results'), api('/api/calcs'), api('/api/events'), api('/api/plan'), api('/api/leads/mine'),
-    api('/api/roadmaps').catch(() => ({ ok: false, data: {} })), api('/api/roadmap/price').catch(() => ({ ok: false, data: {} }))]);
+    isHidden('roadmap') ? { ok: false, data: {} } : api('/api/roadmaps').catch(() => ({ ok: false, data: {} })),
+    isHidden('roadmap') ? { ok: false, data: {} } : api('/api/roadmap/price').catch(() => ({ ok: false, data: {} }))]);
   LEADS = ld.ok ? ld.data.leads : [];
   MAPS = mp.ok ? mp.data.roadmaps || [] : [];
   ROADMAP_PRICE = pr.ok && pr.data.usd ? pr.data : null;

@@ -2,8 +2,15 @@
 
 // Скрытые разделы (с 2026-10-23: фокус только на вузах). Код и файлы остаются.
 // Чтобы вернуть раздел — убери его из списка. Ключи: тесты 'work', 'prep'; страницы 'plan', 'deadlines', 'careers', 'resources'.
-const HIDDEN_SECTIONS = ['work', 'prep', 'plan', 'deadlines', 'careers', 'resources'];
+// 'roadmap' — платная дорожная карта скрыта до выкладки нового сервера на Render (убрать из списка — вернётся).
+const HIDDEN_SECTIONS = ['work', 'prep', 'plan', 'deadlines', 'careers', 'resources', 'roadmap'];
 const isHidden = id => HIDDEN_SECTIONS.includes(id);
+// Ссылки меню на скрытые страницы прячем сразу (CSS), без мигания; сами <a> в HTML остаются
+if (isHidden('roadmap')) {
+  const st = document.createElement('style');
+  st.textContent = 'a[href^="/roadmap"]{display:none!important}';
+  document.head.appendChild(st);
+}
 // Тест теперь один — называем его «Тест направления» (и для старых результатов тоже)
 const catTitle = k => k === 'university'
   ? tx({ ru: 'Тест направления', en: 'Field test', uz: 'Yoʻnalish testi' })
