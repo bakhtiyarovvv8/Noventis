@@ -10,7 +10,7 @@
   // ---------- 1. Широкие вопросы (для всех) ----------
   const NODES = {
     start: { skippable: true, skip: 'sk_start', q: T('Что тебе интереснее всего?', 'What interests you most?', 'Sizni eng koʻp nima qiziqtiradi?'),
-      hint: T('Выбери один вариант — следующие вопросы подстроятся под ответ', 'Pick one — the next questions will adapt to your answer', 'Bittasini tanlang — keyingi savollar javobingizga moslashadi'),
+      hint: T('Можно выбрать до трёх — следующие вопросы подстроятся под первый выбранный', 'You can pick up to three — the next questions will adapt to the first one you pick', 'Uchtagacha tanlash mumkin — keyingi savollar birinchi tanlaganingizga moslashadi'),
       options: [
         O('people', T('Люди: помогать, учить, понимать их', 'People: helping, teaching, understanding them', 'Odamlar: yordam berish, oʻrgatish, ularni tushunish'), { psy: 2, edu: 2, med: 1, soc: 1, nurse: 1, sport: 1, tourism: 1 }, 'b_people'),
         O('tech', T('Техника: компьютеры, машины, гаджеты', 'Tech: computers, machines, gadgets', 'Texnika: kompyuterlar, mashinalar, gadjetlar'), { it: 2, eng: 2, elec: 1, cyber: 1, gamedev: 1, aero: 1 }, 'b_tech'),
@@ -870,7 +870,15 @@
       O('zh', T('Китайский', 'Chinese', 'Xitoy tili'), {}),
     ] };
 
-  for (const [id, n] of Object.entries(NODES)) { n.id = id; n.type = n.type || 'single'; }
+  // Вопросы про интересы — несколько ответов (до MULTI_MAX). Один выбором остаются: дуэли, d_pick и вопросы для вузов (save).
+  // Вес вопроса делится между выбранными вариантами (2 ответа — по 1/2 веса), поэтому несколько ответов не перевешивают остальные вопросы.
+  // Переход: next первого выбранного варианта, у которого он есть (поэтому порядок выбора важен).
+  const MULTI_MAX = 3;
+  for (const [id, n] of Object.entries(NODES)) {
+    n.id = id;
+    if (!n.type && !n.duel && !n.dynamic && !n.save) { n.type = 'multi'; n.max = MULTI_MAX; }
+    n.type = n.type || 'single';
+  }
 
   // ---------- Функции (чистые, без DOM) ----------
   // FIELDS из data.js — глобальная const (в браузере не лежит в window), поэтому берём её напрямую
@@ -888,12 +896,15 @@
     return (o && o.w) || {};
   }
 
+  // Доля веса одного варианта: у вопроса с выбором до max вес делится между выбранными, иначе 1
+  const share = (node, a) => (node && node.max ? 1 / Math.max(1, vals(a).length) : 1);
+
   // Сырые баллы по всем направлениям
   function scores(answers) {
     const s = Object.fromEntries(fieldIds().map(k => [k, 0]));
     for (const a of answers || []) {
-      const node = NODES[a.id];
-      for (const v of vals(a)) for (const [f, w] of Object.entries(weightsOf(node, v))) if (f in s) s[f] += w;
+      const node = NODES[a.id], k = share(node, a);
+      for (const v of vals(a)) for (const [f, w] of Object.entries(weightsOf(node, v))) if (f in s) s[f] += w * k;
     }
     return s;
   }
@@ -953,7 +964,8 @@
     const node = NODES[last.id];
     if (!node) return null;
     if (isSkip(last)) return node.skip ? materialize(node.skip, answers) : materialize(resolve(node.next || '@lead', answers), answers);
-    const opt = node.type === 'single' && !node.dynamic ? node.options.find(o => o.v === last.v) : null;
+    // ветка — по первому выбранному варианту, у которого есть свой next
+    const opt = node.dynamic ? null : vals(last).map(v => node.options.find(o => o.v === v)).find(o => o && o.next) || null;
     const id = resolve((opt && opt.next) || node.next, answers);
     return id ? materialize(id, answers) : null;
   }
@@ -972,7 +984,7 @@
       top: fields.slice(0, 3), // [главное, запасное, запасное]
       fields,                  // все 57 направлений по убыванию
       eng: saved.eng, budget: saved.budget, studyLangs: [].concat(saved.studyLangs || []),
-      subjects: subj ? [subj.v] : [], langs: [], regions: [],
+      subjects: subj ? [].concat(subj.v) : [], langs: [], regions: [],
       answers: Object.fromEntries(real.map(a => [a.id, a.v])),
       path: answers.map(a => a.id), // все показанные вопросы, включая пропущенные
     };
@@ -985,9 +997,10 @@
       if (isSkip(a)) continue;
       const n = materialize(a.id, answers.slice(0, answers.indexOf(a)));
       if (!n || n.dynamic || n.duel) continue;
+      const k = share(n, a);
       for (const v of vals(a)) {
         const o = n.options.find(o => o.v === v);
-        if (o && o.w && o.w[fid] > 0) items.push({ t: o.t, w: o.w[fid] });
+        if (o && o.w && o.w[fid] > 0) items.push({ t: o.t, w: Math.round(o.w[fid] * k * 10) / 10 });
       }
     }
     return items.sort((x, y) => y.w - x.w).slice(0, 5);
@@ -1009,7 +1022,9 @@
   - skippable: true → показать кнопку «Не знаю, пропустить». Нажатие: answers.push({ id: node.id, v: ADAPTIVE.SKIP }) (SKIP = '@skip'),
     затем как обычно nextQuestion(answers) → вернёт замещающий вопрос node.skip (sk_start / sk_habit / sk_ability / sk_style).
     Ответы '@skip' не дают весов, не попадают в result().answers/subjects; в result().path остаются.
-  - type 'multi' только у q_lang (языки обучения, можно несколько) — v там массив строк.
+  - type 'multi' — v массив строк. У вопросов про интересы (все, кроме дуэлей, d_pick, q_eng, q_budget) max = 3: вес делится
+    между выбранными, ветка — по первому выбранному варианту с next. У q_lang (языки обучения) max нет — сколько угодно, без весов.
+    Старые сохранённые ответы со строкой вместо массива читаются так же.
   - d_pick строится на лету: варианты = топ-3 направления (t = FIELDS[id].name) + «Не могу выбрать» (v 'all').
 
 Как пройти:

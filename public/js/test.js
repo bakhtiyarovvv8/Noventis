@@ -518,7 +518,7 @@ async function shareCard() {
 // ---------- адаптивный тест: следующий вопрос зависит от ответов (ADAPTIVE из adaptive-tree.js) ----------
 // Старые фиксированные тесты выше остаются в коде (скрытые категории), но на экран не выводятся.
 const AD_BASE = 14;           // обычная длина пути; верхняя граница — ADAPTIVE.MAX_LEN (18)
-let ad = [];                  // ответы по порядку: [{ id, v }], у q_lang v — массив
+let ad = [];                  // ответы по порядку: [{ id, v }], у multi-вопросов (интересы, q_lang) v — массив
 let adNode = null;            // текущий вопрос
 let adSel;                    // выбор на текущем вопросе (строка / массив)
 let adTimer = null;
@@ -558,14 +558,15 @@ function adRender() {
     <div class="progress"><span style="width:${Math.min(100, ((n - 1) / total) * 100)}%"></span></div>
     <div class="q-card">
       <h2>${tx(q.q)}</h2>
-      <p class="hint">${q.hint ? tx(q.hint) : ''}</p>
-      <div class="options">${opts.map(o => `<button class="opt ${multi ? 'multi' : ''} ${sel.includes(o.v) ? 'on' : ''}" data-v="${escapeHtml(o.v)}">${tx(o.t)}</button>`).join('')}</div>
+      <p class="hint">${[q.hint ? tx(q.hint) : '', q.max && q.id !== 'start' ? T3(`Можно выбрать до ${q.max}`, `You can pick up to ${q.max}`, `${q.max} tagacha tanlash mumkin`) : ''].filter(Boolean).join(' · ')}</p>
+      <div class="options">${opts.map(o => `<button class="opt ${multi ? 'multi' : ''} ${sel.includes(o.v) ? 'on' : ''}" data-v="${escapeHtml(o.v)}">${tx(o.t)}${q.max ? '<span class="opt-n"></span>' : ''}</button>`).join('')}</div>
       ${q.skippable === true ? `<button type="button" class="chip-btn skip-link" id="skip">${T3('Не знаю, пропустить', 'I don’t know, skip', 'Bilmayman, oʻtkazib yuborish')}</button>` : ''}
     </div>
     <div class="q-nav">
       <button class="btn btn-ghost" id="back">← ${t('back')}</button>
-      <button class="btn btn-gold" id="next" ${adAnswered() ? '' : 'disabled'}>${multi ? t('finish') : t('next')} <span class="arrow">→</span></button>
+      <button class="btn btn-gold" id="next" ${adAnswered() ? '' : 'disabled'}>${q.next === '@end' ? t('finish') : t('next')} <span class="arrow">→</span></button>
     </div>`;
+  adMarks();
   requestAnimationFrame(() => { const bar = app.querySelector('.progress span'); if (bar) bar.style.width = `${Math.min(100, (n / total) * 100)}%`; });
   const skipBtn = document.getElementById('skip');
   if (skipBtn) skipBtn.onclick = adSkip;
@@ -581,6 +582,9 @@ function adPick(v) {
   if (node.type === 'multi') {
     const arr = [...(adSel || [])];
     const i = arr.indexOf(v);
+    if (i < 0 && node.max && arr.length >= node.max) {
+      return toast(T3(`Можно выбрать не больше ${node.max}. Сними один из выбранных`, `You can pick up to ${node.max}. Unselect one first`, `${node.max} tadan koʻp tanlab boʻlmaydi. Avval bittasini olib tashlang`));
+    }
     i >= 0 ? arr.splice(i, 1) : arr.push(v);
     adSel = arr;
   } else {
@@ -590,7 +594,18 @@ function adPick(v) {
   }
   const sel = node.type === 'multi' ? adSel : [adSel];
   app.querySelectorAll('.opt').forEach(b => b.classList.toggle('on', sel.includes(b.dataset.v)));
+  adMarks();
   document.getElementById('next').disabled = !adAnswered();
+}
+
+// номер порядка выбора (1, 2, 3) на выбранных вариантах — первый выбранный определяет ветку
+function adMarks() {
+  if (!adNode || !adNode.max) return;
+  const sel = adSel || [];
+  app.querySelectorAll('.opt').forEach(b => {
+    const n = b.querySelector('.opt-n'), i = sel.indexOf(b.dataset.v);
+    if (n) n.textContent = i >= 0 && sel.length > 1 ? String(i + 1) : '';
+  });
 }
 
 function adNext() {
@@ -667,7 +682,7 @@ function renderAdaptiveResult() {
       <div class="top"><div class="glyph">${escapeHtml(F.glyph)}</div><div><div class="rank">#1</div><h3>${tx(F.name)}</h3></div></div>
       <div class="meter"><div class="bar"><span data-w="${main.pct}"></span></div><b>${main.pct}%</b></div>
       <p class="desc">${tx(F.desc)}</p>
-      ${why.length ? `<div class="why"><h4>${t('why_title')}</h4><div class="profile-chips">${why.map(x => `<span class="chip gold">${escapeHtml(tx(x.t))} <b>+${x.w}</b></span>`).join('')}</div></div>` : ''}
+      ${why.length ? `<div class="why"><h4>${t('why_title')}</h4><div class="profile-chips">${why.map(x => `<span class="chip gold">${escapeHtml(tx(x.t))} <b>+${x.w.toLocaleString(locale())}</b></span>`).join('')}</div></div>` : ''}
     </article>
     ${altCards ? `<h4 class="rank" style="margin:26px 0 14px">${T3('Запасные направления', 'Backup fields', 'Zaxira yoʻnalishlar')}</h4>${altCards}` : ''}
     <div class="result-actions">

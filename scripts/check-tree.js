@@ -77,7 +77,7 @@ const answerTargets = id => { // куда можно пойти после от�
     } else ruleTargets(nx).forEach(t => out.add(t));
   };
   (n.dynamic ? [] : n.options).forEach(o => add(o.next || n.next));
-  if (n.dynamic || n.type === 'multi') add(n.next);
+  if ((n.dynamic || n.type === 'multi') && n.next) add(n.next);
   return [...out];
 };
 const edges = id => {
@@ -116,10 +116,23 @@ function walk(pick) {
 }
 const answered = ans => ans.filter(a => a.v !== SKIP).length; // длина пути = отвеченные вопросы
 const groupOf = ans => { const a = ans.find(x => Object.values(GROUPS).some(g => g.nodes[0] === x.id)); return a && Object.keys(GROUPS).find(k => GROUPS[k].nodes[0] === a.id); };
+// mulberry32: 32-битная арифметика через Math.imul (прежний LCG терял точность за 2^53 и зацикливался)
 let seed = 12345;
-const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+const rnd = () => {
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+// Вопрос с выбором до max: 1..max случайных вариантов в случайном порядке (порядок важен — ветка по первому)
+const pickUpTo = node => {
+  const pool = node.options.map(o => o.v), out = [];
+  const k = 1 + Math.floor(rnd() * node.max);
+  while (out.length < k && pool.length) out.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+  return out;
+};
 const randomPick = node => node.type === 'multi'
-  ? node.options.filter(() => rnd() < 0.4).map(o => o.v).concat(node.options[0].v).filter((v, i, a) => a.indexOf(v) === i)
+  ? (node.max ? pickUpTo(node) : node.options.filter(() => rnd() < 0.4).map(o => o.v).concat(node.options[0].v).filter((v, i, a) => a.indexOf(v) === i))
   : node.options[Math.floor(rnd() * node.options.length)].v;
 
 // Каждое второе прохождение иногда жмёт «Не знаю, пропустить» (с вероятностью 25% на пропускаемом вопросе)
@@ -161,11 +174,12 @@ function seek(f, ans, budget) {
   const node = A.nextQuestion(ans);
   if (!node) return A.result(ans).top[0].id === f ? ans : null;
   if (budget.n-- <= 0) return null;
-  if (node.type === 'multi') return seek(f, [...ans, { id: node.id, v: [node.options[0].v] }], budget);
+  if (node.type === 'multi' && !node.max) return seek(f, [...ans, { id: node.id, v: [node.options[0].v] }], budget);
   const score = o => (o.w[f] || 0) * 10 - Math.max(0, ...Object.entries(o.w).filter(([k]) => k !== f).map(([, w]) => w));
   const withF = node.options.filter(o => o.w[f] > 0);
   const cands = withF.length ? [withF.reduce((b, o) => (score(o) > score(b) ? o : b))] : node.options;
-  for (const o of cands) { const r = seek(f, [...ans, { id: node.id, v: o.v }], budget); if (r) return r; }
+  const asV = o => (node.max ? [o.v] : o.v); // у вопросов «до 3» — один вариант массивом
+  for (const o of cands) { const r = seek(f, [...ans, { id: node.id, v: asV(o) }], budget); if (r) return r; }
   return null;
 }
 for (const f of FIDS) {
