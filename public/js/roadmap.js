@@ -702,6 +702,7 @@ document.addEventListener('langchange', () => {
 function loginBoxOrNothing() { if (S.view === 'guest') loginBox(); }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (isHidden('roadmap')) return; // раздел скрыт до выкладки сервера, common.js уже уводит на главную
   app.replaceChildren(h('div', { class: 'loader' }, h('div', { class: 'orbit' })));
   await whenMe();
   if (!ME) { S.view = 'guest'; return loginBox(); }

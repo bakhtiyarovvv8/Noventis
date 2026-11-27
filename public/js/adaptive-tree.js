@@ -450,7 +450,7 @@
       O('ontime', T('Груз пришёл точно в срок', 'The cargo arrived right on time', 'Yuk aynan oʻz vaqtida yetib keldi'), { logist: 3 }),
       O('win', T('Дело в суде выиграно', 'I won a case in court', 'Sudda ishni yutdim'), { law: 3 }),
     ] },
-    z5: { q: T('Что из школьных предметов тебе ближе?', 'Which school subject feels closer to you?', 'Maktab fanlaridan qaysi biri sizga yaqinroq?'), options: [
+    z5: { q: T('Что из школьных предметов тебе ближе?', 'Which school subjects feel closer to you?', 'Maktab fanlaridan qaysilari sizga yaqinroq?'), options: [
       O('econ', T('Экономика', 'Economics', 'Iqtisodiyot'), { biz: 3 }),
       O('lit', T('Литература и искусство', 'Literature and art', 'Adabiyot va sanʼat'), { marketing: 3 }),
       O('langs', T('Иностранные языки', 'Foreign languages', 'Chet tillari'), { sales: 2, intlbiz: 1 }),
@@ -581,7 +581,7 @@
       O('bloggers', T('Блогеров и журналистов', 'Bloggers and journalists', 'Blogerlar va jurnalistlar'), { media: 3 }),
       O('learning', T('Как лучше учиться и учить', 'How to learn and teach better', 'Qanday qilib yaxshiroq oʻqish va oʻrgatish'), { edu: 3 }),
     ] },
-    o5: { q: T('Что из школьных предметов тебе ближе?', 'Which school subject feels closer to you?', 'Maktab fanlaridan qaysi biri sizga yaqinroq?'), options: [
+    o5: { q: T('Что из школьных предметов тебе ближе?', 'Which school subjects feel closer to you?', 'Maktab fanlaridan qaysilari sizga yaqinroq?'), options: [
       O('biosoc', T('Биология и обществознание', 'Biology and social studies', 'Biologiya va jamiyatshunoslik'), { psy: 3 }),
       O('soc', T('Обществознание', 'Social studies', 'Jamiyatshunoslik'), { soc: 2, pubadm: 1 }),
       O('langhist', T('Языки и история', 'Languages and history', 'Tillar va tarix'), { ir: 3 }),
