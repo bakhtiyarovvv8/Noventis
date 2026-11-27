@@ -369,7 +369,7 @@
       O('vet', T('В ветклинике или на ферме', 'In a vet clinic or on a farm', 'Veterinariya klinikasida yoki fermada'), { vet: 3 }),
       O('office', T('В кабинете психолога или в школе', 'In a counselling room or at a school', 'Psixolog xonasida yoki maktabda'), { psy: 3 }),
     ] },
-    h5: { one: true, q: T('Какие предметы тебе ближе?', 'Which subjects are closer to you?', 'Qaysi fanlar sizga yaqinroq?'), options: [
+    h5: { one: true, q: T('Что из школьных предметов тебе ближе?', 'Which school subject feels closer to you?', 'Maktab fanlaridan qaysi biri sizga yaqinroq?'), options: [
       O('bio', T('Биология', 'Biology', 'Biologiya'), { med: 2, vet: 1, nurse: 1 }),
       O('chem', T('Химия', 'Chemistry', 'Kimyo'), { pharm: 3, dent: 1 }),
       O('both', T('Биология и химия одинаково', 'Biology and chemistry equally', 'Biologiya va kimyo bir xil'), { med: 2, dent: 2 }),
@@ -450,7 +450,7 @@
       O('ontime', T('Груз пришёл точно в срок', 'The cargo arrived right on time', 'Yuk aynan oʻz vaqtida yetib keldi'), { logist: 3 }),
       O('win', T('Дело в суде выиграно', 'I won a case in court', 'Sudda ishni yutdim'), { law: 3 }),
     ] },
-    z5: { q: T('Какие предметы тебе ближе?', 'Which subjects are closer to you?', 'Qaysi fanlar sizga yaqinroq?'), options: [
+    z5: { q: T('Что из школьных предметов тебе ближе?', 'Which school subject feels closer to you?', 'Maktab fanlaridan qaysi biri sizga yaqinroq?'), options: [
       O('econ', T('Экономика', 'Economics', 'Iqtisodiyot'), { biz: 3 }),
       O('lit', T('Литература и искусство', 'Literature and art', 'Adabiyot va sanʼat'), { marketing: 3 }),
       O('langs', T('Иностранные языки', 'Foreign languages', 'Chet tillari'), { sales: 2, intlbiz: 1 }),
@@ -498,7 +498,7 @@
     ] },
 
     // Своё дело
-    w1: { q: T('Что тебе хотелось бы построить?', 'What kinds of business would you like to build?', 'Qanday bizneslarni qurishni xohlaysiz?'), options: [
+    w1: { q: T('Какие виды бизнеса тебе хотелось бы построить?', 'What kinds of business would you like to build?', 'Qanday bizneslarni qurishni xohlaysiz?'), options: [
       O('tech', T('Стартап: приложение или онлайн-сервис', 'A startup: an app or online service', 'Startap: ilova yoki onlayn xizmat'), { startup: 3 }),
       O('homes', T('Агентство недвижимости или девелопмент', 'A real estate agency or development', 'Koʻchmas mulk agentligi yoki developmentlik'), { realestate: 3 }),
       O('build', T('Строительную компанию', 'A construction company', 'Qurilish kompaniyasi'), { civil: 3 }),
@@ -581,7 +581,7 @@
       O('bloggers', T('Блогеров и журналистов', 'Bloggers and journalists', 'Blogerlar va jurnalistlar'), { media: 3 }),
       O('learning', T('Как лучше учиться и учить', 'How to learn and teach better', 'Qanday qilib yaxshiroq oʻqish va oʻrgatish'), { edu: 3 }),
     ] },
-    o5: { q: T('Какие предметы тебе ближе?', 'Which subjects are closer to you?', 'Qaysi fanlar sizga yaqinroq?'), options: [
+    o5: { q: T('Что из школьных предметов тебе ближе?', 'Which school subject feels closer to you?', 'Maktab fanlaridan qaysi biri sizga yaqinroq?'), options: [
       O('biosoc', T('Биология и обществознание', 'Biology and social studies', 'Biologiya va jamiyatshunoslik'), { psy: 3 }),
       O('soc', T('Обществознание', 'Social studies', 'Jamiyatshunoslik'), { soc: 2, pubadm: 1 }),
       O('langhist', T('Языки и история', 'Languages and history', 'Tillar va tarix'), { ir: 3 }),
@@ -631,8 +631,8 @@
 
     // Искусство и дизайн
     a1: { q: T('Что ты делаешь в свободное время?', 'What do you do in your free time?', 'Boʻsh vaqtingizda nimalar qilasiz?'), options: [
-      O('logos', T('Рисую логотипы, обложки, стикеры', 'Logos, covers, stickers', 'Logotip, muqova, stikerlar chizaman'), { design: 3 }),
-      O('paint', T('Пишу картины', 'Paintings', 'Rasm chizaman'), { fineart: 3 }),
+      O('logos', T('Рисую логотипы, обложки, стикеры', 'I draw logos, covers, stickers', 'Logotip, muqova, stikerlar chizaman'), { design: 3 }),
+      O('paint', T('Пишу картины', 'I paint pictures', 'Rasm chizaman'), { fineart: 3 }),
       O('songs', T('Играю или пою', 'I play music or sing', 'Cholgʻu chalaman yoki kuylayman'), { music: 3 }),
       O('edits', T('Снимаю и монтирую видео', 'I shoot and edit videos', 'Video suratga olib, montaj qilaman'), { film: 3 }),
       O('outfits', T('Придумываю образы, шью', 'I put together outfits, sew', 'Obrazlar oʻylab topaman, tikaman'), { fashion: 3 }),
