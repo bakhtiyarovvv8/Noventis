@@ -9,7 +9,7 @@
 
   // ---------- 1. Широкие вопросы (для всех) ----------
   const NODES = {
-    start: { skippable: true, skip: 'sk_start', q: T('Что тебе интереснее всего?', 'What interests you most?', 'Sizni eng koʻp nima qiziqtiradi?'),
+    start: { skippable: true, skip: 'sk_start', q: T('Что тебя интересует?', 'What interests you?', 'Sizni nimalar qiziqtiradi?'),
       hint: T('Можно выбрать до трёх — следующие вопросы подстроятся под первый выбранный', 'You can pick up to three — the next questions will adapt to the first one you pick', 'Uchtagacha tanlash mumkin — keyingi savollar birinchi tanlaganingizga moslashadi'),
       options: [
         O('people', T('Люди: помогать, учить, понимать их', 'People: helping, teaching, understanding them', 'Odamlar: yordam berish, oʻrgatish, ularni tushunish'), { psy: 2, edu: 2, med: 1, soc: 1, nurse: 1, sport: 1, tourism: 1 }, 'b_people'),
@@ -23,7 +23,7 @@
       ] },
 
     // 2-й вопрос зависит от первого ответа
-    b_people: { skippable: true, skip: 'sk_habit', q: T('Что тебе хочется делать для людей?', 'What would you like to do for people?', 'Odamlar uchun nima qilishni xohlaysiz?'), next: 'q_subject', options: [
+    b_people: { skippable: true, skip: 'sk_habit', q: T('Что тебе хочется делать для людей?', 'What would you like to do for people?', 'Odamlar uchun nimalar qilishni xohlaysiz?'), next: 'q_subject', options: [
       O('heal', T('Лечить и беречь здоровье', 'Treat them and protect their health', 'Davolash va sogʻligʻini asrash'), { med: 3, nurse: 2, dent: 2, pharm: 1 }),
       O('mind', T('Поддерживать в трудный момент, понимать чувства', 'Support them in hard times, understand feelings', 'Qiyin paytda qoʻllab-quvvatlash, his-tuygʻularni tushunish'), { psy: 3, edu: 1, soc: 1 }),
       O('teach', T('Учить и объяснять сложное просто', 'Teach and explain hard things simply', 'Oʻrgatish va murakkabni oddiy tushuntirish'), { edu: 3, ling: 1, psy: 1 }),
@@ -32,7 +32,7 @@
       O('host', T('Принимать гостей и показывать им страну', 'Host guests and show them the country', 'Mehmonlarni kutib olish va ularga mamlakatni koʻrsatish'), { tourism: 3, horeca: 1, ling: 1 }),
       O('team', T('Собирать сильную команду и помогать людям расти в работе', 'Build a strong team and help people grow at work', 'Kuchli jamoa yigʻish va odamlarga ishda oʻsishga yordam berish'), { hr: 3, pm: 1 }),
     ] },
-    b_tech: { skippable: true, skip: 'sk_habit', q: T('Что в технике тянет тебя сильнее?', 'What in tech pulls you in most?', 'Texnikada sizni eng koʻp nima tortadi?'), next: 'q_subject', options: [
+    b_tech: { skippable: true, skip: 'sk_habit', q: T('Что в технике тебя тянет?', 'What in tech pulls you in?', 'Texnikada sizni nimalar tortadi?'), next: 'q_subject', options: [
       O('code', T('Писать программы, сайты, приложения', 'Writing programs, websites, apps', 'Dastur, sayt va ilovalar yozish'), { it: 3, gamedev: 1, data: 1 }),
       O('ai', T('Искусственный интеллект и данные', 'Artificial intelligence and data', 'Sunʼiy intellekt va maʼlumotlar'), { data: 3, it: 1, math: 1 }),
       O('secure', T('Защита от хакеров', 'Protection from hackers', 'Xakerlardan himoya'), { cyber: 3, it: 1 }),
@@ -43,7 +43,7 @@
       O('money', T('Технологии для денег: онлайн-банки, платежи', 'Tech for money: online banks, payments', 'Pul uchun texnologiyalar: onlayn banklar, toʻlovlar'), { fintech: 3, it: 1 }),
       O('build', T('Здания, мосты, города', 'Buildings, bridges, cities', 'Binolar, koʻpriklar, shaharlar'), { arch: 3, civil: 2, eng: 1 }),
     ] },
-    b_nature: { skippable: true, skip: 'sk_habit', q: T('Что в природе тебе интереснее?', 'What in nature interests you more?', 'Tabiatda sizga nima koʻproq qiziq?'), next: 'q_subject', options: [
+    b_nature: { skippable: true, skip: 'sk_habit', q: T('Что в природе тебе интересно?', 'What in nature interests you?', 'Tabiatda sizga nimalar qiziq?'), next: 'q_subject', options: [
       O('animals', T('Животные', 'Animals', 'Hayvonlar'), { vet: 3, bio: 1, agro: 1 }),
       O('plants', T('Растения, сады, фермы', 'Plants, orchards, farms', 'Oʻsimliklar, bogʻlar, fermalar'), { agro: 3, eco: 1, food: 1 }),
       O('planet', T('Климат, вода, горы, чистый воздух', 'Climate, water, mountains, clean air', 'Iqlim, suv, togʻlar, toza havo'), { eco: 3, energy: 1, petro: 1 }),
@@ -53,7 +53,7 @@
       O('earth', T('Недра: нефть, газ, золото', 'Underground: oil, gas, gold', 'Yer osti boyliklari: neft, gaz, oltin'), { petro: 3, eco: 1 }),
       O('farmbiz', T('Своя ферма или теплицы как бизнес', 'My own farm or greenhouses as a business', 'Biznes sifatida oʻz fermam yoki issiqxonalarim'), { agribiz: 3, agro: 1 }),
     ] },
-    b_art: { skippable: true, skip: 'sk_habit', q: T('Какое творчество тебе ближе?', 'Which kind of creativity is closest to you?', 'Qaysi ijod sizga yaqinroq?'), next: 'q_subject', options: [
+    b_art: { skippable: true, skip: 'sk_habit', q: T('Какое творчество тебе близко?', 'Which kinds of creativity are close to you?', 'Qaysi ijod turlari sizga yaqin?'), next: 'q_subject', options: [
       O('draw', T('Рисовать картины', 'Painting and drawing', 'Rasm chizish'), { fineart: 3, design: 1 }),
       O('design', T('Дизайн: логотипы, сайты, приложения', 'Design: logos, websites, apps', 'Dizayn: logotiplar, saytlar, ilovalar'), { design: 3, it: 1, marketing: 1 }),
       O('film', T('Снимать видео и мультфильмы', 'Making videos and cartoons', 'Video va multfilmlar suratga olish'), { film: 3, media: 1 }),
@@ -64,7 +64,7 @@
       O('blog', T('Вести блог и снимать ролики для соцсетей', 'Running a blog and making videos for social media', 'Blog yuritish va ijtimoiy tarmoqlar uchun video olish'), { creator: 3, film: 1 }),
     ] },
     // Бизнес: часть вариантов ведёт в уточняющий подвопрос (b_own, b_money, b_team), остальные — сразу к предметам
-    b_biz: { skippable: true, skip: 'sk_habit', q: T('Что в бизнесе тебе интереснее?', 'What in business interests you more?', 'Biznesda sizga nima koʻproq qiziq?'), next: 'q_subject', options: [
+    b_biz: { skippable: true, skip: 'sk_habit', q: T('Что в бизнесе тебе интересно?', 'What in business interests you?', 'Biznesda sizga nimalar qiziq?'), next: 'q_subject', options: [
       O('ownbiz', T('Своё дело: стройка, недвижимость, магазин, кафе, импорт', 'My own business: construction, property, a shop, a café, imports', 'Oʻz biznesim: qurilish, koʻchmas mulk, doʻkon, kafe, import'), { startup: 2, biz: 1 }, 'b_own'),
       O('stock', T('Деньги: биржа, инвестиции, банки', 'Money: the stock market, investments, banks', 'Pul: birja, investitsiyalar, banklar'), { fin: 1, trade: 1, fintech: 1 }, 'b_money'),
       O('team', T('Люди в компании: продажи, найм, проекты', 'People in a company: sales, hiring, projects', 'Kompaniyadagi odamlar: savdo, yollash, loyihalar'), { sales: 1, hr: 1, pm: 1, biz: 1 }, 'b_team'),
@@ -74,7 +74,7 @@
       O('travel', T('Туризм, рестораны и отели', 'Tourism, restaurants and hotels', 'Turizm, restoranlar va mehmonxonalar'), { tourism: 2, horeca: 2 }),
     ] },
     b_own: { skippable: true, skip: 'sk_habit', next: 'q_subject',
-      q: T('Какое своё дело тебе ближе?', 'Which kind of own business suits you?', 'Qaysi oʻz biznesingiz sizga yaqinroq?'), options: [
+      q: T('Какое своё дело тебе по душе?', 'Which kinds of business of your own appeal to you?', 'Oʻz biznesingizning qaysi turlari sizga yaqin?'), options: [
       O('startup', T('Стартап: приложение или онлайн-сервис', 'A startup: an app or online service', 'Startap: ilova yoki onlayn xizmat'), { startup: 3, it: 1 }),
       O('build', T('Строительная компания', 'A construction company', 'Qurilish kompaniyasi'), { civil: 3, realestate: 1 }),
       O('property', T('Покупать, продавать и сдавать квартиры и дома', 'Buying, selling and renting out flats and houses', 'Kvartira va uylarni sotib olish, sotish va ijaraga berish'), { realestate: 3, fin: 1 }),
@@ -84,7 +84,7 @@
       O('farm', T('Ферма, сад или теплицы', 'A farm, orchard or greenhouses', 'Ferma, bogʻ yoki issiqxonalar'), { agribiz: 3, agro: 1 }),
     ] },
     b_money: { skippable: true, skip: 'sk_habit', next: 'q_subject',
-      q: T('Что в мире денег тебе интереснее?', 'What in the world of money interests you more?', 'Pul olamida sizga nima qiziqroq?'), options: [
+      q: T('Что в мире денег тебе интересно?', 'What in the world of money interests you?', 'Pul olamida sizga nimalar qiziq?'), options: [
       O('trade', T('Торговать на бирже: акции, валюта', 'Trading on the exchange: shares, currencies', 'Birjada savdo qilish: aksiyalar, valyuta'), { trade: 3, fin: 1 }),
       O('invest', T('Решать, во что вкладывать деньги компании', 'Deciding where a company invests its money', 'Kompaniya pulini nimaga sarmoya qilishni hal qilish'), { fin: 3, trade: 1 }),
       O('bank', T('Банк будущего: приложения и платежи', 'The bank of the future: apps and payments', 'Kelajak banki: ilovalar va toʻlovlar'), { fintech: 3, it: 1 }),
@@ -92,7 +92,7 @@
       O('property', T('Вкладывать в недвижимость', 'Investing in property', 'Koʻchmas mulkka sarmoya qilish'), { realestate: 3, fin: 1 }),
     ] },
     b_team: { skippable: true, skip: 'sk_habit', next: 'q_subject',
-      q: T('Что в работе с людьми в бизнесе тебе ближе?', 'What kind of work with people in business suits you?', 'Biznesda odamlar bilan qanday ish sizga yaqinroq?'), options: [
+      q: T('Какая работа с людьми в бизнесе тебе по душе?', 'Which kinds of work with people in business suit you?', 'Biznesda odamlar bilan qanday ishlar sizga yaqin?'), options: [
       O('sell', T('Продавать и договариваться с клиентами', 'Selling and negotiating with clients', 'Sotish va mijozlar bilan kelishish'), { sales: 3, marketing: 1 }),
       O('hire', T('Находить сильных людей в команду', 'Finding strong people for the team', 'Jamoaga kuchli odamlarni topish'), { hr: 3, psy: 1 }),
       O('manage', T('Вести проект от идеи до запуска', 'Leading a project from idea to launch', 'Loyihani gʻoyadan ishga tushirishgacha olib borish'), { pm: 3, biz: 1 }),
@@ -101,7 +101,7 @@
     ] },
     // Работа без офиса
     b_free: { skippable: true, skip: 'sk_habit', next: 'q_subject',
-      q: T('Какая работа без офиса тебе ближе?', 'Which job outside an office suits you?', 'Ofissiz qaysi ish sizga yaqinroq?'), options: [
+      q: T('Какая работа без офиса тебе по душе?', 'Which jobs outside an office suit you?', 'Ofissiz qaysi ishlar sizga yaqin?'), options: [
       O('trader', T('Трейдер: торговать на бирже из любой точки мира', 'Trader: trading on the exchange from anywhere in the world', 'Treyder: dunyoning istalgan joyidan birjada savdo qilish'), { trade: 3, fin: 1 }),
       O('broker', T('Брокер по недвижимости: показы, встречи, сделки', 'Real estate broker: viewings, meetings, deals', 'Koʻchmas mulk brokeri: koʻrsatuvlar, uchrashuvlar, bitimlar'), { realestate: 3, sales: 1 }),
       O('pilot', T('Пилот или бортпроводник', 'A pilot or flight attendant', 'Uchuvchi yoki bort kuzatuvchisi'), { aviation: 3, tourism: 1 }),
@@ -111,7 +111,7 @@
       O('travel', T('Гид и путешествия', 'A guide and travel', 'Gid va sayohatlar'), { tourism: 3 }),
       O('coach', T('Тренер и спорт', 'A coach and sport', 'Murabbiy va sport'), { sport: 3 }),
     ] },
-    b_num: { skippable: true, skip: 'sk_habit', q: T('Что тебе нравится делать с числами?', 'What do you like doing with numbers?', 'Raqamlar bilan nima qilish sizga yoqadi?'), next: 'q_subject', options: [
+    b_num: { skippable: true, skip: 'sk_habit', q: T('Что тебе нравится делать с числами?', 'What do you like doing with numbers?', 'Raqamlar bilan nimalar qilish sizga yoqadi?'), next: 'q_subject', options: [
       O('pure', T('Решать трудные задачи и доказывать', 'Solving hard problems and proving things', 'Qiyin masalalarni yechish va isbotlash'), { math: 3, phys: 1 }),
       O('data', T('Искать закономерности в больших данных', 'Finding patterns in big data', 'Katta maʼlumotlarda qonuniyat izlash'), { data: 3, math: 1 }),
       O('money', T('Считать деньги и прибыль', 'Counting money and profit', 'Pul va foydani hisoblash'), { fin: 2, acc: 2 }),
@@ -120,7 +120,7 @@
       O('code', T('Придумывать алгоритмы и программы', 'Designing algorithms and programs', 'Algoritm va dasturlar oʻylab topish'), { it: 3, cyber: 1 }),
       O('market', T('Следить за курсами валют и графиками цен', 'Watching exchange rates and price charts', 'Valyuta kurslari va narx grafiklarini kuzatish'), { trade: 3, fin: 1 }),
     ] },
-    b_words: { skippable: true, skip: 'sk_habit', q: T('Что из этого тебе интереснее?', 'Which of these interests you more?', 'Bulardan qaysi biri sizga qiziqroq?'), next: 'q_subject', options: [
+    b_words: { skippable: true, skip: 'sk_habit', q: T('Что из этого тебе интересно?', 'Which of these interest you?', 'Bulardan qaysilari sizga qiziq?'), next: 'q_subject', options: [
       O('langs', T('Учить языки и переводить', 'Learning languages and translating', 'Til oʻrganish va tarjima qilish'), { ling: 3, ir: 1, tourism: 1 }),
       O('history', T('История и древние города', 'History and ancient cities', 'Tarix va qadimiy shaharlar'), { hist: 3, philo: 1 }),
       O('news', T('Писать, снимать, вести блог', 'Writing, filming, running a blog', 'Yozish, suratga olish, blog yuritish'), { media: 3, creator: 2 }),
@@ -131,7 +131,7 @@
     ] },
 
     // Значения v совпадают с p_subjects из data.js — подходят для summary.subjects
-    q_subject: { skippable: true, skip: 'sk_ability', q: T('Какой школьный предмет тебе ближе всего?', 'Which school subject do you like most?', 'Qaysi maktab fani sizga eng yaqin?'), next: 'q_place', options: [
+    q_subject: { skippable: true, skip: 'sk_ability', q: T('Какие школьные предметы тебе ближе?', 'Which school subjects do you like?', 'Qaysi maktab fanlari sizga yaqin?'), next: 'q_place', options: [
       O('math', T('Математика', 'Math', 'Matematika'), { math: 2, it: 1, data: 1, fin: 1, eng: 1, acc: 1, trade: 1, fintech: 1 }),
       O('phys', T('Физика', 'Physics', 'Fizika'), { phys: 2, eng: 1, elec: 1, energy: 1, aero: 1, civil: 1, aviation: 1 }),
       O('chem', T('Химия', 'Chemistry', 'Kimyo'), { pharm: 2, bio: 1, food: 1, petro: 1, med: 1 }),
@@ -146,7 +146,7 @@
       O('music', T('Музыка', 'Music', 'Musiqa'), { music: 2, film: 1 }),
       O('pe', T('Физкультура', 'PE / sports', 'Jismoniy tarbiya'), { sport: 2, nurse: 1 }),
     ] },
-    q_place: { skippable: true, skip: 'sk_style', q: T('Где тебе было бы приятно работать каждый день?', 'Where would you enjoy working every day?', 'Har kuni qayerda ishlash sizga yoqardi?'), next: '@lead', options: [
+    q_place: { skippable: true, skip: 'sk_style', q: T('Где тебе было бы приятно работать каждый день?', 'Where would you enjoy working every day?', 'Har kuni qayerlarda ishlash sizga yoqardi?'), next: '@lead', options: [
       O('pc', T('За компьютером', 'At a computer', 'Kompyuter oldida'), { it: 2, data: 2, cyber: 2, gamedev: 1, acc: 1, fintech: 1, trade: 1, ecommerce: 1 }),
       O('lab', T('В лаборатории или клинике', 'In a lab or clinic', 'Laboratoriya yoki klinikada'), { med: 2, bio: 2, pharm: 2, dent: 2, nurse: 1 }),
       O('office', T('В офисе: встречи и переговоры', 'In an office: meetings and negotiations', 'Ofisda: uchrashuvlar va muzokaralar'), { biz: 2, law: 2, fin: 1, marketing: 1, pubadm: 1, ir: 1, hr: 1, pm: 1, sales: 1 }),
@@ -166,7 +166,7 @@
     // следующим идёт узел из его поля skip. Пропущен start → sk_start (у вариантов свой next, как у start).
     // sk_habit / sk_ability / sk_style → next '@resume': дальше идём так, как шли бы после пропущенного (его next или правило).
     // Ответ '@skip' весов не даёт и в result() не попадает.
-    sk_start: { q: T('Что у тебя получается лучше всего?', 'What are you best at?', 'Sizda eng yaxshi nima chiqadi?'),
+    sk_start: { q: T('Что у тебя хорошо получается?', 'What are you good at?', 'Sizda nimalar yaxshi chiqadi?'),
       hint: T('Не страшно, если пока не знаешь, что интереснее. Ответь про то, что уже умеешь', 'It’s fine not to know yet what interests you. Answer about what you can already do', 'Nima qiziqligini hali bilmasangiz ham mayli. Allaqachon nima qila olishingiz haqida javob bering'),
       options: [
       O('help', T('Помогать и объяснять — ко мне идут за советом', 'Helping and explaining — people come to me for advice', 'Yordam berish va tushuntirish — odamlar mendan maslahat soʻrashadi'), { edu: 2, psy: 1, med: 1, nurse: 1, hr: 1 }, 'b_people'),
@@ -178,7 +178,7 @@
       O('talk', T('Писать, выступать, учить языки', 'Writing, speaking in public, learning languages', 'Yozish, nutq soʻzlash, til oʻrganish'), { ling: 2, media: 1, ir: 1, creator: 1 }, 'b_words'),
       O('active', T('Быть в движении: спорт, поездки, новые места', 'Being on the move: sport, trips, new places', 'Harakatda boʻlish: sport, safarlar, yangi joylar'), { sport: 1, tourism: 1, aviation: 1, realestate: 1, civil: 1 }, 'b_free'),
     ] },
-    sk_habit: { next: '@resume', q: T('Чем ты чаще всего занимаешься сам, без заданий?', 'What do you most often do on your own, without being asked?', 'Oʻzingiz, topshiriqsiz koʻpincha nima bilan shugʻullanasiz?'),
+    sk_habit: { next: '@resume', q: T('Чем ты часто занимаешься сам, без заданий?', 'What do you often do on your own, without being asked?', 'Oʻzingiz, topshiriqsiz koʻpincha nimalar bilan shugʻullanasiz?'),
       hint: T('Вместо пропущенного вопроса — про твои привычки', 'Instead of the skipped question — about your habits', 'Oʻtkazib yuborilgan savol oʻrniga — odatlaringiz haqida'),
       options: [
       O('code', T('Сижу в программах, приложениях, играх', 'Playing around with software, apps and games', 'Dasturlar, ilovalar, oʻyinlar bilan band boʻlaman'), { it: 2, gamedev: 1, data: 1, fintech: 1 }),
@@ -193,7 +193,7 @@
       O('cook', T('Готовлю и принимаю гостей', 'Cooking and hosting guests', 'Ovqat tayyorlayman va mehmon kutaman'), { horeca: 2, food: 1, tourism: 1 }),
       O('organise', T('Организую друзей: поездки, праздники, проекты', 'Organising friends: trips, parties, projects', 'Doʻstlarimni tashkil qilaman: safarlar, bayramlar, loyihalar'), { pm: 2, hr: 1, biz: 1 }),
     ] },
-    sk_ability: { next: '@resume', q: T('Какие задания на уроках даются тебе легче всего?', 'Which school tasks come easiest to you?', 'Darslarda qaysi topshiriqlar sizga eng oson?'),
+    sk_ability: { next: '@resume', q: T('Какие задания на уроках даются тебе легко?', 'Which school tasks come easily to you?', 'Darslarda qaysi topshiriqlar sizga oson?'),
       hint: T('Вместо пропущенного вопроса — про то, что у тебя получается', 'Instead of the skipped question — about what you do well', 'Oʻtkazib yuborilgan savol oʻrniga — sizda nima yaxshi chiqishi haqida'),
       options: [
       O('calc', T('Вычисления и логические задачи', 'Calculations and logic problems', 'Hisob-kitoblar va mantiqiy masalalar'), { math: 2, it: 1, data: 1, fin: 1, acc: 1, trade: 1 }),
@@ -205,7 +205,7 @@
       O('pe', T('Физкультура и командные игры', 'PE and team games', 'Jismoniy tarbiya va jamoaviy oʻyinlar'), { sport: 2, aviation: 1, nurse: 1 }),
       O('project', T('Групповые проекты: распределить роли и довести до конца', 'Group projects: sharing out roles and finishing the job', 'Guruh loyihalari: rollarni taqsimlash va oxiriga yetkazish'), { pm: 2, biz: 1, hr: 1, startup: 1 }),
     ] },
-    sk_style: { next: '@resume', q: T('Как ты обычно берёшься за большое дело?', 'How do you usually take on a big task?', 'Katta ishga odatda qanday kirishasiz?'),
+    sk_style: { one: true, next: '@resume', q: T('Как ты обычно берёшься за большое дело?', 'How do you usually take on a big task?', 'Katta ishga odatda qanday kirishasiz?'),
       hint: T('Вместо пропущенного вопроса — про твой стиль работы', 'Instead of the skipped question — about how you work', 'Oʻtkazib yuborilgan savol oʻrniga — ishlash uslubingiz haqida'),
       options: [
       O('alone', T('Сажусь один и глубоко разбираюсь', 'I sit down alone and dig in deep', 'Yolgʻiz oʻtirib, chuqur oʻrganaman'), { math: 1, data: 1, it: 1, hist: 1, philo: 1, acc: 1 }),
@@ -219,33 +219,33 @@
 
     // ---------- 2. Ветки внутри лидирующей группы (по 5 вопросов) ----------
     // IT
-    it1: { q: T('Чем приятнее заняться в выходные?', 'What would you rather do on a weekend?', 'Dam olish kunida nima bilan shugʻullanish yoqimliroq?'), options: [
+    it1: { q: T('Чем тебе приятно заняться в выходные?', 'What do you enjoy doing on weekends?', 'Dam olish kunlari nimalar bilan shugʻullanish sizga yoqadi?'), options: [
       O('app', T('Сделать своё приложение или сайт', 'Make my own app or website', 'Oʻz ilovam yoki saytimni yaratish'), { it: 3 }),
       O('stats', T('Разобрать статистику футбола или игры', 'Dig into football or game stats', 'Futbol yoki oʻyin statistikasini tahlil qilish'), { data: 3 }),
       O('bug', T('Найти уязвимость на сайте', 'Find a vulnerability on a website', 'Saytdagi zaiflikni topish'), { cyber: 3 }),
       O('level', T('Собрать уровень для игры', 'Build a level for a game', 'Oʻyin uchun bosqich yaratish'), { gamedev: 3 }),
       O('net', T('Настроить сеть и умный дом', 'Set up a network and a smart home', 'Tarmoq va aqlli uyni sozlash'), { cyber: 1, it: 1, elec: 1 }),
     ] },
-    it2: { q: T('Какой результат обрадует тебя больше?', 'Which result would make you happier?', 'Qaysi natija sizni koʻproq xursand qiladi?'), options: [
+    it2: { q: T('Какие результаты тебя обрадуют?', 'Which results would make you happy?', 'Qaysi natijalar sizni xursand qiladi?'), options: [
       O('users', T('Моим приложением пользуются тысячи людей', 'Thousands of people use my app', 'Ilovamdan minglab odamlar foydalanadi'), { it: 3 }),
       O('model', T('Моя модель угадала, что будет завтра', 'My model predicted what happens tomorrow', 'Modelim ertaga nima boʻlishini toʻgʻri topdi'), { data: 3 }),
       O('safe', T('Никто не смог взломать мою систему', 'No one could hack my system', 'Hech kim tizimimni buza olmadi'), { cyber: 3 }),
       O('play', T('Друзья не могут оторваться от моей игры', 'My friends can’t stop playing my game', 'Doʻstlarim oʻyinimdan ajrala olmayapti'), { gamedev: 3 }),
     ] },
-    it3: { q: T('Как ты относишься к математике?', 'How do you feel about math?', 'Matematikaga munosabatingiz qanday?'), options: [
+    it3: { one: true, q: T('Как ты относишься к математике?', 'How do you feel about math?', 'Matematikaga munosabatingiz qanday?'), options: [
       O('love', T('Люблю: формулы и графики — это интересно', 'I love it: formulas and graphs are fun', 'Yaxshi koʻraman: formulalar va grafiklar qiziq'), { data: 3, math: 1, it: 1 }),
       O('tool', T('Нормально, если она помогает что-то сделать', 'It’s fine if it helps me build something', 'Biror narsa yaratishga yordam bersa, yaxshi'), { it: 2, gamedev: 1 }),
       O('logic', T('Больше люблю логические загадки', 'I prefer logic puzzles', 'Mantiqiy topishmoqlarni koʻproq yoqtiraman'), { cyber: 2, it: 1 }),
       O('story', T('Мне ближе картинка и история', 'I’m more into visuals and stories', 'Menga rasm va hikoya yaqinroq'), { gamedev: 2, design: 1 }),
     ] },
-    it4: { q: T('Какая роль в команде твоя?', 'What’s your role in a team?', 'Jamoada sizning rolingiz qanday?'), options: [
+    it4: { q: T('Какие роли в команде тебе подходят?', 'Which roles in a team suit you?', 'Jamoada qaysi rollar sizga mos?'), options: [
       O('builder', T('Строю систему, чтобы всё работало', 'I build the system so everything works', 'Hammasi ishlashi uchun tizim quraman'), { it: 3 }),
       O('analyst', T('Копаюсь в цифрах и нахожу ответ', 'I dig into numbers and find the answer', 'Raqamlarni tahlil qilib, javob topaman'), { data: 3 }),
       O('guard', T('Проверяю, где слабое место', 'I check where the weak spot is', 'Zaif joy qayerdaligini tekshiraman'), { cyber: 3 }),
       O('creator', T('Придумываю миры и идеи', 'I invent worlds and ideas', 'Olamlar va gʻoyalar oʻylab topaman'), { gamedev: 3 }),
       O('lead', T('Организую всех и слежу за сроками', 'I organise everyone and keep deadlines', 'Hammani tashkil qilib, muddatlarni kuzataman'), { it: 1, biz: 2 }),
     ] },
-    it5: { q: T('Что хочется понять глубже?', 'What would you like to understand better?', 'Nimani chuqurroq tushunishni xohlaysiz?'), options: [
+    it5: { q: T('Что хочется понять глубже?', 'What would you like to understand better?', 'Nimalarni chuqurroq tushunishni xohlaysiz?'), options: [
       O('gpt', T('Как работает ChatGPT', 'How ChatGPT works', 'ChatGPT qanday ishlaydi'), { data: 3 }),
       O('apps', T('Как устроены сайты и приложения', 'How websites and apps are built', 'Saytlar va ilovalar qanday tuzilgan'), { it: 3 }),
       O('hackers', T('Как думают хакеры', 'How hackers think', 'Xakerlar qanday fikrlaydi'), { cyber: 3 }),
@@ -254,7 +254,7 @@
     ] },
 
     // Инженерия
-    e1: { q: T('Что тебе хотелось бы создать?', 'What would you like to create?', 'Nimani yaratishni xohlardingiz?'), options: [
+    e1: { q: T('Что тебе хотелось бы создать?', 'What would you like to create?', 'Nimalarni yaratishni xohlardingiz?'), options: [
       O('robot', T('Робота или электромобиль', 'A robot or an electric car', 'Robot yoki elektromobil'), { eng: 3 }),
       O('gadget', T('Новый гаджет или чип', 'A new gadget or chip', 'Yangi gadjet yoki chip'), { elec: 3 }),
       O('solar', T('Солнечную или ветровую станцию', 'A solar or wind power plant', 'Quyosh yoki shamol stansiyasi'), { energy: 3 }),
@@ -264,7 +264,7 @@
       O('product', T('Новый продукт питания', 'A new food product', 'Yangi oziq-ovqat mahsuloti'), { food: 3 }),
       O('mine', T('Шахту или месторождение', 'A mine or an oil field', 'Shaxta yoki kon'), { petro: 3 }),
     ] },
-    e2: { q: T('Где тебе интереснее работать?', 'Where would you rather work?', 'Qayerda ishlash sizga qiziqroq?'), options: [
+    e2: { q: T('Где тебе интересно работать?', 'Where would you like to work?', 'Qayerlarda ishlash sizga qiziq?'), options: [
       O('cad', T('В конструкторском бюро: чертежи и 3D', 'In a design office: drawings and 3D', 'Konstruktorlik byurosida: chizmalar va 3D'), { eng: 3, aero: 1 }),
       O('lab', T('В лаборатории с платами и приборами', 'In a lab with circuit boards and devices', 'Platalar va asboblar bor laboratoriyada'), { elec: 3 }),
       O('plant', T('На электростанции', 'At a power plant', 'Elektr stansiyasida'), { energy: 3 }),
@@ -274,7 +274,7 @@
       O('bureau', T('В архитектурном бюро', 'At an architecture firm', 'Arxitektura byurosida'), { arch: 3 }),
       O('site', T('На стройплощадке, во главе бригады', 'On a construction site, leading a crew', 'Qurilish maydonida, brigada boshida'), { civil: 3 }),
     ] },
-    e3: { q: T('Что для тебя важнее всего в работе?', 'What matters most to you in your work?', 'Ishda siz uchun eng muhimi nima?'), options: [
+    e3: { q: T('Что для тебя важно в работе?', 'What matters to you in your work?', 'Ishda siz uchun nimalar muhim?'), options: [
       O('beauty', T('Чтобы результат красиво выглядел', 'That the result looks beautiful', 'Natija chiroyli koʻrinishi'), { arch: 3, design: 1 }),
       O('precise', T('Чтобы всё работало точно, как часы', 'That everything works like clockwork', 'Hammasi soatdek aniq ishlashi'), { eng: 2, elec: 2 }),
       O('green', T('Чтобы планета стала чище', 'That the planet gets cleaner', 'Sayyora tozaroq boʻlishi'), { energy: 3, eco: 1 }),
@@ -283,7 +283,7 @@
       O('speed', T('Скорость, высота, полёт', 'Speed, altitude, flight', 'Tezlik, balandlik, parvoz'), { aero: 3 }),
       O('tasty', T('Чтобы люди ели вкусно и безопасно', 'That people eat tasty and safe food', 'Odamlar mazali va xavfsiz ovqatlanishi'), { food: 3 }),
     ] },
-    e4: { q: T('Что тебе даётся легче?', 'What comes easier to you?', 'Sizga nima osonroq?'), options: [
+    e4: { q: T('Что тебе даётся легко?', 'What comes easily to you?', 'Sizga nimalar oson?'), options: [
       O('mech', T('Механика: силы, движение, детали', 'Mechanics: forces, motion, parts', 'Mexanika: kuchlar, harakat, detallar'), { eng: 2, aero: 2 }),
       O('elec', T('Электричество и схемы', 'Electricity and circuits', 'Elektr va sxemalar'), { elec: 3, energy: 1 }),
       O('chem', T('Химия', 'Chemistry', 'Kimyo'), { food: 2, petro: 2 }),
@@ -291,7 +291,7 @@
       O('strength', T('Расчёты прочности и сметы', 'Strength calculations and cost estimates', 'Mustahkamlik hisoblari va smetalar'), { civil: 3 }),
       O('earth', T('География и устройство Земли', 'Geography and how the Earth works', 'Geografiya va Yer tuzilishi'), { petro: 2, energy: 1 }),
     ] },
-    e5: { q: T('Какая новость обрадовала бы тебя больше?', 'Which news would make you happiest?', 'Qaysi yangilik sizni koʻproq xursand qilardi?'), options: [
+    e5: { q: T('Какие новости обрадовали бы тебя?', 'Which news would make you happy?', 'Qaysi yangiliklar sizni xursand qilardi?'), options: [
       O('robot', T('Робот из Узбекистана выиграл мировой конкурс', 'A robot from Uzbekistan won a world contest', 'Oʻzbekistonlik robot jahon tanlovida gʻolib boʻldi'), { eng: 3 }),
       O('chip', T('Вышел телефон с новым быстрым чипом', 'A phone with a new fast chip came out', 'Yangi tezkor chipli telefon chiqdi'), { elec: 3 }),
       O('solar', T('Открылась крупнейшая солнечная станция страны', 'The country’s biggest solar plant opened', 'Mamlakatdagi eng katta quyosh stansiyasi ochildi'), { energy: 3 }),
@@ -303,14 +303,14 @@
     ] },
 
     // Наука
-    s1: { q: T('Что тебе интереснее понять?', 'What would you like to understand?', 'Nimani tushunish sizga qiziqroq?'), options: [
+    s1: { q: T('Что тебе интересно понять?', 'What would you like to understand?', 'Nimalarni tushunish sizga qiziq?'), options: [
       O('primes', T('Почему числа ведут себя так, как ведут', 'Why numbers behave the way they do', 'Raqamlar nega aynan shunday boʻladi'), { math: 3 }),
       O('universe', T('Как устроена Вселенная', 'How the universe works', 'Olam qanday tuzilgan'), { phys: 3 }),
       O('dna', T('Как работают клетки и ДНК', 'How cells and DNA work', 'Hujayralar va DNK qanday ishlaydi'), { bio: 3 }),
       O('climate', T('Почему меняется климат', 'Why the climate is changing', 'Iqlim nega oʻzgarmoqda'), { eco: 3 }),
       O('data', T('Что скрыто в больших данных', 'What’s hidden in big data', 'Katta maʼlumotlarda nima yashiringan'), { data: 3 }),
     ] },
-    s2: { q: T('Олимпиада по какому предмету тебе ближе?', 'Which subject olympiad suits you best?', 'Qaysi fan olimpiadasi sizga yaqinroq?'), options: [
+    s2: { q: T('Олимпиады по каким предметам тебе ближе?', 'Which subject olympiads suit you?', 'Qaysi fan olimpiadalari sizga yaqin?'), options: [
       O('math', T('Математика', 'Math', 'Matematika'), { math: 3 }),
       O('phys', T('Физика или астрономия', 'Physics or astronomy', 'Fizika yoki astronomiya'), { phys: 3 }),
       O('chembio', T('Химия или биология', 'Chemistry or biology', 'Kimyo yoki biologiya'), { bio: 3 }),
@@ -324,14 +324,14 @@
       O('models', T('Модели и расчёты на компьютере', 'Models and calculations on a computer', 'Kompyuterda modellar va hisob-kitoblar'), { data: 3, math: 1 }),
       O('micro', T('Микроскоп и пробирки', 'A microscope and test tubes', 'Mikroskop va probirkalar'), { bio: 3 }),
     ] },
-    s4: { q: T('Какой результат был бы для тебя самым ценным?', 'Which result would you be proudest of?', 'Qaysi natija bilan koʻproq faxrlanardingiz?'), options: [
+    s4: { q: T('Какие результаты вызвали бы у тебя гордость?', 'Which results would you be proud of?', 'Qaysi natijalar bilan faxrlanardingiz?'), options: [
       O('proof', T('Красивое доказательство', 'An elegant proof', 'Chiroyli isbot'), { math: 3 }),
       O('law', T('Открытие нового закона природы', 'Discovering a new law of nature', 'Yangi tabiat qonunini kashf qilish'), { phys: 3 }),
       O('cure', T('Новое лекарство или материал', 'A new medicine or material', 'Yangi dori yoki material'), { bio: 3, pharm: 1 }),
       O('lake', T('Спасённое озеро или лес', 'A lake or forest saved', 'Qutqarilgan koʻl yoki oʻrmon'), { eco: 3 }),
       O('forecast', T('Точный прогноз для компании', 'An accurate forecast for a company', 'Kompaniya uchun aniq prognoz'), { data: 3 }),
     ] },
-    s5: { q: T('Работа мечты — это…', 'Your dream job is…', 'Orzuingizdagi ish bu…'), options: [
+    s5: { q: T('Что из этого могло бы стать работой мечты?', 'Which of these could be your dream job?', 'Bulardan qaysilari orzuingizdagi ish boʻlishi mumkin?'), options: [
       O('uni', T('Учёный-математик в университете', 'A mathematician at a university', 'Universitetda matematik olim'), { math: 3, edu: 1 }),
       O('cern', T('Физик в CERN или обсерватории', 'A physicist at CERN or an observatory', 'CERN yoki observatoriyada fizik'), { phys: 3 }),
       O('biotech', T('Исследователь в биотех-компании', 'A researcher at a biotech company', 'Biotexnologiya kompaniyasida tadqiqotchi'), { bio: 3 }),
@@ -348,20 +348,20 @@
       O('pets', T('Лечить животных', 'Treat animals', 'Hayvonlarni davolash'), { vet: 3 }),
       O('talk', T('Разговором помогать справиться с трудностями', 'Help people cope through conversation', 'Suhbat orqali qiyinchilikni yengishga yordam berish'), { psy: 3 }),
     ] },
-    h2: { q: T('Сколько лет учёбы в вузе для тебя нормально?', 'How many years are you ready to study?', 'Oliygohda necha yil oʻqishga tayyorsiz?'), options: [
+    h2: { one: true, q: T('Сколько лет учёбы в вузе для тебя нормально?', 'How many years are you ready to study?', 'Oliygohda necha yil oʻqishga tayyorsiz?'), options: [
       O('long', T('6 лет и больше — ради сильной профессии', '6+ years — for a strong profession', '6 yil va undan koʻp — kuchli kasb uchun'), { med: 3, dent: 1 }),
       O('five', T('Около 5 лет', 'About 5 years', 'Taxminan 5 yil'), { dent: 2, pharm: 2, vet: 2 }),
       O('four', T('4 года, хочу быстрее начать работать', '4 years, I want to start working sooner', '4 yil, tezroq ishlashni boshlamoqchiman'), { nurse: 3, psy: 1 }),
       O('any', T('Неважно, лишь бы было интересно', 'Doesn’t matter, as long as it’s interesting', 'Farqi yoʻq, faqat qiziq boʻlsa'), { psy: 2, med: 1 }),
     ] },
-    h3: { q: T('Что у тебя хорошо получается?', 'What are you good at?', 'Sizda nima yaxshi chiqadi?'), options: [
+    h3: { q: T('Что у тебя хорошо получается?', 'What are you good at?', 'Sizda nimalar yaxshi chiqadi?'), options: [
       O('calm', T('Не теряюсь, когда кому-то плохо', 'I stay calm when someone feels bad', 'Kimgadir yomon boʻlsa, oʻzimni yoʻqotmayman'), { med: 2, nurse: 2 }),
       O('hands', T('Аккуратная работа руками, до миллиметра', 'Precise handwork, down to the millimetre', 'Qoʻl bilan millimetrgacha aniq ishlash'), { dent: 3 }),
       O('chem', T('Химия и формулы', 'Chemistry and formulas', 'Kimyo va formulalar'), { pharm: 3 }),
       O('animals', T('Нахожу общий язык с животными', 'Getting along with animals', 'Hayvonlar bilan til topishish'), { vet: 3 }),
       O('listen', T('Слушать и поддерживать', 'Listening and supporting', 'Tinglash va qoʻllab-quvvatlash'), { psy: 3 }),
     ] },
-    h4: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerda ishlashni xohlaysiz?'), options: [
+    h4: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerlarda ishlashni xohlaysiz?'), options: [
       O('hospital', T('В больнице', 'In a hospital', 'Kasalxonada'), { med: 3, nurse: 1 }),
       O('clinic', T('В своей клинике', 'In my own clinic', 'Oʻz klinikamda'), { dent: 3 }),
       O('pharma', T('В лаборатории или фармкомпании', 'In a lab or pharma company', 'Laboratoriya yoki farmatsevtika kompaniyasida'), { pharm: 3 }),
@@ -369,7 +369,7 @@
       O('vet', T('В ветклинике или на ферме', 'In a vet clinic or on a farm', 'Veterinariya klinikasida yoki fermada'), { vet: 3 }),
       O('office', T('В кабинете психолога или в школе', 'In a counselling room or at a school', 'Psixolog xonasida yoki maktabda'), { psy: 3 }),
     ] },
-    h5: { q: T('Какой предмет тебе ближе?', 'Which subject is closer to you?', 'Qaysi fan sizga yaqinroq?'), options: [
+    h5: { one: true, q: T('Какие предметы тебе ближе?', 'Which subjects are closer to you?', 'Qaysi fanlar sizga yaqinroq?'), options: [
       O('bio', T('Биология', 'Biology', 'Biologiya'), { med: 2, vet: 1, nurse: 1 }),
       O('chem', T('Химия', 'Chemistry', 'Kimyo'), { pharm: 3, dent: 1 }),
       O('both', T('Биология и химия одинаково', 'Biology and chemistry equally', 'Biologiya va kimyo bir xil'), { med: 2, dent: 2 }),
@@ -378,35 +378,35 @@
     ] },
 
     // Природа и сельское хозяйство
-    n1: { q: T('Что из этого тебе ближе?', 'Which is closest to you?', 'Bulardan qaysi biri sizga yaqinroq?'), options: [
+    n1: { q: T('Что из этого тебе близко?', 'Which of these are close to you?', 'Bulardan qaysilari sizga yaqin?'), options: [
       O('farm', T('Выращивать сады и урожай', 'Growing orchards and crops', 'Bogʻ va hosil yetishtirish'), { agro: 3 }),
       O('animals', T('Заботиться о животных', 'Caring for animals', 'Hayvonlarga gʻamxoʻrlik qilish'), { vet: 3 }),
       O('protect', T('Защищать природу', 'Protecting nature', 'Tabiatni muhofaza qilish'), { eco: 3 }),
       O('food', T('Делать продукты питания', 'Making food products', 'Oziq-ovqat mahsulotlari ishlab chiqarish'), { food: 3 }),
       O('genes', T('Изучать гены растений в лаборатории', 'Studying plant genes in a lab', 'Laboratoriyada oʻsimlik genlarini oʻrganish'), { bio: 3, agro: 1 }),
     ] },
-    n2: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerda ishlashni xohlaysiz?'), options: [
+    n2: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerlarda ishlashni xohlaysiz?'), options: [
       O('field', T('В поле или теплице', 'In a field or greenhouse', 'Dalada yoki issiqxonada'), { agro: 3 }),
       O('vet', T('В ветклинике или на конюшне', 'In a vet clinic or a stable', 'Veterinariya klinikasida yoki otxonada'), { vet: 3 }),
       O('park', T('В заповеднике, в экспедициях', 'In a nature reserve, on expeditions', 'Qoʻriqxonada, ekspeditsiyalarda'), { eco: 3 }),
       O('factory', T('На пищевом заводе', 'At a food factory', 'Oziq-ovqat zavodida'), { food: 3 }),
       O('lab', T('В лаборатории', 'In a lab', 'Laboratoriyada'), { bio: 3 }),
     ] },
-    n3: { q: T('Какую задачу Узбекистана важнее решить первой?', 'Which problem in Uzbekistan would you solve first?', 'Oʻzbekistonning qaysi muammosini birinchi navbatda hal qilardingiz?'), options: [
+    n3: { q: T('Какие задачи Узбекистана тебе хотелось бы решить в первую очередь?', 'Which problems in Uzbekistan would you solve first?', 'Oʻzbekistonning qaysi muammolarini birinchi navbatda hal qilardingiz?'), options: [
       O('water', T('Экономить воду на полях', 'Saving water in the fields', 'Dalalarda suvni tejash'), { agro: 3, eco: 1 }),
       O('aral', T('Помочь Аралу и чистому воздуху', 'Help the Aral Sea and clean air', 'Orol va toza havoga yordam berish'), { eco: 3 }),
       O('herd', T('Здоровый скот и птица', 'Healthy livestock and poultry', 'Sogʻlom chorva va parranda'), { vet: 3 }),
       O('export', T('Качественные продукты на экспорт', 'Quality food products for export', 'Eksport uchun sifatli mahsulotlar'), { food: 3, agro: 1 }),
       O('crops', T('Сорта, которые выдержат жару', 'Crops that can survive the heat', 'Jaziramaga chidaydigan navlar'), { bio: 3, agro: 1 }),
     ] },
-    n4: { q: T('Что тебе приятнее?', 'What feels better to you?', 'Sizga nima yoqimliroq?'), options: [
+    n4: { q: T('Что тебе приятно?', 'What feels good to you?', 'Sizga nimalar yoqimli?'), options: [
       O('harvest', T('Видеть, как растёт урожай', 'Watching the harvest grow', 'Hosil qanday oʻsayotganini koʻrish'), { agro: 3 }),
       O('puppy', T('Вылечить больного щенка', 'Curing a sick puppy', 'Kasal kuchukchani davolash'), { vet: 3 }),
       O('measure', T('Проверить, чистые ли вода и воздух', 'Checking if water and air are clean', 'Suv va havo tozami, tekshirish'), { eco: 3 }),
       O('taste', T('Придумать новый вкус', 'Inventing a new flavour', 'Yangi taʼm oʻylab topish'), { food: 3 }),
       O('cell', T('Увидеть клетку под микроскопом', 'Seeing a cell under a microscope', 'Mikroskop ostida hujayrani koʻrish'), { bio: 3 }),
     ] },
-    n5: { q: T('Какой предмет даётся лучше?', 'Which subject comes easier?', 'Qaysi fan osonroq?'), options: [
+    n5: { q: T('Какие предметы даются тебе легче?', 'Which subjects come easier to you?', 'Qaysi fanlar sizga osonroq?'), options: [
       O('bio', T('Биология', 'Biology', 'Biologiya'), { vet: 2, agro: 1, bio: 1 }),
       O('chem', T('Химия', 'Chemistry', 'Kimyo'), { food: 2, bio: 2 }),
       O('geo', T('География', 'Geography', 'Geografiya'), { eco: 3 }),
@@ -414,7 +414,7 @@
     ] },
 
     // Бизнес и управление: компания, реклама, продажи, люди, проекты, логистика, право
-    z1: { q: T('Какое дело тебе по душе?', 'Which kind of work suits you?', 'Qaysi ish sizga yoqadi?'), options: [
+    z1: { q: T('Какие дела тебе по душе?', 'Which kinds of work suit you?', 'Qaysi ishlar sizga yoqadi?'), options: [
       O('start', T('Руководить компанией', 'Running a company', 'Kompaniyaga rahbarlik qilish'), { biz: 3 }),
       O('promo', T('Продвигать бренды', 'Promote brands', 'Brendlarni targʻib qilish'), { marketing: 3 }),
       O('sell', T('Продавать и находить новых клиентов', 'Selling and finding new clients', 'Sotish va yangi mijozlar topish'), { sales: 3 }),
@@ -423,7 +423,7 @@
       O('deliver', T('Организовывать доставку грузов', 'Organise cargo delivery', 'Yuk yetkazishni tashkil qilish'), { logist: 3 }),
       O('court', T('Защищать в суде', 'Defend people in court', 'Sudda himoya qilish'), { law: 3 }),
     ] },
-    z2: { q: T('Что у тебя получается лучше?', 'What are you better at?', 'Sizda nima yaxshiroq chiqadi?'), options: [
+    z2: { q: T('Какие у тебя сильные стороны?', 'What are your strengths?', 'Sizning kuchli tomonlaringiz qaysilar?'), options: [
       O('lead', T('Принимать решения и отвечать за них', 'Making decisions and owning them', 'Qaror qabul qilish va ular uchun javob berish'), { biz: 3 }),
       O('idea', T('Придумывать цепляющие идеи и посты', 'Coming up with catchy ideas and posts', 'Eʼtiborni tortadigan gʻoya va postlar oʻylab topish'), { marketing: 3 }),
       O('convince', T('Убеждать и договариваться', 'Persuading and making deals', 'Ishontirish va kelishish'), { sales: 3 }),
@@ -432,7 +432,7 @@
       O('plan', T('Планировать маршруты и расписания', 'Planning routes and schedules', 'Yoʻnalish va jadvallarni rejalashtirish'), { logist: 3 }),
       O('argue', T('Спорить и доказывать свою правоту', 'Arguing and proving my point', 'Bahslashish va haqligimni isbotlash'), { law: 3 }),
     ] },
-    z3: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerda ishlashni xohlaysiz?'), options: [
+    z3: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerlarda ishlashni xohlaysiz?'), options: [
       O('hq', T('В главном офисе большой компании', 'At the head office of a big company', 'Katta kompaniyaning bosh ofisida'), { biz: 3 }),
       O('agency', T('В рекламном агентстве', 'At an ad agency', 'Reklama agentligida'), { marketing: 3 }),
       O('clients', T('На встречах с клиентами, в разъездах', 'Meeting clients, on the road', 'Mijozlar bilan uchrashuvlarda, safarlarda'), { sales: 3 }),
@@ -441,7 +441,7 @@
       O('port', T('В порту, аэропорту, на складе', 'At a port, airport or warehouse', 'Portda, aeroportda, omborda'), { logist: 3 }),
       O('lawfirm', T('В суде или юридической фирме', 'In a court or law firm', 'Sudda yoki yuridik firmada'), { law: 3 }),
     ] },
-    z4: { q: T('Что тебя больше порадует?', 'What would make you happier?', 'Sizni nima koʻproq xursand qiladi?'), options: [
+    z4: { q: T('Что тебя порадует?', 'What would make you happy?', 'Sizni nimalar xursand qiladi?'), options: [
       O('team', T('Моя компания выросла вдвое', 'My company doubled in size', 'Kompaniyam ikki baravar oʻsdi'), { biz: 3 }),
       O('viral', T('Моя реклама набрала миллион просмотров', 'My ad got a million views', 'Reklamam million marta koʻrildi'), { marketing: 3 }),
       O('contract', T('Я довёл до подписи крупный контракт', 'I closed a big contract', 'Yirik shartnomani imzolashgacha olib bordim'), { sales: 3 }),
@@ -450,7 +450,7 @@
       O('ontime', T('Груз пришёл точно в срок', 'The cargo arrived right on time', 'Yuk aynan oʻz vaqtida yetib keldi'), { logist: 3 }),
       O('win', T('Дело в суде выиграно', 'I won a case in court', 'Sudda ishni yutdim'), { law: 3 }),
     ] },
-    z5: { q: T('Какой предмет тебе ближе?', 'Which subject is closer to you?', 'Qaysi fan sizga yaqinroq?'), options: [
+    z5: { q: T('Какие предметы тебе ближе?', 'Which subjects are closer to you?', 'Qaysi fanlar sizga yaqinroq?'), options: [
       O('econ', T('Экономика', 'Economics', 'Iqtisodiyot'), { biz: 3 }),
       O('lit', T('Литература и искусство', 'Literature and art', 'Adabiyot va sanʼat'), { marketing: 3 }),
       O('langs', T('Иностранные языки', 'Foreign languages', 'Chet tillari'), { sales: 2, intlbiz: 1 }),
@@ -461,35 +461,35 @@
     ] },
 
     // Деньги и инвестиции
-    m1: { q: T('Что из этого тебе ближе?', 'Which is closest to you?', 'Bulardan qaysi biri sizga yaqinroq?'), options: [
+    m1: { q: T('Что из этого тебе близко?', 'Which of these are close to you?', 'Bulardan qaysilari sizga yaqin?'), options: [
       O('chart', T('Следить за графиками и ловить момент для сделки', 'Watching charts and catching the moment for a trade', 'Grafiklarni kuzatib, bitim uchun qulay paytni tutish'), { trade: 3 }),
       O('invest', T('Решать, во что вложить деньги компании', 'Deciding where to invest a company’s money', 'Kompaniya pulini nimaga sarmoya qilishni hal qilish'), { fin: 3 }),
       O('audit', T('Находить ошибки в отчётах и налогах', 'Finding mistakes in reports and taxes', 'Hisobot va soliqlardagi xatolarni topish'), { acc: 3 }),
       O('app', T('Делать банковское приложение удобнее и надёжнее', 'Making a banking app easier and safer', 'Bank ilovasini qulayroq va ishonchliroq qilish'), { fintech: 3 }),
       O('flat', T('Покупать квартиры, чтобы сдавать или продать дороже', 'Buying flats to rent out or sell for more', 'Ijaraga berish yoki qimmatroq sotish uchun kvartira sotib olish'), { realestate: 3 }),
     ] },
-    m2: { q: T('Что у тебя получается лучше?', 'What are you better at?', 'Sizda nima yaxshiroq chiqadi?'), options: [
+    m2: { q: T('Какие у тебя сильные стороны?', 'What are your strengths?', 'Sizning kuchli tomonlaringiz qaysilar?'), options: [
       O('fast', T('Быстро решать под давлением', 'Deciding fast under pressure', 'Bosim ostida tez qaror qabul qilish'), { trade: 3 }),
       O('percent', T('Быстро считать проценты и выгоду', 'Quickly working out percentages and profit', 'Foiz va foydani tez hisoblash'), { fin: 3 }),
       O('detail', T('Замечать каждую мелочь без ошибок', 'Noticing every detail with no mistakes', 'Har bir mayda narsani xatosiz payqash'), { acc: 3 }),
       O('code', T('Разбираться и в коде, и в цифрах', 'Understanding both code and numbers', 'Ham kodni, ham raqamlarni tushunish'), { fintech: 3 }),
       O('price', T('Торговаться и договариваться о цене', 'Bargaining and agreeing on a price', 'Savdolashish va narx boʻyicha kelishish'), { realestate: 3 }),
     ] },
-    m3: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerda ishlashni xohlaysiz?'), options: [
+    m3: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerlarda ishlashni xohlaysiz?'), options: [
       O('screen', T('У экрана с биржевыми графиками — хоть из дома', 'At a screen with market charts — even from home', 'Birja grafiklari bor ekran oldida — hatto uydan'), { trade: 3 }),
       O('bank', T('В банке или инвестфонде', 'At a bank or investment fund', 'Bank yoki investitsiya fondida'), { fin: 3 }),
       O('audit', T('В аудиторской компании', 'At an audit firm', 'Auditorlik kompaniyasida'), { acc: 3 }),
       O('fintech', T('В финтех-компании вроде Click или Payme', 'At a fintech company like Click or Payme', 'Click yoki Payme kabi fintex kompaniyasida'), { fintech: 3 }),
       O('agency', T('В агентстве недвижимости', 'At a real estate agency', 'Koʻchmas mulk agentligida'), { realestate: 3 }),
     ] },
-    m4: { q: T('Что тебя больше порадует?', 'What would make you happier?', 'Sizni nima koʻproq xursand qiladi?'), options: [
+    m4: { q: T('Что тебя порадует?', 'What would make you happy?', 'Sizni nimalar xursand qiladi?'), options: [
       O('deal', T('Точная сделка в нужный момент', 'A precise trade at the right moment', 'Kerakli paytda aniq bitim'), { trade: 3 }),
       O('profit', T('Вложения компании выросли за год', 'The company’s investments grew over the year', 'Kompaniya sarmoyalari bir yilda oʻsdi'), { fin: 3 }),
       O('balance', T('Отчёт сошёлся до последней цифры', 'The report balanced to the last digit', 'Hisobot oxirgi raqamigacha toʻgʻri chiqdi'), { acc: 3 }),
       O('users', T('Миллион людей платят через моё приложение', 'A million people pay through my app', 'Million kishi mening ilovam orqali toʻlaydi'), { fintech: 3 }),
       O('sold', T('Дом продан дороже, чем куплен', 'A house sold for more than it was bought for', 'Uy sotib olinganidan qimmatroqqa sotildi'), { realestate: 3 }),
     ] },
-    m5: { q: T('Как ты относишься к риску?', 'How do you feel about risk?', 'Tavakkalchilikka munosabatingiz qanday?'), options: [
+    m5: { one: true, q: T('Как ты относишься к риску?', 'How do you feel about risk?', 'Tavakkalchilikka munosabatingiz qanday?'), options: [
       O('love', T('Люблю риск, если он просчитан', 'I like risk if it’s calculated', 'Hisoblangan boʻlsa, tavakkalni yoqtiraman'), { trade: 3 }),
       O('plan', T('Нормально, но всё должно быть по плану', 'It’s fine, but everything must follow a plan', 'Mayli, lekin hammasi reja boʻyicha boʻlishi kerak'), { fin: 3 }),
       O('safe', T('Предпочитаю надёжность и точность', 'I prefer reliability and precision', 'Ishonchlilik va aniqlikni afzal koʻraman'), { acc: 3 }),
@@ -498,7 +498,7 @@
     ] },
 
     // Своё дело
-    w1: { q: T('Какой бизнес тебе хочется построить?', 'What kind of business would you like to build?', 'Qanday biznes qurishni xohlaysiz?'), options: [
+    w1: { q: T('Что тебе хотелось бы построить?', 'What kinds of business would you like to build?', 'Qanday bizneslarni qurishni xohlaysiz?'), options: [
       O('tech', T('Стартап: приложение или онлайн-сервис', 'A startup: an app or online service', 'Startap: ilova yoki onlayn xizmat'), { startup: 3 }),
       O('homes', T('Агентство недвижимости или девелопмент', 'A real estate agency or development', 'Koʻchmas mulk agentligi yoki developmentlik'), { realestate: 3 }),
       O('build', T('Строительную компанию', 'A construction company', 'Qurilish kompaniyasi'), { civil: 3 }),
@@ -516,7 +516,7 @@
       O('fair', T('Поеду на выставку за границу искать поставщиков', 'Go to a trade fair abroad to find suppliers', 'Yetkazib beruvchilarni izlash uchun chet eldagi koʻrgazmaga boraman'), { intlbiz: 3 }),
       O('land', T('Возьму землю и посажу первый сад', 'Get some land and plant my first orchard', 'Yer olib, birinchi bogʻimni ekaman'), { agribiz: 3 }),
     ] },
-    w3: { q: T('Где ты хочешь проводить рабочий день?', 'Where do you want to spend your workday?', 'Ish kuningizni qayerda oʻtkazishni xohlaysiz?'), options: [
+    w3: { q: T('Где ты хочешь проводить рабочий день?', 'Where do you want to spend your workday?', 'Ish kuningizni qayerlarda oʻtkazishni xohlaysiz?'), options: [
       O('cowork', T('В коворкинге со своей командой', 'In a coworking space with my team', 'Jamoam bilan kovorkingda'), { startup: 3 }),
       O('showings', T('На показах квартир и встречах с клиентами', 'At flat viewings and client meetings', 'Kvartira koʻrsatuvlari va mijozlar bilan uchrashuvlarda'), { realestate: 3 }),
       O('site', T('На стройплощадке', 'On a construction site', 'Qurilish maydonida'), { civil: 3 }),
@@ -525,7 +525,7 @@
       O('trips', T('В поездках к партнёрам за границу', 'Travelling to partners abroad', 'Chet eldagi hamkorlarga safarlarda'), { intlbiz: 3 }),
       O('fields', T('На полях и в теплицах', 'In the fields and greenhouses', 'Dalalar va issiqxonalarda'), { agribiz: 3 }),
     ] },
-    w4: { q: T('Какой успех тебе приятнее всего?', 'Which success would feel best?', 'Qaysi muvaffaqiyat sizga eng yoqimli?'), options: [
+    w4: { q: T('Какие успехи были бы тебе приятны?', 'Which successes would feel good?', 'Qaysi muvaffaqiyatlar sizga yoqimli boʻlardi?'), options: [
       O('users', T('Моим сервисом пользуются сотни тысяч людей', 'Hundreds of thousands of people use my service', 'Xizmatimdan yuz minglab odamlar foydalanadi'), { startup: 3 }),
       O('record', T('Продал дом за рекордную цену', 'I sold a house for a record price', 'Uyni rekord narxda sotdim'), { realestate: 3 }),
       O('opened', T('В моём новом доме поселились первые семьи', 'The first families moved into my new building', 'Yangi uyimga birinchi oilalar koʻchib kirdi'), { civil: 3 }),
@@ -534,7 +534,7 @@
       O('container', T('Первый контейнер моих товаров ушёл в Европу', 'My first container of goods left for Europe', 'Tovarlarimning birinchi konteyneri Yevropaga joʻnadi'), { intlbiz: 3 }),
       O('harvest', T('Мой урожай продаётся в магазинах другой страны', 'My harvest is sold in shops in another country', 'Hosilim boshqa davlat doʻkonlarida sotilmoqda'), { agribiz: 3 }),
     ] },
-    w5: { q: T('Что тебе важнее всего узнать, чтобы начать?', 'What do you most need to learn to get started?', 'Boshlash uchun eng avvalo nimani bilishingiz kerak?'), options: [
+    w5: { q: T('Что тебе важно узнать, чтобы начать?', 'What do you need to learn to get started?', 'Boshlash uchun nimalarni bilishingiz kerak?'), options: [
       O('tech', T('Как устроены технологии и инвестиции', 'How technology and investment work', 'Texnologiyalar va investitsiyalar qanday ishlaydi'), { startup: 3 }),
       O('law', T('Законы о сделках, земле и ипотеке', 'Laws on deals, land and mortgages', 'Bitimlar, yer va ipoteka haqidagi qonunlar'), { realestate: 3 }),
       O('calc', T('Расчёты, чертежи и сметы', 'Calculations, drawings and estimates', 'Hisob-kitoblar, chizmalar va smetalar'), { civil: 3 }),
@@ -545,7 +545,7 @@
     ] },
 
     // Общество, право, медиа
-    o1: { q: T('Что тебе хочется менять к лучшему?', 'What would you like to change for the better?', 'Nimani yaxshi tomonga oʻzgartirishni xohlaysiz?'), options: [
+    o1: { q: T('Что тебе хочется менять к лучшему?', 'What would you like to change for the better?', 'Nimalarni yaxshi tomonga oʻzgartirishni xohlaysiz?'), options: [
       O('mind', T('Настроение и жизнь отдельного человека', 'One person’s mood and life', 'Bir insonning kayfiyati va hayoti'), { psy: 3 }),
       O('society', T('Понимание того, как живёт общество', 'How we understand society', 'Jamiyat qanday yashashini tushunish'), { soc: 3 }),
       O('world', T('Отношения между странами', 'Relations between countries', 'Davlatlararo munosabatlar'), { ir: 3 }),
@@ -554,7 +554,7 @@
       O('info', T('То, что люди знают о мире', 'What people know about the world', 'Odamlar dunyo haqida nima bilishi'), { media: 3 }),
       O('school', T('То, как дети учатся', 'How children learn', 'Bolalar qanday oʻqishi'), { edu: 3 }),
     ] },
-    o2: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerda ishlashni xohlaysiz?'), options: [
+    o2: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerlarda ishlashni xohlaysiz?'), options: [
       O('cabinet', T('В кабинете психолога', 'In a counselling room', 'Psixolog xonasida'), { psy: 3 }),
       O('research', T('В исследовательском центре', 'At a research centre', 'Tadqiqot markazida'), { soc: 3 }),
       O('embassy', T('В посольстве или ООН', 'At an embassy or the UN', 'Elchixonada yoki BMTda'), { ir: 3 }),
@@ -563,7 +563,7 @@
       O('newsroom', T('В редакции, на ТВ или YouTube', 'In a newsroom, on TV or YouTube', 'Tahririyatda, televideniyeda yoki YouTubeʼda'), { media: 3 }),
       O('school', T('В школе или учебном центре', 'At a school or learning centre', 'Maktabda yoki oʻquv markazida'), { edu: 3 }),
     ] },
-    o3: { q: T('Что у тебя получается лучше всего?', 'What are you best at?', 'Sizda eng yaxshi nima chiqadi?'), options: [
+    o3: { q: T('Что у тебя хорошо получается?', 'What are you good at?', 'Sizda nimalar yaxshi chiqadi?'), options: [
       O('listen', T('Слушать и понимать других', 'Listening to and understanding others', 'Boshqalarni tinglash va tushunish'), { psy: 3, edu: 1 }),
       O('survey', T('Разбирать опросы и цифры о людях', 'Analysing surveys and data about people', 'Odamlar haqidagi soʻrovnoma va raqamlarni tahlil qilish'), { soc: 3 }),
       O('negotiate', T('Договариваться на разных языках', 'Negotiating in different languages', 'Turli tillarda kelishish'), { ir: 3 }),
@@ -572,7 +572,7 @@
       O('write', T('Интересно писать или снимать', 'Writing or filming in an engaging way', 'Qiziqarli yozish yoki suratga olish'), { media: 3 }),
       O('explain', T('Объяснять просто', 'Explaining simply', 'Oddiy qilib tushuntirish'), { edu: 3 }),
     ] },
-    o4: { q: T('Что ты чаще читаешь или смотришь?', 'What do you read or watch most?', 'Nimani koʻproq oʻqiysiz yoki koʻrasiz?'), options: [
+    o4: { q: T('Что ты любишь читать или смотреть?', 'What do you like to read or watch?', 'Nimalarni oʻqish yoki koʻrishni yoqtirasiz?'), options: [
       O('psy', T('Видео о психологии и отношениях', 'Videos about psychology and relationships', 'Psixologiya va munosabatlar haqida videolar'), { psy: 3 }),
       O('trends', T('Почему люди выбирают то или иное', 'Why people choose what they choose', 'Odamlar nega u yoki bu narsani tanlaydi'), { soc: 3 }),
       O('worldnews', T('Мировые новости', 'World news', 'Dunyo yangiliklari'), { ir: 3 }),
@@ -581,7 +581,7 @@
       O('bloggers', T('Блогеров и журналистов', 'Bloggers and journalists', 'Blogerlar va jurnalistlar'), { media: 3 }),
       O('learning', T('Как лучше учиться и учить', 'How to learn and teach better', 'Qanday qilib yaxshiroq oʻqish va oʻrgatish'), { edu: 3 }),
     ] },
-    o5: { q: T('Какой предмет тебе ближе?', 'Which subject is closer to you?', 'Qaysi fan sizga yaqinroq?'), options: [
+    o5: { q: T('Какие предметы тебе ближе?', 'Which subjects are closer to you?', 'Qaysi fanlar sizga yaqinroq?'), options: [
       O('biosoc', T('Биология и обществознание', 'Biology and social studies', 'Biologiya va jamiyatshunoslik'), { psy: 3 }),
       O('soc', T('Обществознание', 'Social studies', 'Jamiyatshunoslik'), { soc: 2, pubadm: 1 }),
       O('langhist', T('Языки и история', 'Languages and history', 'Tillar va tarix'), { ir: 3 }),
@@ -591,7 +591,7 @@
     ] },
 
     // Гуманитарные науки и языки
-    u1: { q: T('Что тебя затягивает надолго?', 'What can keep you hooked for hours?', 'Sizni uzoq vaqt nima band qila oladi?'), options: [
+    u1: { q: T('Что тебя затягивает надолго?', 'What can keep you hooked for hours?', 'Sizni uzoq vaqt nimalar band qila oladi?'), options: [
       O('ancient', T('Древние цивилизации, Великий шёлковый путь', 'Ancient civilisations, the Great Silk Road', 'Qadimiy sivilizatsiyalar, Buyuk ipak yoʻli'), { hist: 3 }),
       O('meaning', T('Вопросы о смысле и правде', 'Questions about meaning and truth', 'Maʼno va haqiqat haqidagi savollar'), { philo: 3 }),
       O('langs', T('Как устроены языки', 'How languages work', 'Tillar qanday tuzilgan'), { ling: 3 }),
@@ -607,12 +607,12 @@
       O('class', T('В классе с учениками', 'In a classroom with students', 'Sinfda oʻquvchilar bilan'), { edu: 3 }),
       O('talks', T('На переговорах', 'At negotiations', 'Muzokaralarda'), { ir: 3 }),
     ] },
-    u3: { q: T('Сколько языков тебе хочется знать?', 'How many languages would you like to know?', 'Nechta tilni bilishni xohlaysiz?'), options: [
+    u3: { one: true, q: T('Сколько языков тебе хочется знать?', 'How many languages would you like to know?', 'Nechta tilni bilishni xohlaysiz?'), options: [
       O('one', T('Одного-двух хватит', 'One or two is enough', 'Bitta-ikkitasi yetarli'), { hist: 1, philo: 1, edu: 1, media: 1 }),
       O('three', T('Три', 'Three', 'Uchta'), { ir: 2, ling: 1 }),
       O('many', T('Четыре и больше', 'Four or more', 'Toʻrtta va undan koʻp'), { ling: 3, ir: 1 }),
     ] },
-    u4: { q: T('Какую книгу или видео ты выберешь?', 'Which book or video would you choose?', 'Qaysi kitob yoki videoni tanlaysiz?'), options: [
+    u4: { q: T('Какие книги или видео ты выберешь?', 'Which books or videos would you choose?', 'Qaysi kitob yoki videolarni tanlaysiz?'), options: [
       O('silk', T('История Самарканда и Бухары', 'The history of Samarkand and Bukhara', 'Samarqand va Buxoro tarixi'), { hist: 3 }),
       O('good', T('Что такое добро и свобода', 'What goodness and freedom are', 'Ezgulik va erkinlik nima'), { philo: 3 }),
       O('words', T('Откуда берутся слова', 'Where words come from', 'Soʻzlar qayerdan paydo boʻladi'), { ling: 3 }),
@@ -620,7 +620,7 @@
       O('teacher', T('Про лучшего учителя в мире', 'About the best teacher in the world', 'Dunyodagi eng yaxshi oʻqituvchi haqida'), { edu: 3 }),
       O('diplomat', T('Мемуары дипломата', 'A diplomat’s memoirs', 'Diplomat xotiralari'), { ir: 3 }),
     ] },
-    u5: { q: T('Где ты видишь себя через 10 лет?', 'Where do you see yourself in 10 years?', '10 yildan keyin oʻzingizni qayerda koʻrasiz?'), options: [
+    u5: { q: T('Где ты видишь себя через 10 лет?', 'Where do you see yourself in 10 years?', '10 yildan keyin oʻzingizni qayerlarda koʻrasiz?'), options: [
       O('museum', T('В музее или научном институте', 'At a museum or research institute', 'Muzeyda yoki ilmiy institutda'), { hist: 3 }),
       O('lecturer', T('Преподаю в университете и пишу книги', 'Teaching at a university and writing books', 'Universitetda dars berib, kitob yozaman'), { philo: 3 }),
       O('translator', T('Переводчик в международной компании', 'A translator at an international company', 'Xalqaro kompaniyada tarjimon'), { ling: 3 }),
@@ -630,7 +630,7 @@
     ] },
 
     // Искусство и дизайн
-    a1: { q: T('Что ты делаешь в свободное время?', 'What do you make in your free time?', 'Boʻsh vaqtingizda nima yaratasiz?'), options: [
+    a1: { q: T('Что ты делаешь в свободное время?', 'What do you do in your free time?', 'Boʻsh vaqtingizda nimalar qilasiz?'), options: [
       O('logos', T('Рисую логотипы, обложки, стикеры', 'Logos, covers, stickers', 'Logotip, muqova, stikerlar chizaman'), { design: 3 }),
       O('paint', T('Пишу картины', 'Paintings', 'Rasm chizaman'), { fineart: 3 }),
       O('songs', T('Играю или пою', 'I play music or sing', 'Cholgʻu chalaman yoki kuylayman'), { music: 3 }),
@@ -640,7 +640,7 @@
       O('chars', T('Придумываю персонажей для игр', 'I invent game characters', 'Oʻyinlar uchun qahramonlar oʻylab topaman'), { gamedev: 3 }),
       O('blog', T('Снимаю сторис и ролики для своего канала', 'I make stories and videos for my own channel', 'Oʻz kanalim uchun storis va videolar olaman'), { creator: 3 }),
     ] },
-    a2: { q: T('С чем тебе хочется работать?', 'What would you like to work with?', 'Nima bilan ishlashni xohlaysiz?'), options: [
+    a2: { q: T('С чем тебе хочется работать?', 'What would you like to work with?', 'Nimalar bilan ishlashni xohlaysiz?'), options: [
       O('figma', T('Figma и Photoshop', 'Figma and Photoshop', 'Figma va Photoshop'), { design: 3 }),
       O('canvas', T('Кисти и холст', 'Brushes and canvas', 'Moʻyqalam va kanvas'), { fineart: 3 }),
       O('instrument', T('Инструмент или голос', 'An instrument or my voice', 'Cholgʻu yoki ovoz'), { music: 3 }),
@@ -650,7 +650,7 @@
       O('engine', T('Игровой движок', 'A game engine', 'Oʻyin dvigateli'), { gamedev: 3 }),
       O('phone', T('Телефон, свет и CapCut', 'A phone, lighting and CapCut', 'Telefon, yorugʻlik va CapCut'), { creator: 3 }),
     ] },
-    a3: { q: T('Что для тебя важнее в работе?', 'What matters more to you in your work?', 'Ishda siz uchun nima muhimroq?'), options: [
+    a3: { q: T('Что для тебя важно в работе?', 'What matters to you in your work?', 'Ishda siz uchun nimalar muhim?'), options: [
       O('useful', T('Чтобы было и красиво, и удобно', 'Both beautiful and convenient', 'Ham chiroyli, ham qulay boʻlishi'), { design: 3, arch: 1 }),
       O('free', T('Свободно выражать себя', 'Expressing myself freely', 'Oʻzimni erkin ifoda etish'), { fineart: 3, music: 1 }),
       O('live', T('Эмоции зрителей вживую', 'The audience’s emotions live', 'Tomoshabinlarning jonli hissiyotlari'), { music: 3 }),
@@ -660,7 +660,7 @@
       O('interactive', T('Чтобы в это можно было играть', 'That people can play it', 'Uni oʻynash mumkin boʻlishi'), { gamedev: 3 }),
       O('audience', T('Чтобы меня смотрели и ждали новые выпуски', 'That people watch me and wait for new episodes', 'Meni koʻrishlari va yangi sonlarni kutishlari'), { creator: 3 }),
     ] },
-    a4: { q: T('Математика и техника для тебя…', 'For you, math and tech are…', 'Siz uchun matematika va texnika…'), options: [
+    a4: { one: true, q: T('Математика и техника для тебя…', 'For you, math and tech are…', 'Siz uchun matematika va texnika…'), options: [
       O('ok_build', T('Нормально, если нужны для зданий', 'Fine if they’re needed for buildings', 'Binolar uchun kerak boʻlsa, mayli'), { arch: 3 }),
       O('ok_code', T('Нормально, могу и код писать', 'Fine, I can write code too', 'Mayli, kod ham yoza olaman'), { gamedev: 3, design: 1 }),
       O('pure_art', T('Лучше чистое творчество', 'I’d rather do pure creative work', 'Sof ijod yaxshiroq'), { fineart: 2, music: 2 }),
@@ -668,7 +668,7 @@
       O('little', T('Немного — чтобы считать размеры и бюджет', 'A little — for sizes and budgets', 'Ozgina — oʻlcham va byudjetni hisoblash uchun'), { fashion: 2, design: 1 }),
       O('stats', T('Нормально: люблю смотреть статистику просмотров', 'Fine: I like checking view stats', 'Yaxshi: koʻrishlar statistikasini koʻrishni yoqtiraman'), { creator: 3 }),
     ] },
-    a5: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerda ishlashni xohlaysiz?'), options: [
+    a5: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerlarda ishlashni xohlaysiz?'), options: [
       O('studio', T('В дизайн-студии или IT-компании', 'At a design studio or IT company', 'Dizayn studiyasida yoki IT kompaniyada'), { design: 3 }),
       O('gallery', T('В своей мастерской, с выставками', 'In my own workshop, with exhibitions', 'Oʻz ustaxonamda, koʻrgazmalar bilan'), { fineart: 3 }),
       O('stage', T('На сцене, в оркестре, в театре', 'On stage, in an orchestra, in a theatre', 'Sahnada, orkestrda, teatrda'), { music: 3 }),
@@ -680,7 +680,7 @@
     ] },
 
     // Спорт, туризм, работа с людьми
-    v1: { q: T('Что тебе ближе?', 'What’s closest to you?', 'Sizga nima yaqinroq?'), options: [
+    v1: { q: T('Что тебе близко?', 'What’s close to you?', 'Sizga nimalar yaqin?'), options: [
       O('sport', T('Спорт и тренировки', 'Sport and training', 'Sport va mashgʻulotlar'), { sport: 3 }),
       O('travel', T('Путешествия и гости', 'Travel and guests', 'Sayohat va mehmonlar'), { tourism: 3 }),
       O('kids', T('Дети и лагерь', 'Kids and camps', 'Bolalar va lager'), { edu: 2, sport: 1 }),
@@ -688,7 +688,7 @@
       O('fly', T('Полёты и небо', 'Flying and the sky', 'Parvozlar va osmon'), { aviation: 3 }),
       O('cook', T('Кухня и угощать гостей', 'Cooking and treating guests', 'Oshxona va mehmonlarni siylash'), { horeca: 3 }),
     ] },
-    v2: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerda ishlashni xohlaysiz?'), options: [
+    v2: { q: T('Где тебе хочется работать?', 'Where would you like to work?', 'Qayerlarda ishlashni xohlaysiz?'), options: [
       O('club', T('В спортклубе или на стадионе', 'At a sports club or stadium', 'Sport klubida yoki stadionda'), { sport: 3 }),
       O('hotel', T('В турфирме или на экскурсиях', 'At a travel agency or on tours', 'Turfirmada yoki ekskursiyalarda'), { tourism: 3 }),
       O('airline', T('В авиакомпании или аэропорту', 'At an airline or airport', 'Aviakompaniya yoki aeroportda'), { aviation: 3 }),
@@ -697,7 +697,7 @@
       O('rehab', T('В реабилитационном центре', 'In a rehabilitation centre', 'Reabilitatsiya markazida'), { nurse: 3 }),
       O('events', T('Организовывать фестивали и события', 'Organising festivals and events', 'Festival va tadbirlarni tashkil qilish'), { tourism: 2, marketing: 1 }),
     ] },
-    v3: { q: T('Какой навык у тебя сильнее?', 'Which skill is stronger for you?', 'Qaysi koʻnikmangiz kuchliroq?'), options: [
+    v3: { q: T('Какие у тебя сильные навыки?', 'Which skills are your strengths?', 'Qaysi koʻnikmalaringiz kuchli?'), options: [
       O('discipline', T('Выносливость и дисциплина', 'Stamina and discipline', 'Chidamlilik va intizom'), { sport: 3 }),
       O('talk', T('Общение и языки', 'Communication and languages', 'Muloqot va tillar'), { tourism: 3, ling: 1 }),
       O('explain', T('Объяснять', 'Explaining', 'Tushuntirish'), { edu: 3 }),
@@ -706,7 +706,7 @@
       O('calm', T('Спокойствие и точность, когда всё быстро меняется', 'Staying calm and precise when things change fast', 'Hammasi tez oʻzgarganda xotirjamlik va aniqlik'), { aviation: 3 }),
       O('taste', T('Чувство вкуса и гостеприимство', 'A sense of taste and hospitality', 'Taʼm tuygʻusi va mehmondoʻstlik'), { horeca: 3 }),
     ] },
-    v4: { q: T('Что тебе приятнее?', 'What feels better to you?', 'Sizga nima yoqimliroq?'), options: [
+    v4: { q: T('Что тебе приятно?', 'What feels good to you?', 'Sizga nimalar yoqimli?'), options: [
       O('won', T('Команда победила по моему плану', 'The team won thanks to my plan', 'Jamoa mening rejam bilan gʻalaba qozondi'), { sport: 3 }),
       O('reviews', T('Гости уехали довольными', 'The guests left happy', 'Mehmonlar mamnun boʻlib ketishdi'), { tourism: 3 }),
       O('understood', T('Ученики всё поняли', 'The students understood everything', 'Oʻquvchilar hammasini tushunishdi'), { edu: 3 }),
@@ -870,13 +870,14 @@
       O('zh', T('Китайский', 'Chinese', 'Xitoy tili'), {}),
     ] };
 
-  // Вопросы про интересы — несколько ответов (до MULTI_MAX). Один выбором остаются: дуэли, d_pick и вопросы для вузов (save).
+  // Вопросы про интересы — несколько ответов (до MULTI_MAX). Один выбором остаются: дуэли, d_pick, вопросы для вузов (save)
+  // и вопросы-шкалы с взаимоисключающими вариантами (one: true — «как относишься к математике», «сколько лет учиться» и т.п.).
   // Вес вопроса делится между выбранными вариантами (2 ответа — по 1/2 веса), поэтому несколько ответов не перевешивают остальные вопросы.
   // Переход: next первого выбранного варианта, у которого он есть (поэтому порядок выбора важен).
   const MULTI_MAX = 3;
   for (const [id, n] of Object.entries(NODES)) {
     n.id = id;
-    if (!n.type && !n.duel && !n.dynamic && !n.save) { n.type = 'multi'; n.max = MULTI_MAX; }
+    if (!n.type && !n.duel && !n.dynamic && !n.save && !n.one) { n.type = 'multi'; n.max = MULTI_MAX; }
     n.type = n.type || 'single';
   }
 
@@ -1022,7 +1023,7 @@
   - skippable: true → показать кнопку «Не знаю, пропустить». Нажатие: answers.push({ id: node.id, v: ADAPTIVE.SKIP }) (SKIP = '@skip'),
     затем как обычно nextQuestion(answers) → вернёт замещающий вопрос node.skip (sk_start / sk_habit / sk_ability / sk_style).
     Ответы '@skip' не дают весов, не попадают в result().answers/subjects; в result().path остаются.
-  - type 'multi' — v массив строк. У вопросов про интересы (все, кроме дуэлей, d_pick, q_eng, q_budget) max = 3: вес делится
+  - type 'multi' — v массив строк. У вопросов про интересы (все, кроме дуэлей, d_pick, q_eng, q_budget и шкал с one: true) max = 3: вес делится
     между выбранными, ветка — по первому выбранному варианту с next. У q_lang (языки обучения) max нет — сколько угодно, без весов.
     Старые сохранённые ответы со строкой вместо массива читаются так же.
   - d_pick строится на лету: варианты = топ-3 направления (t = FIELDS[id].name) + «Не могу выбрать» (v 'all').
