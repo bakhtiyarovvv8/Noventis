@@ -67,7 +67,7 @@ function denied() {
 
 // ---------- каркас ----------
 function shell(body) {
-  const tabs = [['overview', T3('Обзор', 'Overview', 'Umumiy koʻrinish')], ['users', T3('Аккаунты', 'Accounts', 'Hisoblar')], ['leads', T3('Заявки', 'Leads', 'Arizalar')], ['orders', T3('Заказы', 'Orders', 'Buyurtmalar')]];
+  const tabs = [['overview', T3('Обзор', 'Overview', 'Umumiy koʻrinish')], ['users', T3('Аккаунты', 'Accounts', 'Hisoblar')], ['leads', T3('Заявки', 'Leads', 'Arizalar')], ['orders', T3('Заказы', 'Orders', 'Buyurtmalar')], ['centers', T3('Центры', 'Centres', 'Markazlar')]];
   app.replaceChildren(
     h('div', { class: 'page-head' }, h('span', { class: 'kicker', text: 'Noventis' }),
       h('h1', { text: T3('Админка', 'Admin', 'Admin panel') })),
@@ -83,6 +83,7 @@ function show() {
   if (S.tab === 'overview') return showOverview();
   if (S.tab === 'users') return S.detail ? showDetail() : showUsers();
   if (S.tab === 'orders') return showOrders();
+  if (S.tab === 'centers') return showCenters();
   return showLeads();
 }
 // 403 от сервера — значит, не админ
@@ -341,6 +342,7 @@ async function showLeads() {
     });
     return h('tr', {}, h('td', { text: fmtDT(x.created_at) }), h('td', { text: x.name }), h('td', { text: x.phone }), h('td', { text: x.city }),
       h('td', {}, x.course_title, x.is_demo ? h('span', { class: 'chip adm-demo', text: T3('пример', 'sample', 'namuna') }) : null,
+        x.legacy === true ? h('span', { class: 'chip', title: T3('Курса уже нет в каталоге', 'This course is no longer in the catalogue', 'Bu kurs endi katalogda yoʻq'), text: T3('устаревшая', 'outdated', 'eskirgan') }) : null,
         h('small', { class: 'adm-sub', text: x.center_name })),
       h('td', { text: x.field ? fieldName(x.field) : '—' }), h('td', {}, st));
   });
@@ -410,6 +412,166 @@ async function showOrders() {
       T3('Сумма', 'Amount', 'Summa'), T3('Статус', 'Status', 'Holat'), T3('Оплачен', 'Paid', 'Toʻlangan'), T3('Использован', 'Used', 'Ishlatilgan'), T3('Действие', 'Action', 'Amal')], rows, 'adm-wide adm-ord')
       : h('p', { class: 'adm-note', text: T3('Заказов нет', 'No orders', 'Buyurtmalar yoʻq') }),
     pager(r.data.total, r.data.offset, o => { O.offset = o; showOrders(); }));
+}
+
+// ---------- центры: входы в кабинет и статистика ----------
+// Список центров берём из start-data.js (грузим только при открытии этой вкладки, чтобы не утяжелять остальные).
+const loadJs = src => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => fail(new Error(src)); document.head.appendChild(s); });
+let catalogLoad = null;
+function loadCatalog() {
+  if (window.START) return Promise.resolve();
+  if (!catalogLoad) catalogLoad = loadJs('/js/abroad.js').then(() => loadJs('/js/unis-data.js')).then(() => loadJs('/js/start-data.js')).catch(e => { catalogLoad = null; throw e; });
+  return catalogLoad;
+}
+const centerName = id => { const c = window.START && START.CENTERS.find(x => x.id === id); return c ? tx(c.name) : id; };
+const CH_ORDER = ['phone', 'instagram', 'telegram', 'website'];
+const chLabel = c => ({ phone: T3('Звонок', 'Phone', 'Qoʻngʻiroq'), instagram: 'Instagram', telegram: 'Telegram', website: T3('Сайт', 'Website', 'Sayt') })[c] || c;
+const ACCESS_ERR = {
+  center_invalid: () => T3('Такого центра нет в каталоге', 'No such centre in the catalogue', 'Katalogda bunday markaz yoʻq'),
+  email_invalid: () => T3('Неверный email', 'Invalid email', 'Email notoʻgʻri'),
+  password_short: () => T3('Пароль — от 8 символов (или оставь пустым — создадим сами)', 'Password: 8+ characters (or leave empty to generate one)', 'Parol — 8 belgidan (yoki boʻsh qoldiring — oʻzimiz yaratamiz)'),
+  email_taken: () => T3('Этот email уже есть у другого входа', 'This email is already used by another login', 'Bu email boshqa kirishda bor'),
+  too_many: () => T3('У центра уже 5 входов — удали лишний', 'This centre already has 5 logins — delete one', 'Markazda allaqachon 5 ta kirish bor — keraksizini oʻchiring'),
+};
+const accessErr = r => (r.data && ACCESS_ERR[r.data.error] ? ACCESS_ERR[r.data.error]() : T3('Не удалось сохранить. Попробуй ещё раз.', 'Could not save. Try again.', 'Saqlab boʻlmadi. Qayta urinib koʻring.'));
+
+// пароль показывается один раз: крупно, с кнопкой «Скопировать»
+function secretBox(title, email, password) {
+  const copy = h('button', { type: 'button', class: 'btn btn-ghost', text: T3('Скопировать пароль', 'Copy password', 'Parolni nusxalash'),
+    onclick: async () => { try { await navigator.clipboard.writeText(password); toast(T3('Пароль скопирован', 'Password copied', 'Parol nusxalandi')); } catch { toast(T3('Выдели пароль и скопируй вручную', 'Select the password and copy by hand', 'Parolni belgilab, qoʻlda nusxalang')); } } });
+  return h('div', { class: 'adm-secret', role: 'status' },
+    h('b', { text: title }),
+    email ? h('p', {}, T3('Email: ', 'Email: ', 'Email: '), h('code', { text: email })) : null,
+    h('p', {}, T3('Пароль: ', 'Password: ', 'Parol: '), h('code', { class: 'adm-pw', text: password })),
+    h('p', { class: 'adm-note', text: T3('Пароль виден только сейчас — сохрани его и передай центру. Вход: ', 'The password is shown only now — save it and pass it to the centre. Login page: ', 'Parol faqat hozir koʻrinadi — uni saqlab, markazga bering. Kirish sahifasi: ') + location.origin + '/center' }),
+    copy);
+}
+
+async function showCenters() {
+  const my = ++seq;
+  const body = h('div', {}, loading());
+  shell(body);
+  try { await loadCatalog(); } catch { if (my === seq && S.tab === 'centers') body.replaceChildren(failed()); return; }
+  const [ra, rs] = await Promise.all([api('/api/admin/center-access').catch(() => ({ ok: false, status: 0, data: {} })),
+    api('/api/admin/center-stats?days=' + S.days).catch(() => ({ ok: false, status: 0, data: {} }))]);
+  // правки центров: нет маршрута или ошибка — просто не показываем блок
+  const re = await api('/api/admin/center-edits').catch(() => ({ ok: false, status: 0, data: {} }));
+  if (my !== seq || S.tab !== 'centers') return;
+  if (!guard(ra)) return;
+  if (!ra.ok || !rs.ok) { body.replaceChildren(failed()); return; }
+  const list = re.ok && re.data ? (Array.isArray(re.data) ? re.data : Array.isArray(re.data.edits) ? re.data.edits : null) : null;
+  S.centerEdits = list;
+  drawCenters(body, ra.data.access || [], rs.data.centers || []);
+}
+
+// правки, которые центры внесли сами (GET /api/admin/center-edits): [{center_id, center_name, course_id|null, data, updated_at}]
+const EDIT_KEY = k => ({ phones: T3('телефоны', 'phones', 'telefonlar'), instagram: 'Instagram', telegram: 'Telegram', website: T3('сайт', 'website', 'sayt'), address: T3('адрес', 'address', 'manzil'),
+  title: T3('название', 'title', 'nomi'), duration: T3('длительность', 'duration', 'davomiyligi'), priceUzs: T3('цена от', 'price from', 'narx (dan)'), priceUzsMax: T3('цена до', 'price up to', 'narx (gacha)'),
+  pricePer: T3('цена за', 'price per', 'narx nima uchun'), priceNote: T3('пояснение к цене', 'price note', 'narx izohi'), format: T3('формат', 'format', 'format'), hidden: T3('скрыт', 'hidden', 'yashirin') })[k] || k;
+function editVal(v) {
+  if (v === null || v === undefined || v === '') return '—';
+  if (Array.isArray(v)) return v.join(', ');
+  if (typeof v === 'object') return tx(v) || '—';
+  if (typeof v === 'boolean') return v ? T3('да', 'yes', 'ha') : T3('нет', 'no', 'yoʻq');
+  const s = String(v);
+  return s.length > 80 ? s.slice(0, 77) + '…' : s;
+}
+function editsBlock(list) {
+  if (!Array.isArray(list)) return null;   // маршрута нет — блок не показываем
+  const rows = list.map(e => {
+    let d = e && e.data;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch { d = null; } }
+    d = d && typeof d === 'object' ? d : {};
+    const course = e.course_id ? (window.START && START.COURSES.find(c => c.id === e.course_id)) : null;
+    const what = e.course_id ? (course ? tx(course.title) : e.course_id) : T3('Контакты центра', 'Centre contacts', 'Markaz aloqa maʼlumotlari');
+    return h('tr', {}, h('td', { text: e.center_name || centerName(e.center_id) }), h('td', { text: what }),
+      h('td', { text: Object.entries(d).filter(([k]) => k !== 'phone').map(([k, v]) => `${EDIT_KEY(k)}: ${editVal(v)}`).join('; ') || '—' }),
+      h('td', { text: e.updated_at ? fmtDT(e.updated_at) : '—' }));
+  });
+  return h('div', { class: 'adm-sec' }, h('h2', { text: `${T3('Правки центров', 'Centre edits', 'Markaz tahrirlari')} (${num(rows.length)})` }),
+    rows.length ? h('div', { class: 'adm-scroll' }, h('table', { class: 'adm-table adm-wide' },
+      h('thead', {}, h('tr', {}, [T3('Центр', 'Centre', 'Markaz'), T3('Что правили', 'What was edited', 'Nima tahrirlandi'), T3('Изменено', 'Changed', 'Oʻzgargan'), T3('Когда', 'When', 'Qachon')].map(x => h('th', { text: x })))),
+      h('tbody', {}, rows))) : h('p', { class: 'adm-note', text: T3('Центры пока ничего не правили', 'Centres have not edited anything yet', 'Markazlar hozircha hech narsani tahrirlamagan') }));
+}
+
+function drawCenters(body, access, stats) {
+  const secretSlot = h('div', {});
+  const pick = h('select', { class: 'select', name: 'center', 'aria-label': T3('Центр', 'Centre', 'Markaz') },
+    START.CENTERS.map(c => h('option', { value: c.id, text: tx(c.name) })));
+  const email = h('input', { class: 'input', name: 'email', type: 'email', maxlength: 254, required: true, autocomplete: 'off', placeholder: 'email' });
+  const pw = h('input', { class: 'input', name: 'password', type: 'text', maxlength: 200, autocomplete: 'off', placeholder: T3('Пароль (пусто — создадим сами)', 'Password (empty — we generate one)', 'Parol (boʻsh — oʻzimiz yaratamiz)') });
+  const err = h('p', { class: 'adm-note adm-err', role: 'alert' });
+  const form = h('form', { class: 'adm-search adm-form', novalidate: true,
+    onsubmit: async e => {
+      e.preventDefault();
+      err.textContent = '';
+      const btn = e.target.querySelector('[type=submit]');
+      btn.disabled = true;
+      const r = await api('/api/admin/center-access', { method: 'POST', body: { center_id: pick.value, email: email.value.trim(), password: pw.value } }).catch(() => ({ ok: false, status: 0, data: {} }));
+      btn.disabled = false;
+      if (!guard(r)) return;
+      if (!r.ok) { err.textContent = accessErr(r); return; }
+      secretSlot.replaceChildren(secretBox(T3('Вход создан: ', 'Login created: ', 'Kirish yaratildi: ') + centerName(r.data.center_id), r.data.email, r.data.password));
+      email.value = pw.value = '';
+      refreshCenters(access, stats, body, secretSlot);
+    } },
+    pick, email, pw, h('button', { type: 'submit', class: 'btn btn-gold', text: T3('Выдать вход', 'Create login', 'Kirish berish') }));
+
+  const accRows = access.map(a => {
+    const act = h('div', { class: 'adm-oact' },
+      h('button', { type: 'button', class: 'btn btn-ghost', text: T3('Сбросить пароль', 'Reset password', 'Parolni tiklash'),
+        onclick: async () => {
+          const v = await ask(T3('Сбросить пароль?', 'Reset the password?', 'Parol tiklansinmi?'), T3(`Для ${a.email} будет создан новый пароль, старые сессии закроются.`, `A new password will be created for ${a.email}; old sessions will be closed.`, `${a.email} uchun yangi parol yaratiladi, eski seanslar yopiladi.`),
+            [{ v: 'yes', label: T3('Сбросить', 'Reset', 'Tiklash'), gold: true }, { v: null, label: t('cancel') }]);
+          if (v !== 'yes') return;
+          const r = await api('/api/admin/center-access/' + a.id + '/reset', { method: 'POST' }).catch(() => ({ ok: false, status: 0, data: {} }));
+          if (!guard(r)) return;
+          if (!r.ok) return toast(T3('Не удалось сбросить пароль', 'Could not reset the password', 'Parolni tiklab boʻlmadi'));
+          secretSlot.replaceChildren(secretBox(T3('Новый пароль: ', 'New password: ', 'Yangi parol: ') + (a.center_name || centerName(a.center_id)), a.email, r.data.password));
+          secretSlot.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } }),
+      h('button', { type: 'button', class: 'btn btn-ghost', text: T3('Удалить', 'Delete', 'Oʻchirish'),
+        onclick: async () => {
+          const v = await ask(T3('Удалить вход?', 'Delete this login?', 'Kirish oʻchirilsinmi?'), T3(`Вход ${a.email} исчезнет, его сессии закроются. Статистика центра останется.`, `The login ${a.email} will be removed and its sessions closed. The centre’s statistics stay.`, `${a.email} kirishi oʻchadi, seanslari yopiladi. Markaz statistikasi qoladi.`),
+            [{ v: 'yes', label: T3('Удалить', 'Delete', 'Oʻchirish'), gold: true }, { v: null, label: t('cancel') }]);
+          if (v !== 'yes') return;
+          const r = await api('/api/admin/center-access/' + a.id, { method: 'DELETE' }).catch(() => ({ ok: false, status: 0, data: {} }));
+          if (!guard(r)) return;
+          if (!r.ok) return toast(T3('Не удалось удалить', 'Could not delete', 'Oʻchirib boʻlmadi'));
+          toast(T3('Вход удалён', 'Login deleted', 'Kirish oʻchirildi'));
+          showCenters();
+        } }));
+    return h('tr', {}, h('td', { text: a.center_name || centerName(a.center_id) }), h('td', { text: a.email }), h('td', { text: fmtDT(a.created_at) }),
+      h('td', { text: a.last_login ? fmtDT(a.last_login) : T3('ещё не входил', 'never logged in', 'hali kirmagan') }), h('td', {}, act));
+  });
+
+  const periods = h('div', { class: 'chips-pick' }, [7, 30, 90].map(n =>
+    h('button', { type: 'button', class: 'chip-btn' + (S.days === n ? ' on' : ''), text: T3(n + ' дн.', n + ' days', n + ' kun'), onclick: () => { S.days = n; showCenters(); } })));
+  const stRows = stats.map(c => h('tr', {}, h('td', { text: c.center_name || centerName(c.center_id) }), h('td', { class: 'n', text: num(c.views) }), h('td', { class: 'n', text: num(c.contacts) }),
+    ...CH_ORDER.map(k => h('td', { class: 'n', text: num((c.channels || {})[k] || 0) }))));
+
+  body.replaceChildren(
+    h('div', { class: 'adm-sec' }, h('h2', { text: T3('Выдать вход центру', 'Give a centre a login', 'Markazga kirish berish') }),
+      h('p', { class: 'adm-note', text: T3('Центр заходит на /center со своим email и паролем: видит показы и клики, правит контакты и курсы. До 5 входов на центр.', 'The centre signs in at /center with its email and password: sees views and clicks, edits contacts and courses. Up to 5 logins per centre.', 'Markaz /center sahifasiga oʻz email va paroli bilan kiradi: koʻrish va bosishlarni koʻradi, aloqa va kurslarni tahrirlaydi. Har bir markazga 5 tagacha kirish.') }),
+      form, err, secretSlot),
+    h('div', { class: 'adm-sec' }, h('h2', { text: `${T3('Входы центров', 'Centre logins', 'Markaz kirishlari')} (${num(access.length)})` }),
+      accRows.length ? h('div', { class: 'adm-scroll' }, h('table', { class: 'adm-table adm-wide' },
+        h('thead', {}, h('tr', {}, [T3('Центр', 'Centre', 'Markaz'), 'Email', T3('Создан', 'Created', 'Yaratilgan'), T3('Последний вход', 'Last login', 'Oxirgi kirish'), T3('Действие', 'Action', 'Amal')].map(x => h('th', { text: x })))),
+        h('tbody', {}, accRows))) : h('p', { class: 'adm-note', text: T3('Входов пока нет', 'No logins yet', 'Kirishlar hozircha yoʻq') })),
+    editsBlock(S.centerEdits),
+    h('div', { class: 'adm-sec' },
+      h('div', { class: 'adm-row' }, h('h2', { text: T3('Статистика всех центров', 'Statistics for all centres', 'Barcha markazlar statistikasi') }), periods),
+      stRows.length ? h('div', { class: 'adm-scroll' }, h('table', { class: 'adm-table adm-wide' },
+        h('thead', {}, h('tr', {}, [T3('Центр', 'Centre', 'Markaz'), T3('Показы', 'Views', 'Koʻrishlar'), T3('Клики', 'Clicks', 'Bosishlar'), ...CH_ORDER.map(chLabel)].map(x => h('th', { text: x })))),
+        h('tbody', {}, stRows))) : h('p', { class: 'adm-note', text: T3('За период показов и кликов пока нет', 'No views or clicks for the period yet', 'Davr uchun koʻrish va bosishlar hozircha yoʻq') })));
+}
+// после выдачи входа обновляем только список входов, не стирая показанный пароль
+async function refreshCenters(access, stats, body, secretSlot) {
+  const r = await api('/api/admin/center-access').catch(() => null);
+  if (!r || !r.ok || S.tab !== 'centers') return;
+  const keep = secretSlot.firstChild;
+  drawCenters(body, r.data.access || [], stats);
+  if (keep) body.querySelector('.adm-form').parentNode.lastChild.replaceChildren(keep);
 }
 
 // ---------- запуск ----------

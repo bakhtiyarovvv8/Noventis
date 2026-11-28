@@ -708,7 +708,6 @@ input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border: 0; bord
 .st-course > span { font-size: 13px; color: var(--ink-3); }
 .st-course-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .st-course-top b { font-size: 15px; }
-.st-demo { flex: 0 0 auto; font-style: normal; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px dashed rgba(255,170,100,.6); color: #ffb98a; }
 .st-course-bot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 6px; flex-wrap: wrap; }
 .st-course-bot b { font-family: var(--display); font-weight: 500; color: var(--gold-2); font-size: 15px; }
 .st-course-bot .btn { height: 38px; padding: 0 16px; font-size: 13px; }
@@ -892,3 +891,76 @@ p.st-err:empty, small.st-err:empty { display: none; }
 .rm-cancel-ask .btn { height: 38px; padding: 0 16px; font-size: 13px; }
 .rm-cancel-ask span { flex: 1 1 100%; }
 @media (max-width: 640px) { .cab-test-head { flex-wrap: wrap; } .cab-test-head div { min-width: 0; } .more-row.more-wrap, .cab-maps-new { flex-wrap: wrap; gap: 10px; } }
+
+/* ---------- /start: шанс поступления и контакты центров ---------- */
+.st-scores { margin: 0 0 22px; padding: 18px 20px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: rgba(12,14,21,.6); }
+.st-scores h3 { font-size: 16px; margin: 0 0 8px; }
+.st-scores-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 14px; color: var(--ink-2); }
+.st-scores-sum > span { flex: 1 1 260px; min-width: 0; }
+.st-scores-sum b { color: var(--ink); }
+.st-chance { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; font-size: 13px; }
+.st-ch-tag { padding: 3px 12px; border-radius: 999px; font-weight: 700; font-size: 12px; border: 1px solid; }
+.st-ch-safe .st-ch-tag { color: var(--ok); border-color: rgba(143,227,166,.5); }
+.st-ch-match .st-ch-tag { color: var(--gold-2); border-color: rgba(226,189,127,.55); }
+.st-ch-reach .st-ch-tag { color: #ffb98a; border-color: rgba(255,170,100,.55); }
+.st-ch-gaps { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.st-ch-gaps small { color: var(--ink-3); font-size: 12px; }
+.st-gap { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 12px; color: var(--gold); text-align: left; }
+button.st-gap:hover { border-color: var(--gold); }
+.st-gap-plain { color: var(--ink-2); }
+.st-contacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.st-contacts .btn { height: 38px; padding: 0 16px; font-size: 13px; max-width: 100%; }
+.st-contacts small { color: var(--ink-3); font-size: 12px; }
+.st-addr, .st-phones, .st-note { display: block; font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }
+.st-phones a { color: var(--ink-2); }
+.st-note.st-dir { color: #ffb98a; }
+.st-course-bot b.st-price-na { font-family: var(--body); font-size: 13px; font-weight: 600; color: var(--ink-2); }
+
+/* ---------- пара «ребёнок ↔ родитель» и тест для родителей ---------- */
+.pc-link { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 0; }
+.pc-link .input { width: 100%; }
+.pc-link-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.pc-invite { margin: 26px 0 18px; }
+.pc-pct { display: flex; align-items: center; gap: 22px; }
+.pc-pct > b { font-family: var(--display); font-size: clamp(40px, 8vw, 64px); font-weight: 500; color: var(--gold-2); line-height: 1; }
+.pc-pct > div { flex: 1; min-width: 0; }
+.pc-pct h3 { font-size: 18px; margin: 0 0 12px; }
+.pc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.pc-cols > .card { margin-bottom: 0; }
+.pc-cols-in { margin-bottom: 8px; }
+.pc-cols-in small { display: block; color: var(--ink-3); margin-bottom: 6px; }
+.pc-row { display: grid; grid-template-columns: minmax(0, 1fr) 70px 42px; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 10px; }
+.pc-row > span { overflow-wrap: anywhere; }
+.pc-row i { height: 6px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; }
+.pc-row i span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--gold), var(--gold-2)); }
+.pc-row b { text-align: right; font-size: 13px; }
+.pc-q { padding: 12px 0; border-top: 1px solid var(--line); }
+.pc-q:first-of-type { border-top: 0; }
+.pc-q > b { display: block; font-size: 14px; margin-bottom: 8px; }
+.pc-q-a { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 13px; color: var(--ink-2); }
+.pc-q-a small { display: block; color: var(--ink-3); font-size: 11px; margin-bottom: 2px; }
+@media (max-width: 760px) { .pc-cols, .pc-q-a { grid-template-columns: 1fr; } .pc-pct { flex-direction: column; align-items: flex-start; gap: 10px; } }
+
+/* ---------- кабинет центра (/center) и выдача входов в админке ---------- */
+.cc-login { max-width: 460px; }
+.cc-login .row { margin-top: 12px; }
+.cc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 14px; margin: 12px 0; }
+.cc-f { min-width: 0; }
+.cc-f .input, .cc-f .select { width: 100%; }
+.cc-area { min-height: 60px; resize: vertical; font: inherit; }
+.cc-langs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin: 14px 0; }
+.cc-langs > b { grid-column: 1 / -1; font-size: 13px; }
+.cc-form .row, .cc-course .row { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+.cc-msg { font-size: 13px; margin: 12px 0 0; }
+.cc-msg:empty { display: none; }
+.cc-msg.ok { color: var(--ok); } .cc-msg.bad { color: var(--danger); }
+.cc-det { padding: 0; }
+.cc-det > summary { cursor: pointer; padding: 16px clamp(16px, 2.5vw, 28px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; list-style: none; }
+.cc-det > summary::-webkit-details-marker { display: none; }
+.cc-det > summary b { font-size: 15px; flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.cc-course { padding: 0 clamp(16px, 2.5vw, 28px) clamp(16px, 2.5vw, 28px); }
+.adm-secret { border: 1px solid var(--gold); background: rgba(226,189,127,.08); border-radius: var(--radius-sm); padding: 16px 18px; margin-top: 14px; }
+.adm-secret p { margin: 8px 0; }
+.adm-pw { font-size: 20px; letter-spacing: .06em; color: var(--gold-2); user-select: all; overflow-wrap: anywhere; }
+.adm-form { align-items: center; }
+@media (max-width: 640px) { .cc-langs { grid-template-columns: 1fr; } }

@@ -15,8 +15,15 @@ let TPL = null;         // общий шаблон требований
 let CRS = [];           // курсы по пунктам
 let COURSE_BY_ID = {};
 
+// Наша форма заявки для бесплатных центров Ташкента отключена: у карточки курса — контакты центра.
+// Код формы (openForm, leadPayload) остаётся для будущих платных центров; чтобы вернуть кнопку «Записаться» — поставь true.
+const LEAD_FORM = false;
+let OVR = null;         // правки центров поверх каталога (GET /api/catalog-overrides); null — API недоступен, работаем на каталоге
+const SC = { edit: false, err: '' };   // форма баллов для шанса поступления
+
 const usd = v => '$' + Math.round(v).toLocaleString(locale());
-const uzs = v => Math.round(v).toLocaleString(locale()) + ' ' + t('sum');
+const num = v => Math.round(v).toLocaleString(locale());
+const uzs = v => num(v) + ' ' + t('sum');
 const flag = cc => /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(c => 0x1f1e6 + c.charCodeAt(0) - 65)) : '';
 const fname = id => FIELDS[id] ? tx(FIELDS[id].name) : id;
 const cname = cc => tx((START.NAMES[cc]) || { ru: cc, en: cc, uz: cc });
@@ -43,11 +50,74 @@ function compute() {
   TOPS = ST.field ? ST.countries.map(cc => START.top3(cc, ST.field)) : [];
   const list = TOPS.flatMap(tp => tp.unis.map(u => ({ name: u.name, cc: u.cc })));
   TPL = ST.started && list.length ? START.requirementsTemplate(list, { fieldId: ST.field }) : null;
-  CRS = TPL ? START.coursesFor(TPL) : [];
+  // правки центров накладываем на каталог; скрытые курсы (hidden) не показываем
+  CRS = (TPL ? START.coursesFor(TPL) : []).map(g => ({ ...g, courses: g.courses.map(withOverrides).filter(c => !c.hidden) })).filter(g => g.courses.length);
   COURSE_BY_ID = {};
   CRS.forEach(g => g.courses.forEach(c => { COURSE_BY_ID[c.id] = c; }));
 }
 const shownUnis = () => TOPS.flatMap(tp => tp.unis);
+
+// ---------- правки центров (кабинет /center) ----------
+// В правках тексты {ru,en,uz} могут быть неполными — недостающий язык берём из соседнего
+const fullT = o => o && typeof o === 'object' ? { ru: o.ru || o.en || o.uz || '', en: o.en || o.ru || o.uz || '', uz: o.uz || o.ru || o.en || '' } : null;
+function withOverrides(c) {
+  if (!OVR) return c;
+  const co = OVR.courses[c.id] || {}, ce = OVR.centers[c.centerId] || {};
+  const out = { ...c, center: { ...c.center } };
+  for (const k of ['phones', 'phone', 'instagram', 'telegram', 'website']) if (k in ce) out.center[k] = ce[k];
+  if ('address' in ce) out.center.address = fullT(ce.address);
+  if (co.title) out.title = fullT(co.title);
+  if ('duration' in co) out.duration = fullT(co.duration);
+  for (const k of ['priceUzs', 'priceUzsMax', 'pricePer']) if (k in co) out[k] = co[k];
+  if ('priceNote' in co) out.priceNote = fullT(co.priceNote);
+  if ('format' in co) { out.format = co.format; out.formatLabel = co.format ? START.FORMAT[co.format] : null; }
+  out.hidden = co.hidden === true;
+  return out;
+}
+async function loadOverrides() {
+  try {
+    const r = await api('/api/catalog-overrides');
+    if (r.ok && r.data && typeof r.data === 'object') OVR = { centers: r.data.centers || {}, courses: r.data.courses || {} };
+  } catch { /* API недоступен — каталог как есть */ }
+}
+
+// ---------- статистика: показы и клики по контактам центра ----------
+// Ошибки молча игнорируем; ответ не ждём.
+let TRACK_VID = '';
+function trackVid() {
+  if (TRACK_VID) return TRACK_VID;
+  const ok = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v);
+  try { const v = localStorage.getItem('nv_vid'); if (ok(v)) return (TRACK_VID = v); } catch { /* нет доступа к хранилищу */ }
+  const a = new Uint8Array(12);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(a);
+  else a.forEach((_, i) => { a[i] = Math.random() * 256; });
+  TRACK_VID = Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+  try { localStorage.setItem('nv_vid', TRACK_VID); } catch { /* id живёт до закрытия страницы */ }
+  return TRACK_VID;
+}
+function sendTrack(body) {
+  try {
+    const data = JSON.stringify({ ...body, vid: trackVid() });
+    if (navigator.sendBeacon && navigator.sendBeacon('/api/track', new Blob([data], { type: 'text/plain' }))) return;
+    fetch('/api/track', { method: 'POST', body: data, headers: { 'Content-Type': 'text/plain' }, keepalive: true, credentials: 'same-origin' }).catch(() => {});
+  } catch { /* не мешаем странице */ }
+}
+const VIEWED = new Set();   // курсы, показ которых уже посчитан в этой загрузке страницы
+let viewObs = null;
+function observeCourses() {
+  const cards = [...document.querySelectorAll('.st-course[data-cid]')];
+  if (!cards.length) return;
+  const count = el => {
+    const id = el.dataset.cid;
+    if (VIEWED.has(id)) return;
+    VIEWED.add(id);
+    sendTrack({ type: 'view', centerId: el.dataset.center, courseId: id });
+  };
+  if (!('IntersectionObserver' in window)) { cards.forEach(count); return; }
+  if (viewObs) viewObs.disconnect();
+  viewObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { count(e.target); viewObs.unobserve(e.target); } }), { threshold: .4 });
+  cards.forEach(el => { if (!VIEWED.has(el.dataset.cid)) viewObs.observe(el); });
+}
 
 // ---------- блоки ----------
 function fieldBlock() {
@@ -72,6 +142,59 @@ function countriesBlock() {
     ${ST.countries.length ? '' : `<p class="note">${X('Выбери хотя бы одну страну.', 'Pick at least one country.', 'Kamida bitta davlatni tanlang.')}</p>`}</div>`;
 }
 
+// ---------- шанс поступления: баллы из kj_chances + judge() из judge.js ----------
+const MY_SCORES = () => { const s = chancesLoad(); return chancesHas(s) ? chancesMe(s) : null; };
+const uniRow = u => UNIS.find(r => r[0] === u.name && r[1] === u.cc) || null;
+const gapText = (g, row) => ({
+  ielts: 'IELTS' + (row[2] ? ' ' + row[2].toFixed(1) : ''),
+  sat: 'SAT',
+  ru: X('русский язык', 'Russian', 'rus tili'),
+  gpa: X('средний балл выше', 'a higher school average', 'yuqoriroq oʻrtacha baho'),
+})[g] || g;
+
+function chanceHtml(u) {
+  const me = MY_SCORES(), row = uniRow(u);
+  if (!me || !row) return '';
+  const j = judge(row, me);
+  const gaps = j.gaps.map(g => GAP_COURSE_KEY[g]
+    ? `<button type="button" class="st-gap" data-gapkey="${GAP_COURSE_KEY[g]}">${escapeHtml(gapText(g, row))} <span aria-hidden="true">→</span> ${X('курсы', 'courses', 'kurslar')}</button>`
+    : `<span class="st-gap st-gap-plain">${escapeHtml(gapText(g, row))}</span>`).join('');
+  return `<div class="st-chance st-ch-${j.cat}"><span class="st-ch-tag">${t('ch_' + j.cat)}</span>
+    <span class="st-ch-gaps">${gaps ? `<small>${X('Чего не хватает', 'What is missing', 'Nima yetishmaydi')}:</small> ${gaps}` : j.cat === 'reach'
+      ? `<small>${escapeHtml(j.notes.join(' · ')) || X('Очень высокий конкурс', 'Very competitive', 'Tanlov juda yuqori')}</small>`
+      : `<small>${X('Баллов хватает', 'Your scores are enough', 'Ballaringiz yetarli')}</small>`}</span></div>`;
+}
+
+function scoresFormHtml() {
+  const s = chancesLoad() || {};
+  const ielts = [9, 8.5, 8, 7.5, 7, 6.5, 6, 5.5, 5, 4.5, 4];
+  return `<form class="st-scores-form" id="st-scores" novalidate>
+    <div class="calc-form">
+      <label class="calc-field"><span>${t('ch_ielts')}</span><select class="select" name="ielts"><option value="">${t('ch_no_ielts')}</option>${ielts.map(v => `<option value="${v}" ${String(s.ielts) === String(v) ? 'selected' : ''}>${v.toFixed(1)}</option>`).join('')}</select></label>
+      <label class="calc-field"><span>${t('ch_gpa')}</span><input class="input" name="gpa" type="number" min="3" max="5" step="0.1" inputmode="decimal" placeholder="4.5" value="${chancesHas(s) ? escapeHtml(String(s.gpa)) : ''}"></label>
+      <label class="calc-field"><span>${t('ch_sat')}</span><input class="input" name="sat" type="number" min="400" max="1600" step="10" inputmode="numeric" placeholder="1400" value="${s.sat ? escapeHtml(String(s.sat)) : ''}"></label>
+      <label class="calc-field"><span>${t('ch_olymp')}</span><select class="select" name="olymp">${[0, 1, 2, 3].map(v => `<option value="${v}" ${String(s.olymp || 0) === String(v) ? 'selected' : ''}>${t('ch_ol' + v)}</option>`).join('')}</select></label>
+    </div>
+    <label class="pick" style="margin-top:14px"><input type="checkbox" name="ru" ${s.ru ? 'checked' : ''}><span>${t('ch_ru')}</span></label>
+    <p class="st-err" id="st-sc-err" role="alert">${escapeHtml(SC.err)}</p>
+    <div class="more-row" style="justify-content:flex-start;margin-top:12px"><button type="submit" class="btn btn-gold">${X('Показать шансы', 'Show my chances', 'Imkoniyatlarni koʻrsatish')}</button>${chancesHas(s) ? `<button type="button" class="btn btn-ghost" id="st-sc-cancel">${t('cancel')}</button>` : ''}</div>
+  </form>`;
+}
+
+function scoresBlockHtml() {
+  const me = MY_SCORES();
+  if (!me || SC.edit) {
+    return `<div class="st-scores"><h3>${X('Твой шанс поступления', 'Your admission chances', 'Oliygohga kirish imkoniyatingiz')}</h3>
+      <p class="note" style="margin-top:0">${X('Введи баллы один раз — у каждого вуза ниже появится метка шанса и подсказка, чего не хватает. Баллы хранятся только в этом браузере.', 'Enter your scores once — every university below gets a chance label and a hint of what is missing. Scores stay in this browser only.', 'Ballarni bir marta kiriting — quyidagi har bir oliygohda imkoniyat belgisi va nima yetishmasligi koʻrinadi. Ballar faqat shu brauzerda saqlanadi.')}</p>
+      ${scoresFormHtml()}</div>`;
+  }
+  const parts = [`${t('ch_ielts')}: <b>${me.ielts == null ? '—' : me.ielts.toFixed(1)}</b>`, `${X('Средний балл', 'GPA', 'Oʻrtacha baho')}: <b>${me.gpa.toFixed(1)}</b>`,
+    me.sat ? `SAT: <b>${me.sat}</b>` : '', `${t('ch_olymp')}: <b>${t('ch_ol' + me.olymp)}</b>`, me.ru ? X('русский: да', 'Russian: yes', 'rus tili: ha') : ''].filter(Boolean);
+  return `<div class="st-scores st-scores-sum"><span>${X('Твои баллы', 'Your scores', 'Sizning ballaringiz')}: ${parts.join(' · ')}</span>
+    <button type="button" class="chip-btn" id="st-sc-edit">${X('Изменить', 'Edit', 'Oʻzgartirish')}</button>
+    <a class="chip-btn" href="/chances?field=${ST.field}">${X('Полный калькулятор', 'Full calculator', 'Toʻliq kalkulyator')}</a></div>`;
+}
+
 function uniCardHtml(u) {
   const q = `name=${encodeURIComponent(u.name)}&cc=${u.cc}&field=${ST.field}`;
   const fitTag = u.fit === 'direct' ? X('профильный', 'strong in this field', 'profilli')
@@ -79,7 +202,7 @@ function uniCardHtml(u) {
   return `<div class="uni uni-top ${u.profile ? '' : 'st-off'}">
     <div class="meta"><b>${escapeHtml(nm(u.name))}</b>
       <span>${escapeHtml(tx(u.summary))}</span>
-      <div class="uni-tags"><em class="${u.profile ? 'st-ok' : 'st-warn'}">${fitTag}</em></div></div>
+      <div class="uni-tags"><em class="${u.profile ? 'st-ok' : 'st-warn'}">${fitTag}</em></div>${chanceHtml(u)}</div>
     <div class="uni-price"><b>${usd(u.tuitionUsd)}</b><small>${X('обучение в год', 'tuition / year', 'yillik oʻqish')}</small></div>
     <div class="uni-acts"><a class="btn btn-ghost" href="/cost?${q}">${X('Стоимость', 'Cost', 'Narx')}</a>
       <a class="btn btn-ghost" href="/chances?${q}">${X('Шансы', 'Chances', 'Imkoniyat')}</a>${heart(u.name, u.cc)}</div>
@@ -89,10 +212,11 @@ function uniCardHtml(u) {
 function unisBlock() {
   if (!ST.field || !TOPS.length) return '';
   return `<div class="st-block"><h2 class="st-h"><span class="st-n">3</span>${X('Топ-3 вуза в каждой стране', 'Top 3 universities in each country', 'Har bir davlatda 3 ta eng yaxshi oliygoh')}</h2>
+    ${scoresBlockHtml()}
     ${TOPS.map(tp => `<div class="st-country"><h3>${flag(tp.cc)} ${escapeHtml(tx(tp.countryName))}</h3>
       ${tp.unis.length ? `<div class="uni-list">${tp.unis.map(uniCardHtml).join('')}</div>` : `<div class="empty">${X('Для этой страны пока нет вузов в базе.', 'No universities in the database for this country yet.', 'Bu davlat uchun bazada hozircha oliygoh yoʻq.')}</div>`}
       ${tp.note ? `<p class="note st-warn-note">${escapeHtml(tx(tp.note))}</p>` : ''}</div>`).join('')}
-    <p class="note">${X('Цены и баллы — ориентир 2026, без грантов и скидок.', 'Prices and scores are 2026 benchmarks, before grants and discounts.', 'Narx va ballar — 2026-yil mezoni, grant va chegirmalarsiz.')}</p>
+    <p class="note">${X('Цены и баллы — ориентир 2026, без грантов и скидок. Шанс — оценка по твоим баллам, не гарантия: вузы смотрят ещё эссе и достижения.', 'Prices and scores are 2026 benchmarks, before grants and discounts. The chance is an estimate from your scores, not a guarantee: universities also weigh essays and achievements.', 'Narx va ballar — 2026-yil mezoni, grant va chegirmalarsiz. Imkoniyat — ballaringiz boʻyicha baho, kafolat emas: oliygohlar esse va yutuqlarni ham koʻradi.')}</p>
     <div class="more-row"><button type="button" class="btn btn-gold btn-lg" id="st-go">${X('С чего начать', 'Where to start', 'Nimadan boshlash kerak')} →</button></div></div>`;
 }
 
@@ -134,22 +258,54 @@ function reqBlock() {
     ${body}${dl}${cost}</div>`;
 }
 
+// Цена: нет опубликованной → «уточняйте в центре»; диапазон; за что цена; пояснение
+function priceHtml(c) {
+  if (c.priceUzs == null) return `<b class="st-price-na">${X('Цену уточняйте в центре', 'Ask the centre for the price', 'Narxni markazdan soʻrang')}</b>`;
+  const per = c.pricePer === 'month' ? ' / ' + X('мес.', 'month', 'oy') : c.pricePer === 'course' ? ' ' + X('за курс', 'per course', 'kurs uchun') : '';
+  const sum = c.priceUzsMax && c.priceUzsMax > c.priceUzs ? `${num(c.priceUzs)} – ${uzs(c.priceUzsMax)}` : uzs(c.priceUzs);
+  return `<b>${sum}${per}</b>`;
+}
+// http(s)-ссылка для href (иначе пусто); телефон → tel:
+const safeUrl = u => (typeof u === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim())) ? u.trim() : '';
+const telHref = p => 'tel:' + String(p).replace(/[^\d+]/g, '');
+// номера из правок центра приходят как +998XXXXXXXXX — показываем привычно: +998 90 123 45 67
+const showPhone = p => { const m = String(p).match(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/); return m ? `+998 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : String(p); };
+function contactsHtml(c) {
+  const ce = c.center, d = `data-center="${escapeHtml(c.centerId)}" data-course-id="${escapeHtml(c.id)}"`;
+  const phones = (Array.isArray(ce.phones) && ce.phones.length ? ce.phones : ce.phone ? [ce.phone] : []).filter(p => /^[\d\s()+-]{5,25}$/.test(p));
+  const out = [];
+  if (phones.length) out.push(`<a class="btn btn-gold" href="${telHref(phones[0])}" data-track="phone" ${d}>${X('Позвонить', 'Call', 'Qoʻngʻiroq qilish')} ${escapeHtml(showPhone(phones[0]))}</a>`);
+  const link = (ch, label) => { const h = safeUrl(ce[ch]); return h ? `<a class="btn btn-ghost" href="${escapeHtml(h)}" target="_blank" rel="noopener noreferrer" data-track="${ch}" ${d}>${label} ↗</a>` : ''; };
+  out.push(link('instagram', 'Instagram'), link('telegram', 'Telegram'), link('website', X('Сайт', 'Website', 'Sayt')));
+  const more = phones.slice(1).map(p => `<a href="${telHref(p)}" data-track="phone" ${d}>${escapeHtml(showPhone(p))}</a>`).join(' · ');
+  const addr = ce.address ? `<small class="st-addr">${X('Адрес', 'Address', 'Manzil')}: ${escapeHtml(tx(ce.address))}</small>` : '';
+  const none = !out.some(Boolean);
+  // пометка к телефону (например, «общий номер университета») — только если номер показан
+  const pnote = phones.length && ce.phoneNote ? `<small class="st-phones">${escapeHtml(tx(ce.phoneNote))}</small>` : '';
+  return `<div class="st-contacts">${out.join('')}${none ? `<small>${X('Контакты центра уточняйте на его странице в соцсетях или 2GIS.', 'Look up the centre’s contacts on its social media page or 2GIS.', 'Markaz aloqa maʼlumotlarini uning ijtimoiy tarmoq sahifasi yoki 2GIS dan toping.')}</small>` : ''}</div>
+    ${pnote}${more ? `<small class="st-phones">${X('Другие номера', 'Other numbers', 'Boshqa raqamlar')}: ${more}</small>` : ''}${addr}`;
+}
 function courseHtml(c) {
   const ce = c.center;
-  return `<div class="st-course">
-    <div class="st-course-top"><b>${escapeHtml(tx(c.title))}</b>${c.demo ? `<em class="st-demo">${X('пример', 'example', 'namuna')}</em>` : ''}</div>
+  const tags = [tx(c.duration), tx(c.formatLabel)].filter(Boolean).map(s => `<em>${escapeHtml(s)}</em>`).join('');
+  return `<div class="st-course" data-cid="${escapeHtml(c.id)}" data-center="${escapeHtml(c.centerId)}">
+    <div class="st-course-top"><b>${escapeHtml(tx(c.title))}</b></div>
     <span>${escapeHtml(tx(ce.name))} · ${escapeHtml(tx(ce.city))}</span>
-    <div class="uni-tags"><em>${escapeHtml(tx(c.duration))}</em><em>${escapeHtml(tx(c.formatLabel))}</em></div>
-    <div class="st-course-bot"><b>${uzs(c.priceUzs)}</b><button type="button" class="btn btn-gold" data-course="${c.id}">${X('Записаться', 'Sign up', 'Yozilish')}</button></div>
-    ${c.demo ? `<small class="st-demo-note">${X('Пример центра', 'Example centre', 'Namuna markaz')}</small>` : ''}
+    ${tags ? `<div class="uni-tags">${tags}</div>` : ''}
+    <div class="st-course-bot">${priceHtml(c)}${LEAD_FORM ? `<button type="button" class="btn btn-gold" data-course="${c.id}">${X('Записаться', 'Sign up', 'Yozilish')}</button>` : ''}</div>
+    ${c.priceNote && tx(c.priceNote) ? `<small class="st-note">${escapeHtml(tx(c.priceNote))}</small>` : ''}
+    ${contactsHtml(c)}
+    ${ce.srcType === 'directory' ? `<small class="st-note st-dir">${X('Данные из справочника — перед записью уточните у центра.', 'Data from a directory — confirm with the centre before signing up.', 'Maʼlumot maʼlumotnomadan olingan — yozilishdan oldin markazdan aniqlang.')}</small>` : ''}
   </div>`;
 }
 function coursesBlock() {
   if (!TPL) return '';
   if (!CRS.length) return `<div class="st-block"><h2 class="st-h"><span class="st-n">5</span>${X('Курсы', 'Courses', 'Kurslar')}</h2><div class="empty">${X('Для этих пунктов курсов пока нет.', 'No courses for these items yet.', 'Bu bandlar uchun kurslar hozircha yoʻq.')}</div></div>`;
-  return `<div class="st-block" id="st-courses"><h2 class="st-h"><span class="st-n">5</span>${X('Курсы учебных центров', 'Courses from learning centres', 'Oʻquv markazlari kurslari')}</h2>
-    <p class="note" style="margin-top:0">${X('Пока это примеры: реальные центры и цены появятся позже.', 'For now these are examples: real centres and prices will appear later.', 'Hozircha bular namunalar: haqiqiy markazlar va narxlar keyin paydo boʻladi.')}</p>
-    ${CRS.map(g => `<div class="st-group"><h3>${escapeHtml(tx(g.itemTitle))}</h3><div class="st-courses">${g.courses.map(courseHtml).join('')}</div></div>`).join('')}</div>`;
+  const seenKey = new Set();
+  return `<div class="st-block" id="st-courses"><h2 class="st-h"><span class="st-n">5</span>${X('Курсы учебных центров Ташкента', 'Courses from learning centres in Tashkent', 'Toshkent oʻquv markazlari kurslari')}</h2>
+    <p class="note" style="margin-top:0">${X('Реальные центры Ташкента: контакты и цены взяты с их открытых страниц. Мы не принимаем заявки — позвони или напиши центру напрямую и уточни актуальную цену и расписание.', 'Real centres in Tashkent: contacts and prices come from their public pages. We do not take applications — call or message the centre directly and confirm the current price and schedule.', 'Toshkentdagi haqiqiy markazlar: aloqa va narxlar ularning ochiq sahifalaridan olingan. Biz ariza qabul qilmaymiz — markazga oʻzingiz qoʻngʻiroq qiling yoki yozing, joriy narx va jadvalni aniqlang.')}</p>
+    ${CRS.map(g => { const id = g.courseKey && !seenKey.has(g.courseKey) ? (seenKey.add(g.courseKey), ` id="st-ck-${g.courseKey}"`) : '';
+      return `<div class="st-group"${id}><h3>${escapeHtml(tx(g.itemTitle))}</h3><div class="st-courses">${g.courses.map(courseHtml).join('')}</div></div>`; }).join('')}</div>`;
 }
 
 function render() {
@@ -162,6 +318,15 @@ function render() {
   const sel = document.getElementById('st-field-sel');
   if (sel) sel.value = '';
   saveUrl();
+  observeCourses();
+}
+
+// перейти к курсам нужного пункта («чего не хватает» → курсы)
+function gotoCourses(key) {
+  if (!ST.started) { ST.started = true; render(); }
+  const el = document.getElementById('st-ck-' + key);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  else toast(X('Курсов по этому пункту пока нет', 'No courses for this item yet', 'Bu band boʻyicha kurslar hozircha yoʻq'));
 }
 
 // ---------- события ----------
@@ -191,8 +356,30 @@ app.addEventListener('click', e => {
     document.getElementById('st-req')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
+  const g = e.target.closest('[data-gapkey]');
+  if (g) { gotoCourses(g.dataset.gapkey); return; }
+  if (e.target.closest('#st-sc-edit')) { SC.edit = true; SC.err = ''; render(); return; }
+  if (e.target.closest('#st-sc-cancel')) { SC.edit = false; SC.err = ''; render(); return; }
+  // клик по контакту центра — в статистику (переход по ссылке не отменяем)
+  const tr = e.target.closest('[data-track]');
+  if (tr) { sendTrack({ type: 'contact', centerId: tr.dataset.center, courseId: tr.dataset.courseId, channel: tr.dataset.track }); return; }
   const b = e.target.closest('[data-course]');
-  if (b) openForm(COURSE_BY_ID[b.dataset.course]);
+  if (LEAD_FORM && b) openForm(COURSE_BY_ID[b.dataset.course]);
+});
+// форма баллов для шанса поступления: сохраняем туда же, откуда читает /chances
+app.addEventListener('submit', e => {
+  if (e.target.id !== 'st-scores') return;
+  e.preventDefault();
+  const f = e.target, gpa = Number(String(f.gpa.value).replace(',', '.'));
+  if (!(gpa >= 3 && gpa <= 5)) {
+    SC.err = X('Введи средний балл от 3 до 5.', 'Enter a school average from 3 to 5.', '3 dan 5 gacha oʻrtacha bahoni kiriting.');
+    const p = document.getElementById('st-sc-err'); if (p) p.textContent = SC.err;
+    return;
+  }
+  const sat = parseInt(f.sat.value, 10);
+  chancesSave({ ielts: f.ielts.value, sat: sat >= 400 && sat <= 1600 ? String(sat) : '', gpa: String(gpa), olymp: f.olymp.value, ru: f.ru.checked });
+  SC.edit = false; SC.err = '';
+  render();
 });
 app.addEventListener('change', e => { if (e.target.id === 'st-field-sel' && e.target.value) setField(e.target.value); });
 document.addEventListener('langchange', () => { if (!document.querySelector('.modal-back')) render(); });
@@ -235,7 +422,6 @@ function openForm(course) {
       <label class="calc-field"><span>${X('Имя', 'Name', 'Ism')}</span><input class="input" name="name" autocomplete="name" maxlength="60" value="${escapeHtml(ME ? ME.name : '')}"><small class="st-err" data-e="name"></small></label>
       <label class="calc-field"><span>${X('Телефон', 'Phone', 'Telefon')}</span><input class="input" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" placeholder="+998 90 123 45 67" value="+998 "><small class="st-err" data-e="phone"></small></label>
       <label class="calc-field"><span>${X('Город', 'City', 'Shahar')}</span><input class="input" name="city" autocomplete="address-level2" maxlength="60"><small class="st-err" data-e="city"></small></label>
-      ${course.demo ? `<p class="note st-demo-note" style="margin:0 0 10px">${X('Пример центра', 'Example centre', 'Namuna markaz')}</p>` : ''}
       <dl class="st-auto">${auto.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(v)}</dd>`).join('')}</dl>
       <p class="st-err" id="st-gen" role="alert"></p>
       <div class="row"><button type="submit" class="btn btn-gold" id="st-send">${X('Отправить заявку', 'Send request', 'Ariza yuborish')}</button><button type="button" class="btn btn-ghost" data-close>${t('cancel')}</button></div>
@@ -260,9 +446,7 @@ function openForm(course) {
     btn.textContent = btnText;
     if (r.ok) {
       back.querySelector('.modal').innerHTML = `<h3>${X('Заявка сохранена', 'Request saved', 'Ariza saqlandi')}</h3>
-        <p>${course.demo
-          ? X('Заявка сохранена. Это пример центра — настоящие учебные центры подключатся скоро, и мы передадим им вашу заявку.', 'Request saved. This is an example centre — real learning centres will join soon, and we will pass your request on to them.', 'Ariza saqlandi. Bu namuna markaz — haqiqiy oʻquv markazlari tez orada qoʻshiladi va arizangizni ularga topshiramiz.')
-          : X('Заявка сохранена, мы передадим её центру.', 'Request saved, we will pass it to the centre.', 'Ariza saqlandi, uni markazga topshiramiz.')}</p>
+        <p>${X('Заявка сохранена, мы передадим её центру.', 'Request saved, we will pass it to the centre.', 'Ariza saqlandi, uni markazga topshiramiz.')}</p>
         <div class="row">${ME ? `<a class="btn btn-ghost" href="/profile#leads">${X('Мои заявки', 'My requests', 'Arizalarim')}</a>` : ''}<button type="button" class="btn btn-gold" data-close>${X('Готово', 'Done', 'Tayyor')}</button></div>`;
       return;
     }
@@ -281,6 +465,12 @@ function openForm(course) {
 document.addEventListener('DOMContentLoaded', async () => {
   readUrl();
   render();
+  // правки центров: если пришли — перерисовываем курсы; если API недоступен — остаётся каталог
+  loadOverrides().then(() => {
+    // правок нет — страница уже нарисована на каталоге, второй render не нужен
+    const has = OVR && (Object.keys(OVR.centers).length || Object.keys(OVR.courses).length);
+    if (has && !document.querySelector('.modal-back')) render();
+  });
   // вход и последний результат теста — в фоне; когда придут, дорисовываем
   loadAuthBg(async () => {
     if (!ME) return;

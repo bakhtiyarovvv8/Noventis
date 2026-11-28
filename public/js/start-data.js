@@ -242,7 +242,7 @@
         text: T(`Это ориентир (обычно требуемый или рекомендуемый балл), а не гарантия: точный официальный минимум у каждого вуза свой — уточнить. Берём самый высокий балл из ваших вузов. Вместо IELTS многие вузы принимают TOEFL iBT (примерно ${toefl(mx) || '—'} баллов) или Duolingo — уточнить у вуза.`,
           `This is a benchmark (usually required or recommended score), not a guarantee: each university sets its own official minimum — check it. We take the highest score among your universities. Many accept TOEFL iBT (about ${toefl(mx) || '—'}) or Duolingo instead — check with the university.`,
           `Bu mezon (odatda talab qilinadigan yoki tavsiya etiladigan ball), kafolat emas: rasmiy minimum har bir oliygohda alohida — aniqlang. Oliygohlaringiz ichida eng yuqori ball olinadi. Koʻpchilik IELTS oʻrniga TOEFL iBT (taxminan ${toefl(mx) || '—'}) yoki Duolingo qabul qiladi — oliygohdan aniqlang.`),
-        unis: en.map(u => u[0]), perUni: per(u => u[2], u => u[2]), courseKeys: ['ielts', 'toefl'] });
+        unis: en.map(u => u[0]), perUni: per(u => u[2], u => u[2]), courseKeys: ['ielts', 'toefl', 'english'] });
     }
     // экзамены: SAT
     const satReq = U.filter(u => u[6].split(' ').includes('sat') && u[3]);
@@ -339,44 +339,93 @@
     return { unis: tu, countries: cs.map(cc => ({ cc, name: NAMES[cc] })), items, deadlines, cost, fieldId: opts.fieldId || null };
   }
 
-  // ---------- 3. учебные центры и курсы (заглушки, demo:true) ----------
+  // ---------- 3. учебные центры и курсы Ташкента (реальные, данные из открытых источников, сверка 2026-11) ----------
+  // Центр: id, name, city, address (T или null), phones[] и phone (первый; '' если не нашли), instagram / telegram / website ('' если не нашли),
+  //   src (откуда взято), srcType ('official' — сайт центра или вуза; 'directory' — справочник/карты, проверить), checked: '2026-11'.
+  // Курс: id, centerId, key (пункт требований: ielts, sat, german, foundation, topik, hsk, docs, english), title, weeks (null), duration (T или null),
+  //   priceUzs — только опубликованная цена (нижняя), иначе null; priceUzsMax — верхняя, если дан диапазон; pricePer: 'month' | 'course' | null (за что цена);
+  //   priceNote (T) — пояснение к цене; format (offline/online/hybrid или null, если не указан), formatLabel, target (IELTS/SAT) или level (немецкий).
+  // Пометок demo нет. Пустое поле = в открытых источниках не найдено.
+  const TAS = T('Ташкент', 'Tashkent', 'Toshkent');
+  const C = (id, name, o) => ({ id, name: T(name, name, name), city: TAS, address: o.address || null, phones: o.phones || [], phone: (o.phones || [])[0] || '',
+    phoneNote: o.phoneNote || null, instagram: o.instagram || '', telegram: o.telegram || '', website: o.website || '', src: o.src, srcType: o.srcType || 'official', checked: '2026-11' });
   const CENTERS = [
-    { id: 'c1', name: T('Demo Lingua Center (пример)', 'Demo Lingua Center (example)', 'Demo Lingua Center (namuna)'), city: T('Ташкент', 'Tashkent', 'Toshkent'), demo: true },
-    { id: 'c2', name: T('Demo SAT & Academic Lab (пример)', 'Demo SAT & Academic Lab (example)', 'Demo SAT & Academic Lab (namuna)'), city: T('Ташкент', 'Tashkent', 'Toshkent'), demo: true },
-    { id: 'c3', name: T('Demo Deutsch-Haus (пример)', 'Demo Deutsch-Haus (example)', 'Demo Deutsch-Haus (namuna)'), city: T('Ташкент', 'Tashkent', 'Toshkent'), demo: true },
-    { id: 'c4', name: T('Demo Samarkand Study Hub (пример)', 'Demo Samarkand Study Hub (example)', 'Demo Samarkand Study Hub (namuna)'), city: T('Самарканд', 'Samarkand', 'Samarqand'), demo: true },
-    { id: 'c5', name: T('Demo Admit Studio (пример)', 'Demo Admit Studio (example)', 'Demo Admit Studio (namuna)'), city: T('Ташкент', 'Tashkent', 'Toshkent'), demo: true },
-    { id: 'c6', name: T('Demo Asia & Russian Club (пример)', 'Demo Asia & Russian Club (example)', 'Demo Asia & Russian Club (namuna)'), city: T('Ташкент', 'Tashkent', 'Toshkent'), demo: true },
-    { id: 'c7', name: T('Demo Business & Trading School (пример)', 'Demo Business & Trading School (example)', 'Demo Business & Trading School (namuna)'), city: T('Ташкент', 'Tashkent', 'Toshkent'), demo: true },
+    C('c01', "King's Academy", { address: T('Юнусабад, Кашгар C-4 (у метро Абдулла Кодирий); ул. Буюк Ипак Йули, 77; Юнусабад-19, дом 44 (у базара Сайрам)', 'Yunusabad, Kashgar C-4 (near Abdulla Qodiriy metro); Buyuk Ipak Yuli St 77; Yunusabad-19, bldg 44 (near Sayram bazaar)', 'Yunusobod, Qashgʻar C-4 (Abdulla Qodiriy metrosi yonida); Buyuk Ipak Yoʻli 77; Yunusobod-19, 44-uy (Sayram bozori yonida)'),
+      phones: ['+998 90 900 79 66', '+998 94 413 09 00', '+998 99 225 88 88'], instagram: 'https://www.instagram.com/kingsacademy_uz_official_/', telegram: 'https://t.me/kings_channel', website: 'https://kings.uz', src: 'https://kings.uz/en/' }),
+    C('c02', 'IELTS House', { address: T('ул. Паркентская, 11 (напротив рынка); у метро Абдулла Кодирий, рядом с рынком Алай', 'Parkentskaya St 11 (opposite the market); near Abdulla Qodiriy metro, by Alay market', 'Parkent koʻchasi, 11 (bozor roʻparasi); Abdulla Qodiriy metrosi yonida, Alay bozori yaqinida'),
+      phones: ['+998 71 267 49 82', '+998 90 959 67 58', '+998 71 209 11 57', '+998 94 604 34 43'], instagram: 'https://instagram.com/ieltshouse.uz', website: 'https://ielts-house.uz', src: 'https://ielts-house.uz/' }),
+    C('c04', 'Profi Blackwater', { phones: ['+998 71 266 30 66'], instagram: 'https://www.instagram.com/profiblackwater/', website: 'https://profiblackwater.uz', src: 'https://profiblackwater.uz/ielts' }),
+    C('c05', 'SATashkent', { address: T('Филиалы в Ташкенте: Шахристан (Юнусабад); Дружба (ул. Фурката); Чиланзар. Полные адреса — на сайте', 'Tashkent branches: Shakhriston (Yunusabad); Druzhba (Furqat St); Chilanzar. Full addresses on the website', 'Toshkent filiallari: Shahriston (Yunusobod); Druzhba (Furqat koʻchasi); Chilonzor. Toʻliq manzillar saytda'),
+      phones: ['+998 78 555 65 75'], instagram: 'https://www.instagram.com/satashkent/', telegram: 'https://t.me/satashkent', website: 'https://satashkent.uz', src: 'https://satashkent.uz' }),
+    C('c06', 'Fiveplus (5plus Study Center)', { address: T('ул. Ойбека, 16, МСГ Лолазор, Мирабадский район (напротив Фармацевтического института)', 'Oybek St 16, Lolazor, Mirabad district (opposite the Pharmaceutical Institute)', 'Oybek koʻchasi, 16, Lolazor MFY, Mirobod tumani (Farmatsevtika instituti roʻparasi)'),
+      phones: ['+998 78 777 03 50'], instagram: 'https://www.instagram.com/5plus_studycenter/', website: 'https://5plus.uz', src: 'https://5plus.uz/en/courses/sat' }),
+    C('c07', 'Cambridge Learning Centre', { address: T('Несколько филиалов в Ташкенте (Сергели, Чиланзар, Дружба, Дархан, Тинчлик, Юнусабад, Новза и др.), в том числе ул. Буюк Ипак Йули, 105А; Чиланзар, ул. Сугаллиота, 27-А. Полный список — на сайте', 'Several Tashkent branches (Sergeli, Chilanzar, Druzhba, Darkhan, Tinchlik, Yunusabad, Novza and others); e.g. Buyuk Ipak Yuli St 105A; Chilanzar, Sugalliota St 27-A. Full list on the website', 'Toshkentda bir nechta filial (Sergeli, Chilonzor, Druzhba, Darxon, Tinchlik, Yunusobod, Novza va b.); masalan: Buyuk Ipak Yoʻli, 105A; Chilonzor, Sugalliota koʻchasi, 27-A. Toʻliq roʻyxat saytda'),
+      phones: ['+998 78 777 77 74'], instagram: 'https://www.instagram.com/cambridge_learning_center', website: 'https://cambridgeonline.uz', src: 'https://cambridgeonline.uz (сайт центра: телефон, Instagram, филиалы, курсы; проверено 2026-11)' }),
+    C('c08', 'TEAM University', { address: T('ул. Темура Малика, 146', 'Temur Malik St 146', 'Temur Malik koʻchasi, 146'),
+      phones: ['+998 71 200 20 60'], instagram: 'https://instagram.com/teamuni_uz', website: 'https://teamuni.uz', src: 'https://teamuni.uz/ru/foundation' }),
+    C('c09', 'Westminster International University in Tashkent (WIUT)', { address: T('ул. Истикбол, 12', 'Istiqbol St 12', 'Istiqbol koʻchasi, 12'),
+      phones: ['+998 71 238 74 00', '+998 71 238 74 44'], instagram: 'https://www.instagram.com/wiutuni/', website: 'https://wiut.uz', src: 'https://wiut.uz/apply (телефоны, Instagram); адрес — whed.net/institutions/IAU-016800' }),
+    C('c10', 'Goethe-Institut Taschkent', { address: T('ул. Амира Темура, 42', 'Amir Temur St 42', 'Amir Temur koʻchasi, 42'),
+      phones: ['+998 78 140 14 70'], website: 'https://www.goethe.de/ins/uz/ru/', src: 'https://goethe.de/ins/uz/de/spr/kur/kui.html (контакты); https://www.goethe.de/ins/uz/ru/spr/kur.html (курсы)' }),
+    C('c11', 'King Sejong Institute при Inha University в Ташкенте', { address: T('ул. Зиёлилар, 9, Мирзо-Улугбекский район', 'Ziyolilar St 9, Mirzo Ulugbek district', 'Ziyolilar koʻchasi, 9, Mirzo Ulugʻbek tumani'),
+      phones: ['+998 71 289 99 99'], phoneNote: T('общий номер университета', 'general university number', 'universitetning umumiy raqami'), instagram: 'https://www.instagram.com/inha_tashkent/', website: 'https://inha.uz', src: 'https://inha.uz/events/the-opening-ceremony-of-the-king-sejong-institute-under-inha-university-in-tashkent/ (КСИ при Inha); телефон, адрес и Instagram — https://inha.uz/courses/13702/' }),
+    C('c12', 'TOPIK Academy', { address: T('Чиланзар, квартал 5, пр. Бунёдкор, 3', 'Chilanzar, block 5, Bunyodkor Ave 3', 'Chilonzor, 5-kvartal, Bunyodkor shoh koʻchasi, 3'),
+      phones: ['+998 33 306 00 98', '+998 77 372 00 06'], src: 'https://www.goldenpages.uz/en/company/?Id=115493 (в справочнике есть ссылки на Telegram и Instagram, названия аккаунтов не видны — уточнить)', srcType: 'directory' }),
+    C('c13', 'Confucius Institute при ТГУВ (TSUOS)', { address: T('ул. Амира Темура, 20 (адрес университета ТГУВ; адрес института — уточнить)', 'Amir Temur St 20 (university address; institute address to confirm)', 'Amir Temur koʻchasi, 20 (universitet manzili; institut manzilini aniqlang)'),
+      phones: ['+998 71 233 34 24', '+998 71 233 52 24'], phoneNote: T('телефон университета ТГУВ', 'TSUOS university phone', 'TDShU universiteti telefoni'), website: 'https://confucius-tashkent.uz', src: 'https://tsuos.uz/en/endi-hsk-imtihonini-tdshu-konfutsiy-institutida-topshirish-mumkin/ (телефоны — университета; сайт института указан там же, не открывали)' }),
+    C('c14', 'Touran Study Abroad', { address: T('ул. Амира Темура, 95А', 'Amir Temur St 95A', 'Amir Temur koʻchasi, 95A'),
+      phones: ['+998 78 148 40 80'], instagram: 'https://www.instagram.com/touranstudy/', telegram: 'https://t.me/touranstudy', website: 'https://touranstudy.uz', src: 'https://touranstudy.uz/' }),
+    C('c15', 'International Study Consulting (ISC)', { address: T('ул. Сайрам, дом 1, офис 29 (у метро Буюк Ипак Йули)', 'Sayram St 1, office 29 (near Buyuk Ipak Yuli metro)', 'Sayram koʻchasi, 1-uy, 29-ofis (Buyuk Ipak Yoʻli metrosi yonida)'),
+      phones: ['+998 71 267 58 59', '+998 90 176 58 76', '+998 94 693 93 68'], website: 'https://isc.uz', src: 'https://isc.uz/about/' }),
+    C('c16', 'EVERSTUDY Consulting', { phones: ['+998 99 150 00 20'], website: 'https://www.everstudy.uz', src: 'https://www.everstudy.uz (телефон); адрес по Yandex Maps: Мирзо-Улугбекский район, Ирригатор дахаси, 2 — не подтверждён, не включён', srcType: 'official' }),
+    C('c17', 'Globstudy', { address: T('ул. Осиё, 17, 5 этаж', 'Osiyo St 17, 5th floor', 'Osiyo koʻchasi, 17, 5-qavat'),
+      phones: ['+998 99 557 89 33', '+998 99 558 89 33'], telegram: 'https://t.me/globstudy', website: 'https://www.globstudy.org', src: 'https://t.me/s/globstudy' }),
+    C('c18', 'EducationUSA Uzbekistan (American Councils)', { address: T('ул. Шота Руставели, 12, Grand Business Center, офис 307, Яккасарайский район', 'Shota Rustaveli St 12, Grand Business Center, office 307, Yakkasaray district', 'Shota Rustaveli koʻchasi, 12, Grand Business Center, 307-ofis, Yakkasaroy tumani'),
+      phones: ['+998 78 150 71 50'], website: 'https://uzbekistan.americancouncils.org', src: 'https://uzbekistan.americancouncils.org/about (адрес, телефон); консультационный центр EducationUSA в Ташкенте — educationusa.state.gov, уточнить часы приёма' }),
   ];
-  const FORMAT ={ offline: T('очно', 'in person', 'oflayn'), online: T('онлайн', 'online', 'onlayn'), hybrid: T('очно + онлайн', 'in person + online', 'oflayn + onlayn') };
-  const weeks = w => T(`${w} нед.`, `${w} wks`, `${w} hafta`);
-  // key — к какому пункту требований относится курс; target — для IELTS/SAT целевой балл (подбор по значению в шаблоне)
-  const course = (id, center, key, title, w, price, format, extra = {}) => ({ id, centerId: center, key, title, weeks: w, duration: weeks(w), priceUzs: price, format, formatLabel: FORMAT[format], demo: true, ...extra });
+  const FORMAT = { offline: T('очно', 'in person', 'oflayn'), online: T('онлайн', 'online', 'onlayn'), hybrid: T('очно + онлайн', 'in person + online', 'oflayn + onlayn') };
+  const months = (a, b) => T(b ? `${a}–${b} мес.` : `${a} мес.`, b ? `${a}–${b} months` : `${a} months`, b ? `${a}–${b} oy` : `${a} oy`);
+  // key — к какому пункту требований относится курс; target — для IELTS/SAT целевой балл (подбор по значению в шаблоне); цена — только опубликованная
+  const course = (id, center, key, title, o = {}) => ({ id, centerId: center, key, title, weeks: null, duration: o.duration || null,
+    priceUzs: o.price ?? null, priceUzsMax: o.priceMax ?? null, pricePer: o.per || null, priceNote: o.note || null,
+    format: o.format || null, formatLabel: o.format ? FORMAT[o.format] : null, ...(o.target != null ? { target: o.target } : {}), ...(o.level ? { level: o.level } : {}) });
   const COURSES = [
-    course('k01', 'c1', 'ielts', T('IELTS: с 5.0 до 6.5', 'IELTS: from 5.0 to 6.5', 'IELTS: 5.0 dan 6.5 gacha'), 12, 2200000, 'offline', { target: 6.5 }),
-    course('k02', 'c1', 'ielts', T('IELTS интенсив: с 6.0 до 7.5', 'IELTS intensive: from 6.0 to 7.5', 'IELTS intensiv: 6.0 dan 7.5 gacha'), 10, 3400000, 'hybrid', { target: 7.5 }),
-    course('k03', 'c4', 'ielts', T('IELTS: основы и 6.0', 'IELTS: basics to 6.0', 'IELTS: asoslar va 6.0'), 12, 1800000, 'offline', { target: 6.0 }),
-    course('k04', 'c1', 'toefl', T('TOEFL iBT: подготовка к 90+', 'TOEFL iBT: prep for 90+', 'TOEFL iBT: 90+ ga tayyorlov'), 10, 3000000, 'online', { target: 90 }),
-    course('k05', 'c2', 'sat', T('SAT: математика + чтение и письмо', 'SAT: maths + reading & writing', 'SAT: matematika + oʻqish va yozish'), 14, 4200000, 'offline', { target: 1400 }),
-    course('k06', 'c2', 'sat', T('SAT интенсив на 1500+', 'SAT intensive for 1500+', '1500+ uchun SAT intensiv'), 10, 5200000, 'online', { target: 1600 }),
-    course('k07', 'c3', 'german', T('Немецкий A1→B1 (для Studienkolleg)', 'German A1→B1 (for Studienkolleg)', 'Nemis tili A1→B1 (Studienkolleg uchun)'), 24, 3600000, 'offline', { level: 'B1' }),
-    course('k08', 'c3', 'german', T('Немецкий B1→C1: TestDaF / DSH', 'German B1→C1: TestDaF / DSH', 'Nemis tili B1→C1: TestDaF / DSH'), 16, 3200000, 'hybrid', { level: 'C1' }),
-    course('k09', 'c4', 'german', T('Немецкий с нуля: A1–A2', 'German from scratch: A1–A2', 'Nemis tili noldan: A1–A2'), 16, 2400000, 'offline', { level: 'A2' }),
-    course('k10', 'c2', 'foundation', T('Foundation-подготовка: академический английский и математика', 'Foundation prep: academic English and maths', 'Foundation tayyorlov: akademik ingliz tili va matematika'), 12, 4500000, 'hybrid'),
-    course('k11', 'c5', 'motivation', T('Мотивационное письмо и эссе: 4 занятия с разбором', 'Motivation letter and essay: 4 sessions with feedback', 'Motivatsion xat va esse: 4 mashgʻulot, tahlil bilan'), 3, 700000, 'online'),
-    course('k12', 'c5', 'docs', T('Документы: апостиль, перевод, сроки — сопровождение', 'Documents: apostille, translation, timeline — guidance', 'Hujjatlar: apostil, tarjima, muddatlar — hamrohlik'), 2, 450000, 'online'),
-    course('k13', 'c5', 'portfolio', T('Портфолио для творческих направлений', 'Portfolio for creative programmes', 'Ijodiy yoʻnalishlar uchun portfolyo'), 8, 2600000, 'offline'),
-    course('k14', 'c6', 'topik', T('Корейский: подготовка к TOPIK 3–4', 'Korean: TOPIK 3–4 prep', 'Koreys tili: TOPIK 3–4 ga tayyorlov'), 20, 3000000, 'offline'),
-    course('k15', 'c6', 'hsk', T('Китайский: подготовка к HSK 4', 'Chinese: HSK 4 prep', 'Xitoy tili: HSK 4 ga tayyorlov'), 20, 2800000, 'offline'),
-    course('k16', 'c6', 'russian', T('Русский как иностранный: ТРКИ B1–B2', 'Russian as a foreign language: TORFL B1–B2', 'Rus tili chet tili sifatida: TRKI B1–B2'), 16, 2400000, 'hybrid'),
-    course('k17', 'c6', 'japanese', T('Японский: от N5 до N3 / подготовка к EJU', 'Japanese: N5 to N3 / EJU prep', 'Yapon tili: N5 dan N3 gacha / EJU ga tayyorlov'), 24, 3300000, 'offline'),
-    course('k18', 'c4', 'uzbmb', T('Подготовка к тесту uzbmb (3 предмета)', 'uzbmb test prep (3 subjects)', 'uzbmb testiga tayyorlov (3 fan)'), 16, 2000000, 'offline'),
-    course('k19', 'c2', 'ucat', T('UCAT: тренировка для медицины', 'UCAT: medicine admissions practice', 'UCAT: tibbiyotga kirish mashqlari'), 6, 1800000, 'online'),
-    // демо-курсы под бизнес, трейдинг и авиацию (заглушки, позже заменим реальными партнёрами)
-    course('k20', 'c7', 'business', T('Основы бизнеса: идея, расчёт, первые клиенты', 'Business basics: idea, numbers, first customers', 'Biznes asoslari: gʻoya, hisob-kitob, birinchi mijozlar'), 8, 1900000, 'hybrid'),
-    course('k21', 'c7', 'trading', T('Основы трейдинга и управления рисками (без обещаний дохода)', 'Trading basics and risk management (no income promises)', 'Treyding asoslari va risklarni boshqarish (daromad va’da qilinmaydi)'), 8, 2100000, 'online'),
-    course('k22', 'c1', 'aviaeng', T('Английский для авиации: подготовка к шкале ICAO', 'Aviation English: ICAO scale prep', 'Aviatsiya ingliz tili: ICAO shkalasiga tayyorlov'), 12, 2700000, 'hybrid'),
+    // IELTS
+    course('k01', 'c01', 'ielts', T('IELTS: подготовка (цель 5.5–6.5)', 'IELTS preparation (goal 5.5–6.5)', 'IELTS tayyorlov (maqsad 5.5–6.5)'), { duration: months(3, 4), price: 900000, priceMax: 1000000, per: 'month', target: 6.5 }),
+    course('k02', 'c01', 'ielts', T('IELTS 7.0+ интенсив (только филиал Алайский)', 'IELTS 7.0+ intensive (Alayskiy branch only)', 'IELTS 7.0+ intensiv (faqat Alayskiy filiali)'), { duration: months(2), price: 1600000, per: 'month', format: 'offline', target: 7.0 }),
+    course('k03', 'c02', 'ielts', T('IELTS (группа 3 раза в неделю по 1,5 часа)', 'IELTS (group, 3 times a week, 1.5 h)', 'IELTS (guruh, haftada 3 marta, 1,5 soat)'), { price: 750000, per: 'month', note: T('За 3 месяца 2 025 000 сум (скидка 10%)', '3 months: 2,025,000 UZS (10% discount)', '3 oy uchun 2 025 000 soʻm (10% chegirma)') }),
+    course('k05', 'c04', 'ielts', T('IELTS Introduction: до 5.5 (3 месяца)', 'IELTS Introduction: to 5.5 (3 months)', 'IELTS Introduction: 5.5 gacha (3 oy)'), { duration: months(3), target: 5.5 }),
+    course('k06', 'c04', 'ielts', T('IELTS Foundation: до 6.5 и выше (3 месяца)', 'IELTS Foundation: 6.5 and higher (3 months)', 'IELTS Foundation: 6.5 va undan yuqori (3 oy)'), { duration: months(3), target: 6.5 }),
+    course('k07', 'c04', 'ielts', T('IELTS Graduation: от 7.5 (3 месяца)', 'IELTS Graduation: from 7.5 (3 months)', 'IELTS Graduation: 7.5 dan (3 oy)'), { duration: months(3), target: 7.5 }),
+    course('k08', 'c07', 'ielts', T('IELTS 6+ (3 занятия в неделю по 80 минут)', 'IELTS 6+ (3 lessons a week, 80 min)', 'IELTS 6+ (haftada 3 dars, 80 daqiqa)'), { target: 6.0 }),
+    course('k29', 'c07', 'ielts', T('IELTS 7+ интенсив (3 занятия в неделю по 80 минут)', 'IELTS 7+ intensive (3 lessons a week, 80 min)', 'IELTS 7+ intensiv (haftada 3 dars, 80 daqiqa)'), { target: 7.0 }),
+    // SAT
+    course('k09', 'c05', 'sat', T('SAT + Admissions (6 занятий в неделю по 2 часа)', 'SAT + Admissions (6 lessons a week, 2 h each)', 'SAT + Admissions (haftada 6 dars, 2 soatdan)'), { price: 1300000, format: 'hybrid',
+      note: T('Очно: 1,3 млн сум за 1 предмет, 2,2 млн за 2 предмета; онлайн (Zoom): 1,1 млн / 1,8 млн. За какой срок цена — уточнить', 'In person: 1.3M UZS for 1 subject, 2.2M for 2; online (Zoom): 1.1M / 1.8M. Billing period — to confirm', 'Oflayn: 1 fan 1,3 mln, 2 fan 2,2 mln soʻm; onlayn (Zoom): 1,1 / 1,8 mln. Qaysi muddat uchun — aniqlang') }),
+    course('k10', 'c05', 'sat', T('Pre-SAT: математика, английский (3 занятия в неделю)', 'Pre-SAT: maths, English (3 sessions a week)', 'Pre-SAT: matematika, ingliz tili (haftada 3 mashgʻulot)'), { price: 1300000, format: 'hybrid', note: T('Онлайн (Zoom) — 1,1 млн сум', 'Online (Zoom) — 1.1M UZS', 'Onlayn (Zoom) — 1,1 mln soʻm') }),
+    course('k11', 'c01', 'sat', T('SAT (математика и чтение/письмо)', 'SAT (maths and reading/writing)', 'SAT (matematika va oʻqish/yozish)'), { price: 1000000, priceMax: 1200000, per: 'month' }),
+    course('k12', 'c06', 'sat', T('SAT (также GRE и GMAT)', 'SAT (also GRE and GMAT)', 'SAT (shuningdek GRE va GMAT)')),
+    // немецкий
+    course('k13', 'c10', 'german', T('Немецкий A1–C2: стандартные, интенсивные и суперинтенсивные курсы', 'German A1–C2: standard, intensive and super-intensive courses', 'Nemis tili A1–C2: standart, intensiv va superintensiv kurslar'), { format: 'hybrid' }),
+    course('k14', 'c10', 'german', T('Подготовка к экзаменам Goethe-Zertifikat', 'Goethe-Zertifikat exam preparation', 'Goethe-Zertifikat imtihonlariga tayyorlov')),
+    course('k15', 'c01', 'german', T('Немецкий язык (3 занятия в неделю по 90 минут)', 'German (3 lessons a week, 90 min)', 'Nemis tili (haftada 3 dars, 90 daqiqa)'), { price: 700000, priceMax: 900000, per: 'month' }),
+    // Foundation
+    course('k16', 'c08', 'foundation', T('Pre-Foundation (6 месяцев; для 11 класса / 2 курса лицея, английский от B1)', 'Pre-Foundation (6 months; grade 11 / 2nd-year lyceum, English B1+)', 'Pre-Foundation (6 oy; 11-sinf / litsey 2-kurs, ingliz tili B1 dan)'), { duration: months(6), price: 5400000, per: 'course' }),
+    course('k17', 'c09', 'foundation', T('International Foundation Year (WIUT)', 'International Foundation Year (WIUT)', 'International Foundation Year (WIUT)')),
+    course('k18', 'c15', 'foundation', T('Консультация: подбор Foundation и других программ за рубежом (услуга агентства, не курс)', 'Consulting: choosing Foundation and other programmes abroad (agency service, not a course)', 'Maslahat: Foundation va boshqa dasturlarni tanlash (agentlik xizmati, kurs emas)')),
+    // корейский и китайский
+    course('k19', 'c11', 'topik', T('Корейский язык (King Sejong Institute)', 'Korean language (King Sejong Institute)', 'Koreys tili (King Sejong Institute)')),
+    course('k20', 'c12', 'topik', T('Курсы корейского языка', 'Korean language courses', 'Koreys tili kurslari')),
+    course('k21', 'c13', 'hsk', T('Китайский язык и подготовка к HSK (2 раза в неделю по 2 часа; экзамен HSK — в институте)', 'Chinese and HSK preparation (twice a week, 2 h; HSK exam held at the institute)', 'Xitoy tili va HSK ga tayyorlov (haftada 2 marta 2 soat; HSK imtihoni institutda)')),
+    // консалтинг: поступление и документы
+    course('k22', 'c14', 'docs', T('Консультация и сопровождение поступления (Великобритания, США, Австралия, Ирландия, Нидерланды, ОАЭ, Канада)', 'Admission consulting and support (UK, USA, Australia, Ireland, Netherlands, UAE, Canada)', 'Qabul boʻyicha maslahat va hamrohlik (Buyuk Britaniya, AQSH, Avstraliya, Irlandiya, Niderlandiya, BAA, Kanada)')),
+    course('k23', 'c15', 'docs', T('Подбор вуза, документы, виза', 'University selection, documents, visa', 'Oliygoh tanlash, hujjatlar, viza')),
+    course('k24', 'c16', 'docs', T('Подбор вуза, сбор и отправка документов, помощь с визой (Великобритания, Канада, Новая Зеландия, Ирландия, США, Австралия)', 'University selection, documents, visa help (UK, Canada, New Zealand, Ireland, USA, Australia)', 'Oliygoh tanlash, hujjatlar, viza yordami (Buyuk Britaniya, Kanada, Yangi Zelandiya, Irlandiya, AQSH, Avstraliya)')),
+    course('k25', 'c17', 'docs', T('Поступление и визовая поддержка (США, Китай, Европа, Германия, Южная Корея и др.)', 'Admission and visa support (USA, China, Europe, Germany, South Korea, etc.)', 'Qabul va viza yordami (AQSH, Xitoy, Yevropa, Germaniya, Janubiy Koreya va b.)')),
+    course('k26', 'c18', 'docs', T('Консультации EducationUSA по поступлению в вузы США', 'EducationUSA advising on US university admission', 'AQSH oliygohlariga kirish boʻyicha EducationUSA maslahatlari')),
+    // английский общий (key 'english' — в courseKeys пункта IELTS, блок «Общий английский»)
+    course('k27', 'c01', 'english', T('General English A1–B2', 'General English A1–B2', 'General English A1–B2'), { price: 700000, priceMax: 900000, per: 'month' }),
+    course('k28', 'c02', 'english', T('Общий английский: от Beginner до Upper-Intermediate (группа 3 раза в неделю по 1,5 часа)', 'General English: Beginner to Upper-Intermediate (group, 3 times a week, 1.5 h)', 'Umumiy ingliz tili: Beginner dan Upper-Intermediate gacha (guruh, haftada 3 marta 1,5 soat)'), { price: 600000, priceMax: 650000, per: 'month' }),
   ];
 
   // coursesFor(template) → [{ itemId, itemTitle, courses:[{...course, center}] }]; пункты без курсов не возвращаются
@@ -387,19 +436,21 @@
     tpl.items.forEach(it => {
       (it.courseKeys || []).forEach(k => {
         let cs = COURSES.filter(c => c.key === k && !shown.has(c.id));
-        if (k === 'ielts' && it.value) {
-          const ok = cs.filter(c => c.target >= it.value);
-          cs = (ok.length ? ok : cs).sort((a, b) => a.target - b.target);
-        } else if (k === 'sat' && it.value) {
-          const ok = cs.filter(c => c.target >= it.value);
-          cs = (ok.length ? ok : cs).sort((a, b) => a.target - b.target);
+        if ((k === 'ielts' || k === 'sat') && it.value) {
+          // курсы без target (общая подготовка) показываем всегда, после курсов с подходящей целью
+          const hasT = c => typeof c.target === 'number';
+          const fit = cs.filter(c => hasT(c) && c.target >= it.value).sort((a, b) => a.target - b.target);
+          const rest = cs.filter(c => hasT(c) && c.target < it.value).sort((a, b) => a.target - b.target);
+          const noT = cs.filter(c => !hasT(c));
+          // если подходящих по цели нет — показываем и остальные с целью, чтобы блок не опустел
+          cs = fit.length ? fit.concat(noT) : rest.concat(noT);
         } else if (k === 'german') {
           const need = it.id === 'studienkolleg' ? ['A2', 'B1'] : ['B1', 'C1'];
           cs = cs.slice().sort((a, b) => need.indexOf(b.level) - need.indexOf(a.level));
         }
         if (cs.length && !out.some(o => o.itemId === it.id && o.courseKey === k)) {
           cs.forEach(c => shown.add(c.id));
-          out.push({ itemId: it.id, itemTitle: it.title, courseKey: k, courses: cs.map(c => ({ ...c, center: CENTERS.find(x => x.id === c.centerId) })) });
+          out.push({ itemId: it.id, itemTitle: k === 'english' ? T('Общий английский', 'General English', 'Umumiy ingliz tili') : it.title, courseKey: k, courses: cs.map(c => ({ ...c, center: CENTERS.find(x => x.id === c.centerId) })) });
         }
       });
     });

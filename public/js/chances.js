@@ -38,34 +38,7 @@ function readForm() {
   };
 }
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-// Пометка вуза — один код ('', 'f', 's', 'sat', 'ru'); сравниваем целиком, а не подстроку.
-const hasFlag = (u, f) => u[6].split(/[\s,]+/).includes(f);
-
-// Оценка одного вуза. Возвращает категорию, пометки и чего не хватает.
-function judge(u, me) {
-  const [, , reqI, reqS, reqG, tier] = u;
-  const notes = [], gaps = [];
-  let blocked = false;
-  if (reqI && (me.ielts == null || me.ielts < reqI)) { notes.push(`${t('ch_need_ielts')} ${reqI.toFixed(1)}`); gaps.push('ielts'); blocked = true; }
-  if (hasFlag(u, 'ru') && !me.ru) { notes.push(t('ch_need_ru')); gaps.push('ru'); blocked = true; }
-  if (hasFlag(u, 'sat') && me.sat == null) { notes.push(t('ch_need_sat')); gaps.push('sat'); blocked = true; }
-  if (hasFlag(u, 'f')) notes.push(t('ch_found'));
-  if (hasFlag(u, 's')) notes.push(t('ch_kolleg'));
-  if (tier === 1) notes.push(t('ch_lottery'));
-
-  let m = (me.gpa - reqG) * 2 + [0, .3, .8, 1.5][me.olymp];
-  if (reqI && me.ielts != null) m += clamp(me.ielts - reqI, -2, 1.5);
-  if (reqS) m += me.sat != null ? clamp((me.sat - reqS) / 100, -3, 1.5) : (tier <= 2 ? -.5 : 0);
-  if (!blocked && m < -1) gaps.push('gpa');
-
-  let cat;
-  if (blocked || tier === 1) cat = 'reach';
-  else if (tier === 2) cat = m >= 1 ? 'match' : 'reach';
-  else if (tier === 3) cat = m >= 1 ? 'safe' : m >= -.3 ? 'match' : 'reach';
-  else cat = m >= 0 ? 'safe' : m >= -1 ? 'match' : 'reach';
-  return { cat, m, notes, gaps };
-}
+// Оценка одного вуза — judge(u, me) в общем модуле judge.js (его же использует /start).
 
 // Выводы: сколько подходит, лучший реальный вариант, самый дешёвый, чего не хватает
 function conclusions(me, unis, groups) {

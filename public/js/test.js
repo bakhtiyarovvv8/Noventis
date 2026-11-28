@@ -685,6 +685,7 @@ function renderAdaptiveResult() {
       ${why.length ? `<div class="why"><h4>${t('why_title')}</h4><div class="profile-chips">${why.map(x => `<span class="chip gold">${escapeHtml(tx(x.t))} <b>+${x.w.toLocaleString(locale())}</b></span>`).join('')}</div></div>` : ''}
     </article>
     ${altCards ? `<h4 class="rank" style="margin:26px 0 14px">${T3('Запасные направления', 'Backup fields', 'Zaxira yoʻnalishlar')}</h4>${altCards}` : ''}
+    <div id="pair-box" class="pair-box"></div>
     <div class="result-actions">
       <a class="btn btn-gold btn-lg" id="to-start" href="${startHref(s)}">${T3('Выбрать страны и вузы', 'Choose countries and universities', 'Davlat va oliygohlarni tanlash')} <span class="arrow">→</span></a>
     </div>
@@ -698,6 +699,49 @@ function renderAdaptiveResult() {
   document.getElementById('share').onclick = shareCard;
   gsap.from('.result-head > *, .card', { y: 40, opacity: 0, stagger: .08, duration: 1, ease: 'expo.out' });
   requestAnimationFrame(() => setTimeout(() => app.querySelectorAll('.meter .bar span').forEach(b => b.style.width = b.dataset.w + '%'), 200));
+  initPairBox();
+}
+
+// ---------- пара «ребёнок ↔ родитель» на результате теста ----------
+// Токен пары лежит в localStorage ('kj_pair'); привязан к этому результату по подписи (новый тест — новая пара).
+async function initPairBox() {
+  try { await PairKit.ensure(); } catch { return; }   // родительские тексты не загрузились — блока просто нет
+  const box = document.getElementById('pair-box');
+  if (!box || view !== 'result' || !isAdResult(current)) return;
+  const U = k => tx(ADAPTIVE.PARENT.UI[k]);
+  const mine = PairKit.load();
+  const here = mine && mine.sig === PairKit.sig(current.summary) ? mine : null;
+
+  const invite = () => {
+    box.innerHTML = `<article class="card pc-invite"><h4 class="rank" style="margin:0 0 10px">${U('pairInviteTitle')}</h4><p>${U('pairInviteText')}</p>
+      <button type="button" class="btn btn-gold" id="pair-go">${T3('Позвать родителя', 'Invite a parent', 'Ota-onamni chaqirish')}</button></article>`;
+    document.getElementById('pair-go').onclick = async e => {
+      const b = e.currentTarget;
+      if (b.disabled) return;
+      b.disabled = true;
+      const r = await PairKit.create(current.summary).catch(() => ({ error: 'server' }));
+      b.disabled = false;
+      if (r.error) return toast(t(r.error === 'too_many' ? 'err_too_many' : 'err_server'));
+      waiting(r.token, null);
+    };
+  };
+  const waiting = (token, note) => {
+    box.innerHTML = `<article class="card pc-invite"><h4 class="rank" style="margin:0 0 10px">${U('pairInviteTitle')}</h4>
+      <p>${note || U('pairWaiting')}</p>${PairKit.linkBoxHtml(token)}
+      <div class="more-row" style="justify-content:flex-start;margin-top:14px"><button type="button" class="btn btn-ghost" id="pair-refresh">${T3('Проверить ответ', 'Check for an answer', 'Javobni tekshirish')}</button></div></article>`;
+    PairKit.wire(box, token);
+    document.getElementById('pair-refresh').onclick = () => check(token, true);
+  };
+  const check = async (token, manual) => {
+    const r = await PairKit.fetchPair(token);
+    if (r.error === 'not_found') { PairKit.clear(); return invite(); }
+    if (r.error) { if (manual) toast(t(r.error === 'too_many' ? 'err_too_many' : 'err_server')); return manual ? null : waiting(token, null); }
+    if (!r.data.parent) { if (manual) toast(U('pairWaiting')); return waiting(token, null); }
+    box.innerHTML = PairKit.compareHtml(r.data);
+    gsap.from('#pair-box .card', { y: 30, opacity: 0, stagger: .06, duration: .9, ease: 'expo.out' });
+    PairKit.animate(box);
+  };
+  if (here) check(here.token, false); else invite();
 }
 
 // ---------- старт ----------

@@ -3,6 +3,7 @@
 // Проверяет: ссылки next, id направлений (только из FIELDS), тексты ru/en/uz, отсутствие циклов,
 // длину путей (12–18 отвеченных вопросов), окончание каждого пути, достижимость каждого направления как итога №1,
 // пропуски («Не знаю, пропустить» → '@skip' → замещающий вопрос → '@resume'): половина случайных прохождений пропускает вопросы.
+// Родительский режим (adaptive-parent.js): текст для каждого узла и варианта на ru/en/uz, без «ты», первого лица и рода; те же v/веса/переходы.
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -190,6 +191,49 @@ for (const f of FIDS) {
 }
 unreachable.forEach(u => err(`направление недостижимо как №1: ${u}`));
 
+// ---- 5. Родительский режим (public/js/adaptive-parent.js): тексты для каждого узла, без «ты» и без первого лица ----
+let parentInfo = 'нет файла adaptive-parent.js';
+if (fs.existsSync(path.join(__dirname, '..', 'public', 'js', 'adaptive-parent.js'))) {
+  vm.runInContext(js('adaptive-parent.js'), ctx);
+  const P = A.PARENT;
+  const RU_BAD = /(^|[^а-яё])(ты|тебе|тебя|твой|твоя|твоё|твои|твоих|тобой|я|мне|меня|мой|моя|моё|мои|моим|моей|моего|моих|сын|дочь|сына|дочери|он|она)(?=[^а-яё]|$)/i;
+  const EN_BAD = /\b(I|me|my|myself|I’d|I’m|son|daughter|he|she|his|her)\b/;
+  const UZ_BAD = /(^|[^a-zʻʼ])(men|mening|menga|meni|oʻzim|sen|seni|sening|senga|oʻgʻlingiz|qizingiz)(?=[^a-zʻʼ]|$)/i;
+  const checkP = (t, where) => {
+    txt(t, where);
+    if (!t) return;
+    if (RU_BAD.test(t.ru || '')) err(`${where}: в RU «ты»/первое лицо/род: «${t.ru}»`);
+    if (EN_BAD.test(t.en || '')) err(`${where}: в EN первое лицо/род: «${t.en}»`);
+    if (UZ_BAD.test(t.uz || '')) err(`${where}: в UZ первое лицо/«sen»: «${t.uz}»`);
+  };
+  let nQ = 0, nO = 0;
+  for (const [id, n] of Object.entries(NODES)) {
+    if (!n.duel && !P.Q[id]) { err(`родитель: нет текста вопроса ${id}`); continue; }
+    const view = P.forParent(n);
+    checkP(view.q, `родитель ${id}.q`); nQ++;
+    if (view.hint) checkP(view.hint, `родитель ${id}.hint`);
+    for (const o of view.options.concat(view.extra ? [view.extra] : [])) { checkP(o.t, `родитель ${id}.${o.v}`); nO++; }
+    // те же v, веса и переходы
+    view.options.forEach((o, i) => { if (o.v !== n.options[i].v || o.w !== n.options[i].w || o.next !== n.options[i].next) err(`родитель ${id}: вариант ${o.v} отличается от дерева`); });
+    if (view.next !== n.next) err(`родитель ${id}: next отличается`);
+  }
+  for (const [id, p] of Object.entries(P.Q)) {
+    if (!NODES[id]) { err(`родитель: лишний узел ${id}`); continue; }
+    for (const v of Object.keys(p.o || {})) if (!(NODES[id].options || []).some(o => o.v === v) && !(NODES[id].extra && NODES[id].extra.v === v)) err(`родитель ${id}: нет варианта ${v}`);
+  }
+  FIDS.forEach(f => P.DAY[f] || err(`родитель: нет DAY.${f}`));
+  Object.keys(P.DAY).forEach(f => FIELDS[f] || err(`родитель: DAY.${f} — нет в FIELDS`));
+  Object.entries(P.UI).forEach(([k, t]) => txt(t, `родитель UI.${k}`));
+  // Сравнимость: одинаковые ответы родителя и ребёнка дают одинаковый итог, why() отдаёт тексты для родителя
+  seed = 777;
+  for (let i = 0; i < 300; i++) {
+    const ans = walk(randomPick);
+    const r = A.result(ans);
+    P.why(r.top[0].id, ans).forEach(it => txt(it.t, 'родитель why'));
+  }
+  parentInfo = `вопросов ${nQ}, вариантов ${nO}, своих текстов вариантов ${Object.values(P.Q).reduce((s, p) => s + Object.keys(p.o || {}).length, 0)}, DAY ${Object.keys(P.DAY).length}, UI ${Object.keys(P.UI).length}`;
+}
+
 // ---- Отчёт ----
 const nGroup = Object.values(GROUPS).reduce((s, g) => s + g.nodes.length, 0);
 const nSkip = Object.keys(NODES).filter(id => Object.values(NODES).some(m => m.skip === id)).length;
@@ -200,5 +244,6 @@ console.log(`Прохождений с пропусками: ${skipWalks}, пр�
 console.log(`Направлений: ${FIDS.length}, достижимы как №1 целевым путём: ${FIDS.length - unreachable.length}`);
 console.log(`Группы после широких вопросов (случайные ответы): ${JSON.stringify(groupsHit)}`);
 console.log(`Итог №1 при случайных ответах: ${Object.entries(top1).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}:${v}`).join(' ')}`);
-console.log(errors.length ? `ОШИБКИ (${errors.length}):\n  ` + [...new Set(errors)].slice(0, 50).join('\n  ') : 'Ошибок нет');
+console.log(`Родительский режим: ${parentInfo}`);
+console.log(errors.length ?`ОШИБКИ (${errors.length}):\n  ` + [...new Set(errors)].slice(0, 50).join('\n  ') : 'Ошибок нет');
 process.exit(errors.length ? 1 : 0);

@@ -164,11 +164,58 @@ const ready = db.batch([
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   'CREATE INDEX IF NOT EXISTS roadmaps_user ON roadmaps(user_id, id)',
+  // статистика центров агрегатами по дням: одна строка на (центр, курс, тип, канал, день), count растёт.
+  // type: view | contact; channel — только у contact (phone | instagram | telegram | website), иначе ''; course_id '' — показ/клик центра без курса
+  `CREATE TABLE IF NOT EXISTS center_stats (
+    center_id TEXT NOT NULL,
+    course_id TEXT NOT NULL DEFAULT '',
+    type TEXT NOT NULL,
+    channel TEXT NOT NULL DEFAULT '',
+    day TEXT NOT NULL,
+    n INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (center_id, course_id, type, channel, day)
+  )`,
+  'CREATE INDEX IF NOT EXISTS center_stats_day ON center_stats(day)',
+  // вход для кабинета центра: отдельно от users сайта. Выдаёт админ.
+  `CREATE TABLE IF NOT EXISTS center_users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    center_id TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    pass_hash TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    last_login TEXT
+  )`,
+  'CREATE INDEX IF NOT EXISTS center_users_center ON center_users(center_id)',
+  `CREATE TABLE IF NOT EXISTS center_sessions (
+    token TEXT PRIMARY KEY,
+    center_user_id INTEGER NOT NULL REFERENCES center_users(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+  )`,
+  // правки центров поверх public/js/start-data.js. course_id '' — правка самого центра (контакты), иначе курса. data — JSON только с изменёнными полями
+  `CREATE TABLE IF NOT EXISTS center_edits (
+    center_id TEXT NOT NULL,
+    course_id TEXT NOT NULL DEFAULT '',
+    data TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (center_id, course_id)
+  )`,
+  // пары «ребёнок ↔ родитель»: доступ по случайному токену. child / parent — JSON {answers, summary, name}
+  `CREATE TABLE IF NOT EXISTS pairs (
+    token TEXT PRIMARY KEY,
+    child TEXT NOT NULL,
+    parent TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    parent_at TEXT,
+    expires_at INTEGER NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS pairs_expires ON pairs(expires_at)',
 ], 'write').then(async () => {
   // миграция для баз, где leads уже есть: поле is_demo (1 — курс-пример)
   const cols = await db.execute('PRAGMA table_info(leads)');
   if (!cols.rows.some(c => c.name === 'is_demo')) await db.execute('ALTER TABLE leads ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0');
   await db.execute('CREATE INDEX IF NOT EXISTS leads_ip_created ON leads(ip, created_at)');
+  await db.execute('CREATE INDEX IF NOT EXISTS leads_center ON leads(center_id, id)');
   // миграция: ссылка на оплату Lemon хранится в заказе, чтобы можно было вернуться к оплате
   const ocols = await db.execute('PRAGMA table_info(orders)');
   if (!ocols.rows.some(c => c.name === 'checkout_url')) await db.execute('ALTER TABLE orders ADD COLUMN checkout_url TEXT');
@@ -271,9 +318,9 @@ const isPlainObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const LEAD_STATUSES = ['new', 'sent', 'done', 'rejected'];
 const ORDER_STATUSES = ['pending', 'paid', 'cancelled', 'refunded'];
 const LEAD_MSG = {
-  ru: { too_many_leads: 'Слишком много заявок с вашего адреса. Попробуйте позже.', duplicate_lead: 'Вы уже оставили заявку на этот курс. Пока это пример центра — заявка сохранена у нас.' },
-  en: { too_many_leads: 'Too many requests from your address. Please try again later.', duplicate_lead: 'You have already applied for this course. This is a sample center for now — your request is saved with us.' },
-  uz: { too_many_leads: 'Manzilingizdan juda koʻp ariza yuborildi. Keyinroq urinib koʻring.', duplicate_lead: 'Siz bu kursga allaqachon ariza qoldirgansiz. Hozircha bu markaz namuna — ariza bizda saqlangan.' },
+  ru: { too_many_leads: 'Слишком много заявок с вашего адреса. Попробуйте позже.', duplicate_lead: 'Вы уже оставили заявку на этот курс. Она сохранена у нас.' },
+  en: { too_many_leads: 'Too many requests from your address. Please try again later.', duplicate_lead: 'You have already applied for this course. Your request is saved with us.' },
+  uz: { too_many_leads: 'Manzilingizdan juda koʻp ariza yuborildi. Keyinroq urinib koʻring.', duplicate_lead: 'Siz bu kursga allaqachon ariza qoldirgansiz. Ariza bizda saqlangan.' },
 };
 
 // Каталог курсов/центров и направления берём из public/js (как scripts/check-start-data.js); грузим один раз при первой заявке
@@ -289,9 +336,11 @@ function catalog() {
     ';this.UNIS=UNIS;this.FIELDS=FIELDS;this.AREAS=AREAS;this.COUNTRIES=COUNTRIES;this.uniFits=uniFits;this.findUni=findUni;', ctx, { filename: 'base' });
   vm.runInContext(read('start-data.js'), ctx, { filename: 'start-data.js' });
   const S = ctx.window.START;
+  // объекты из vm — другой «мир» JS; копируем через JSON, чтобы отдавать наружу без сюрпризов
+  const plain = o => JSON.parse(JSON.stringify(o));
   catalogCache = {
-    courses: new Map(S.COURSES.map(c => [c.id, { id: c.id, centerId: c.centerId, title: str(c.title && c.title.ru), demo: !!c.demo }])),
-    centers: new Map(S.CENTERS.map(c => [c.id, { id: c.id, name: str(c.name && c.name.ru) }])),
+    courses: new Map(S.COURSES.map(c => [c.id, { id: c.id, centerId: c.centerId, title: str(c.title && c.title.ru), demo: !!c.demo, raw: plain(c) }])),
+    centers: new Map(S.CENTERS.map(c => [c.id, { id: c.id, name: str(c.name && c.name.ru), raw: plain(c) }])),
     fields: new Set(Object.keys(ctx.FIELDS)),
   };
   return catalogCache;
@@ -314,7 +363,11 @@ function jsonField(v) {
 }
 const parseJson = t => { try { return t ? JSON.parse(t) : null; } catch { return null; } };
 // ip наружу не отдаём (он нужен только серверу для лимита заявок)
-const leadOut = ({ ip: _ip, ...r }) => ({ ...r, test_summary: parseJson(r.test_summary), countries: parseJson(r.countries), unis: parseJson(r.unis) });
+// legacy: true — заявка создана на прежних (демо) курсах, их id в нынешнем каталоге нет; название и центр в заявке сохранены как были
+const leadOut = ({ ip: _ip, ...r }) => {
+  const cat = catalog(), c = cat.courses.get(r.course_id);
+  return { ...r, legacy: !(c && c.centerId === r.center_id), test_summary: parseJson(r.test_summary), countries: parseJson(r.countries), unis: parseJson(r.unis) };
+};
 
 // доступ админа: заголовок x-admin-token или Authorization: Bearer; без ADMIN_TOKEN (≥16 символов) в .env — всегда 403
 const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || '').trim();
@@ -332,7 +385,7 @@ const isAdminUser = u => !!u && ADMIN_EMAILS.has(str(u.email).trim().toLowerCase
 // Белый список страниц: public/*.html → /имя, index → /
 const VISIT_PATHS = new Set(['/']);
 try {
-  for (const f of fs.readdirSync(PUBLIC)) if (f.endsWith('.html') && f !== 'index.html' && f !== 'admin.html') VISIT_PATHS.add('/' + f.slice(0, -5));
+  for (const f of fs.readdirSync(PUBLIC)) if (f.endsWith('.html') && f !== 'index.html' && f !== 'admin.html' && f !== 'center.html') VISIT_PATHS.add('/' + f.slice(0, -5));
 } catch { /* public нет — остаётся только / */ }
 const OWN_HOSTS = new Set(['noventis.pages.dev', 'noventis.onrender.com', 'localhost', '127.0.0.1',
   ...(process.env.SITE_HOSTS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)]);
@@ -551,6 +604,135 @@ function cleanProgress(p) {
   return out;
 }
 
+// ---------- статистика центров: показы и клики по контактам ----------
+const TRACK_CHANNELS = ['phone', 'instagram', 'telegram', 'website'];
+const trackIpHits = new Map();        // IP → записей за час
+const trackSeen = new Map();          // IP+центр+курс+тип+канал → когда писали; повтор в окне не считаем
+const TRACK_SEEN_MS = { view: 30 * 6e4, contact: 10 * 6e4 };
+const trackGlobal = { n: 0, t: 0 };
+const TRACK_CAP_PER_MIN = Math.max(1, parseInt(process.env.TRACK_CAP_PER_MIN, 10) || 100);
+const TRACK_CAP_PER_DAY = Math.max(1, parseInt(process.env.TRACK_CAP_PER_DAY, 10) || 30000);
+const trackDay = { n: 0, d: '' };
+function trackAllowed(ip, key, type) {
+  const now = Date.now();
+  const seen = trackSeen.get(key);
+  if (seen && now - seen < TRACK_SEEN_MS[type]) return false;
+  if (visitCount(trackIpHits, ip, 600)) return false;   // 600 записей в час с одного IP (за NAT сидят сотни людей)
+  if (now - trackGlobal.t > 6e4) { trackGlobal.t = now; trackGlobal.n = 0; }
+  if (++trackGlobal.n > TRACK_CAP_PER_MIN) return false;
+  const day = new Date(now + 5 * 36e5).toISOString().slice(0, 10);
+  if (trackDay.d !== day) { trackDay.d = day; trackDay.n = 0; }
+  if (++trackDay.n > TRACK_CAP_PER_DAY) return false;   // суточный потолок на весь сервер: спам не съест квоту записей Turso
+  if (trackSeen.size >= 100_000) trackSeen.clear();
+  trackSeen.set(key, now);
+  return true;
+}
+
+// ---------- кабинет центра ----------
+const CENTER_SESSION_DAYS = 14;
+const centerCookie = (value, maxAge) =>
+  `nv_center=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${PROD ? '; Secure' : ''}`;
+async function currentCenter(req) {
+  const token = parseCookies(req).nv_center;
+  if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
+  return one(`SELECT u.id, u.center_id, u.email FROM center_sessions s
+    JOIN center_users u ON u.id = s.center_user_id WHERE s.token = ? AND s.expires_at > ?`, token, Date.now());
+}
+// пароль без похожих символов (0/O, 1/I/L), 12 знаков
+const newCenterPassword = () => Array.from({ length: 12 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('');
+
+// Проверка правок центра. Возвращает { data } или { error }. Значение поля заменяет поле целиком; null — «очистить».
+const LANGS = ['ru', 'en', 'uz'];
+function cleanLangText(v, max) {
+  if (!isPlainObject(v)) return null;
+  const out = {};
+  for (const l of LANGS) {
+    if (v[l] === undefined || v[l] === null || v[l] === '') continue;
+    if (typeof v[l] !== 'string') return null;
+    const t = cleanText(v[l]);
+    if (t.length > max) return null;
+    if (t) out[l] = t;
+  }
+  return Object.keys(out).length ? out : null;
+}
+// ссылка: http(s), без пробелов и кавычек; hosts — допустимые домены (или null — любой)
+function cleanUrl(v, hosts) {
+  const s = cleanText(v);
+  if (!s || s.length > 200 || /[\s"'<>]/.test(s) || !/^https?:\/\//i.test(s)) return null;
+  let u; try { u = new URL(s); } catch { return null; }
+  const h = u.hostname.toLowerCase().replace(/^www\./, '');
+  if (hosts && !hosts.includes(h)) return null;
+  return s;
+}
+const priceOk = v => Number.isInteger(v) && v > 0 && v <= 1_000_000_000;
+const CENTER_FIELDS = {
+  phones: v => {
+    if (!Array.isArray(v) || v.length > 5) return undefined;
+    const out = [];
+    for (const p of v) { const n = normPhone(p); if (!n) return undefined; if (!out.includes(n)) out.push(n); }
+    return out;
+  },
+  instagram: v => v === '' || v === null ? '' : (cleanUrl(v, ['instagram.com']) ?? undefined),
+  telegram: v => v === '' || v === null ? '' : (cleanUrl(v, ['t.me', 'telegram.me']) ?? undefined),
+  website: v => v === '' || v === null ? '' : (cleanUrl(v, null) ?? undefined),
+  address: v => v === null ? null : (cleanLangText(v, 300) ?? undefined),
+};
+const COURSE_FIELDS = {
+  title: v => cleanLangText(v, 120) ?? undefined,
+  duration: v => v === null ? null : (cleanLangText(v, 60) ?? undefined),
+  priceUzs: v => v === null ? null : (priceOk(v) ? v : undefined),
+  priceUzsMax: v => v === null ? null : (priceOk(v) ? v : undefined),
+  pricePer: v => v === null || v === 'month' || v === 'course' ? v : undefined,
+  priceNote: v => v === null ? null : (cleanLangText(v, 200) ?? undefined),
+  format: v => v === null || ['offline', 'online', 'hybrid'].includes(v) ? v : undefined,
+  hidden: v => typeof v === 'boolean' ? v : undefined,
+};
+function cleanEdit(body, fields) {
+  const data = {};
+  for (const k of Object.keys(body)) {
+    if (k === 'reset') continue;
+    if (!Object.hasOwn(fields, k)) return { error: 'bad_field:' + k };
+    const v = fields[k](body[k]);
+    if (v === undefined) return { error: 'bad_value:' + k };
+    data[k] = v;
+  }
+  if (data.phones) data.phone = data.phones[0] || '';
+  if (data.priceUzs === null && !('priceUzsMax' in data)) data.priceUzsMax = null;   // без цены нет и верхней границы
+  return { data };
+}
+// Правки поверх каталога: кэш 60 секунд, сбрасывается при любой записи. Таблица маленькая (по строке на центр и курс).
+let editsCache = { t: 0, data: null };
+async function catalogOverrides() {
+  if (editsCache.data && Date.now() - editsCache.t < 60_000) return editsCache.data;
+  const rows = await all('SELECT center_id, course_id, data FROM center_edits');
+  const out = { centers: {}, courses: {} };
+  for (const r of rows) {
+    const d = parseJson(r.data); if (!d) continue;
+    if (r.course_id) out.courses[r.course_id] = d; else out.centers[r.center_id] = d;
+  }
+  editsCache = { t: Date.now(), data: out };
+  return out;
+}
+const dropEditsCache = () => { editsCache = { t: 0, data: null }; };
+
+// ---------- пары «ребёнок ↔ родитель» ----------
+const PAIR_DAYS = 90;
+const PAIR_CAP_PER_MIN = Math.max(1, parseInt(process.env.PAIR_CAP_PER_MIN, 10) || 60);
+const pairGlobal = { n: 0, t: 0 };
+const pairCreateHits = new Map(), pairParentHits = new Map();
+const PAIR_TOKEN_RE = /^[0-9a-f]{32}$/;
+// тело {answers?, summary, name?} → текст JSON для хранения; бросает HttpError при неверном или слишком большом вводе
+async function readPairResult(req) {
+  const b = await readBody(req, 60_000);
+  const answers = b.answers === undefined ? {} : b.answers;
+  if (!isPlainObject(answers) || !isPlainObject(b.summary) || !Object.keys(b.summary).length) throw new HttpError(400, 'bad_json');
+  if (b.name !== undefined && typeof b.name !== 'string') throw new HttpError(400, 'bad_json');
+  const a = JSON.stringify(answers), s = JSON.stringify(b.summary);
+  if (a.length > 20_000 || s.length > 20_000) throw new HttpError(413, 'too_large');
+  return JSON.stringify({ answers, summary: b.summary, name: cleanText(b.name).slice(0, 40) });
+}
+const pairSide = t => t ? parseJson(t) : null;
+
 async function api(req, res, url) {
   // Если сервер стоит за Cloudflare, напрямую на Render к API не пускаем.
   if (PROXY_KEY && !viaCloudflare(req)) return json(res, 403, { error: 'forbidden' });
@@ -625,6 +807,70 @@ async function api(req, res, url) {
     if (token) await run('DELETE FROM sessions WHERE token = ?', token);
     res.setHeader('Set-Cookie', cookie('', 0));
     return json(res, 200, { ok: true });
+  }
+
+  // ---------- публично: статистика центров, правки каталога, пары ----------
+  // Показ карточки или клик по контакту. Без входа. Тело до 1 КБ. 204 — принято или молча отброшено (бот, повтор, лимит), 400 — неверный ввод.
+  if (route === 'POST /api/track') {
+    const b = await readBody(req, 1024);
+    const type = str(b.type), channel = str(b.channel);
+    if (type !== 'view' && type !== 'contact') return json(res, 400, { error: 'bad_type' });
+    if (type === 'contact' && !TRACK_CHANNELS.includes(channel)) return json(res, 400, { error: 'bad_channel' });
+    const cat = catalog();
+    const centerId = str(b.centerId), courseId = b.courseId === undefined || b.courseId === null ? '' : str(b.courseId);
+    if (!cat.centers.has(centerId)) return json(res, 400, { error: 'center_invalid' });
+    if (courseId) { const c = cat.courses.get(courseId); if (!c || c.centerId !== centerId) return json(res, 400, { error: 'course_invalid' }); }
+    if (BOT_RE.test(str(req.headers['user-agent']))) return noContent(res);
+    const ch = type === 'contact' ? channel : '';
+    // vid (id браузера из localStorage) различает людей за общим IP оператора; без него — по IP
+    const vid = typeof b.vid === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(b.vid) ? b.vid : '';
+    if (!trackAllowed(ip, [ip, vid, centerId, courseId, type, ch].join('|'), type)) return noContent(res);
+    await run(`INSERT INTO center_stats (center_id, course_id, type, channel, day, n) VALUES (?, ?, ?, ?, date('now', '+5 hours'), 1)
+      ON CONFLICT (center_id, course_id, type, channel, day) DO UPDATE SET n = n + 1`, centerId, courseId, type, ch);
+    return noContent(res);
+  }
+
+  // Правки центров поверх start-data.js: { centers: { c01: {phones, phone, instagram, telegram, website, address} }, courses: { k01: {...} } }.
+  // Значение поля заменяет поле каталога целиком; null — поля нет; courses[...].hidden: true — курс скрыт. Кэш 60 секунд.
+  if (route === 'GET /api/catalog-overrides') {
+    const data = await catalogOverrides();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
+    return res.end(JSON.stringify(data));
+  }
+
+  if (route === 'POST /api/pair') {
+    if (visitCount(pairCreateHits, ip, 15)) return json(res, 429, { error: 'too_many' });
+    const child = await readPairResult(req);   // сначала проверяем тело: мусорные запросы не съедают общий потолок
+    const nowP = Date.now();
+    if (nowP - pairGlobal.t > 6e4) { pairGlobal.t = nowP; pairGlobal.n = 0; }
+    if (++pairGlobal.n > PAIR_CAP_PER_MIN) return json(res, 429, { error: 'too_many' });   // общий потолок на сервер
+    const token = crypto.randomBytes(16).toString('hex');
+    const expires = Date.now() + PAIR_DAYS * 864e5;
+    await run('INSERT INTO pairs (token, child, expires_at) VALUES (?, ?, ?)', token, child, expires);
+    return json(res, 201, { token, expires_at: new Date(expires).toISOString() });
+  }
+  const pm = url.pathname.match(/^\/api\/pair\/([^/]{1,64})(\/parent)?$/);
+  if (pm) {
+    const token = pm[1];
+    if (!PAIR_TOKEN_RE.test(token)) return json(res, 404, { error: 'not_found' });
+    if (pm[2] && req.method === 'POST') {
+      if (visitCount(pairParentHits, ip, 60)) return json(res, 429, { error: 'too_many' });
+      const parent = await readPairResult(req);
+      const r = await run(`UPDATE pairs SET parent = ?, parent_at = datetime('now') WHERE token = ? AND parent IS NULL AND expires_at > ?`,
+        parent, token, Date.now());
+      if (!r.rowsAffected) {
+        const p = await one('SELECT parent FROM pairs WHERE token = ? AND expires_at > ?', token, Date.now());
+        return p ? json(res, 409, { error: 'already_answered' }) : json(res, 404, { error: 'not_found' });
+      }
+      return json(res, 200, { ok: true });
+    }
+    if (!pm[2] && req.method === 'GET') {
+      if (visitCount(pairParentHits, ip + '|get', 300)) return json(res, 429, { error: 'too_many' });
+      const p = await one('SELECT child, parent, created_at, parent_at, expires_at FROM pairs WHERE token = ? AND expires_at > ?', token, Date.now());
+      if (!p) return json(res, 404, { error: 'not_found' });
+      return json(res, 200, { child: pairSide(p.child), parent: pairSide(p.parent), created_at: p.created_at, parent_at: p.parent_at || null,
+        expires_at: new Date(Number(p.expires_at)).toISOString() });
+    }
   }
 
   // ---------- админ: заявки (по ADMIN_TOKEN, не по входу пользователя) ----------
@@ -773,6 +1019,66 @@ async function api(req, res, url) {
       return json(res, 200, { ok: true });
     }
 
+    // ----- входы центров (кабинет центра) -----
+    if (route === 'GET /api/admin/center-access') {
+      const rows = await all('SELECT id, center_id, email, created_at, last_login FROM center_users ORDER BY center_id, id LIMIT 500');
+      const cat = catalog();
+      return json(res, 200, { access: rows.map(r => ({ id: Number(r.id), center_id: r.center_id,
+        center_name: cat.centers.has(r.center_id) ? cat.centers.get(r.center_id).name : '', email: r.email, created_at: r.created_at, last_login: r.last_login || null })) });
+    }
+    // текущие правки центров: { edits: [{ center_id, center_name, course_id, course_title, fields: [..], data, updated_at }] }
+    if (route === 'GET /api/admin/center-edits') {
+      const rows = await all('SELECT center_id, course_id, data, updated_at FROM center_edits ORDER BY updated_at DESC LIMIT 500');
+      const cat = catalog();
+      return json(res, 200, { edits: rows.map(r => {
+        const data = parseJson(r.data) || {};
+        return { center_id: r.center_id, center_name: cat.centers.has(r.center_id) ? cat.centers.get(r.center_id).name : '',
+          course_id: r.course_id || null, course_title: r.course_id && cat.courses.has(r.course_id) ? cat.courses.get(r.course_id).title : '',
+          fields: Object.keys(data).filter(k => k !== 'phone'), data, updated_at: r.updated_at };
+      }) });
+    }
+    // создать вход центру: { center_id, email, password? }; без password генерируется. Пароль в ответе показывается один раз.
+    if (route === 'POST /api/admin/center-access') {
+      const b = await readBody(req);
+      const centerId = str(b.center_id), email = str(b.email).trim().toLowerCase();
+      if (!catalog().centers.has(centerId)) return json(res, 400, { error: 'center_invalid' });
+      if (email.length > 254 || !EMAIL_RE.test(email)) return json(res, 400, { error: 'email_invalid' });
+      let password = str(b.password);
+      if (b.password !== undefined && b.password !== '' && (password.length < 8 || password.length > 200)) return json(res, 400, { error: 'password_short' });
+      if (!password) password = newCenterPassword();
+      const n = await one('SELECT COUNT(*) AS c FROM center_users WHERE center_id = ?', centerId);
+      if (Number(n.c) >= 5) return json(res, 400, { error: 'too_many' });
+      if (await one('SELECT 1 FROM center_users WHERE email = ?', email)) return json(res, 409, { error: 'email_taken' });
+      const salt = crypto.randomBytes(16).toString('hex');
+      const r = await run('INSERT INTO center_users (center_id, email, pass_hash, salt) VALUES (?, ?, ?, ?)', centerId, email, await hashPassword(password, salt), salt);
+      return json(res, 201, { ok: true, id: Number(r.lastInsertRowid), center_id: centerId, email, password });
+    }
+    const cam = url.pathname.match(/^\/api\/admin\/center-access\/(\d{1,12})(\/reset)?$/);
+    if (cam && cam[2] && req.method === 'POST') {   // новый одноразовый пароль, старые сессии закрываются
+      const id = Number(cam[1]);
+      if (!await one('SELECT 1 FROM center_users WHERE id = ?', id)) return json(res, 404, { error: 'not_found' });
+      const password = newCenterPassword(), salt = crypto.randomBytes(16).toString('hex');
+      await run('UPDATE center_users SET pass_hash = ?, salt = ? WHERE id = ?', await hashPassword(password, salt), salt, id);
+      await run('DELETE FROM center_sessions WHERE center_user_id = ?', id);
+      return json(res, 200, { ok: true, password });
+    }
+    if (cam && !cam[2] && req.method === 'DELETE') {
+      await run('DELETE FROM center_sessions WHERE center_user_id = ?', Number(cam[1]));
+      const r = await run('DELETE FROM center_users WHERE id = ?', Number(cam[1]));
+      return r.rowsAffected ? json(res, 200, { ok: true }) : json(res, 404, { error: 'not_found' });
+    }
+    // показы и клики по всем центрам за период — для разговора о тарифе
+    if (route === 'GET /api/admin/center-stats') {
+      const days = Math.min(365, Math.max(1, parseInt(url.searchParams.get('days'), 10) || 30));
+      const rows = await all(`SELECT center_id, type, channel, SUM(n) AS n FROM center_stats WHERE day >= ? GROUP BY center_id, type, channel`, tashkentDay(-(days - 1)));
+      const cat = catalog(), by = {};
+      for (const r of rows) {
+        const c = by[r.center_id] || (by[r.center_id] = { center_id: r.center_id, center_name: cat.centers.has(r.center_id) ? cat.centers.get(r.center_id).name : '', views: 0, contacts: 0, channels: {} });
+        if (r.type === 'view') c.views += Number(r.n); else { c.contacts += Number(r.n); c.channels[r.channel] = Number(r.n); }
+      }
+      return json(res, 200, { days, centers: Object.values(by).sort((a, b) => b.views + b.contacts - a.views - a.contacts) });
+    }
+
     const status = url.searchParams.get('status') || '';
     if (status && !LEAD_STATUSES.includes(status)) return json(res, 400, { error: 'bad_status' });
     const where = status ? 'WHERE status = ?' : '';
@@ -805,6 +1111,150 @@ async function api(req, res, url) {
     return json(res, 404, { error: 'not_found' });
   }
 
+  // ---------- кабинет центра (вход отдельно от пользователей сайта, cookie nv_center) ----------
+  if (route === 'POST /api/center/login') {
+    const body = await readBody(req);
+    if (overLimit(authHits, authKey(ip + '|center', body.email), 10)) return json(res, 429, { error: 'too_many' });
+    const email = str(body.email).trim(), password = str(body.password);
+    if (!email || !password || password.length > 200) return json(res, 401, { error: 'bad_credentials' });
+    const u = await one('SELECT id, pass_hash, salt FROM center_users WHERE email = ?', email);
+    // неизвестный email: всё равно считаем scrypt с фиктивной солью, чтобы время ответа не выдавало наличие email
+    const ok = u ? safeEqual(await hashPassword(password, u.salt), u.pass_hash)
+      : (await hashPassword(password, '0'.repeat(32)), false);
+    if (!ok) return json(res, 401, { error: 'bad_credentials' });
+    authHits.delete(authKey(ip + '|center', email));
+    const token = crypto.randomBytes(32).toString('hex');
+    await run('INSERT INTO center_sessions (token, center_user_id, expires_at) VALUES (?, ?, ?)', token, u.id, Date.now() + CENTER_SESSION_DAYS * 864e5);
+    await run(`UPDATE center_users SET last_login = datetime('now') WHERE id = ?`, u.id);
+    res.setHeader('Set-Cookie', centerCookie(token, CENTER_SESSION_DAYS * 86400));
+    return json(res, 200, { ok: true });
+  }
+  if (route === 'POST /api/center/logout') {
+    const token = parseCookies(req).nv_center;
+    if (token) await run('DELETE FROM center_sessions WHERE token = ?', token);
+    res.setHeader('Set-Cookie', centerCookie('', 0));
+    return json(res, 200, { ok: true });
+  }
+  if (url.pathname.startsWith('/api/center/')) {
+    const cu = await currentCenter(req);
+    if (!cu) return json(res, 401, { error: 'unauthorized' });
+    const cat = catalog(), centerId = cu.center_id, center = cat.centers.get(centerId);
+    if (!center) return json(res, 404, { error: 'center_gone' });   // центра уже нет в каталоге
+    const myCourses = [...cat.courses.values()].filter(c => c.centerId === centerId);
+
+    if (route === 'GET /api/center/me') return json(res, 200, { email: cu.email, center: { id: centerId, name: center.name } });
+
+    // показы и клики за период (до 90 дней): по дням, по курсам, по каналам
+    if (route === 'GET /api/center/stats') {
+      const days = Math.min(90, Math.max(1, parseInt(url.searchParams.get('days'), 10) || 30));
+      const from = tashkentDay(-(days - 1));
+      const rows = await all(`SELECT day, course_id, type, channel, SUM(n) AS n FROM center_stats WHERE center_id = ? AND day >= ?
+        GROUP BY day, course_id, type, channel`, centerId, from);
+      const byDay = new Map(), byCourse = new Map(), channels = {};
+      const totals = { views: 0, contacts: 0 };
+      for (const r of rows) {
+        const n = Number(r.n), view = r.type === 'view';
+        const d = byDay.get(r.day) || { day: r.day, views: 0, contacts: 0, channels: {} };
+        byDay.set(r.day, d);
+        if (view) { d.views += n; totals.views += n; } else { d.contacts += n; totals.contacts += n; d.channels[r.channel] = (d.channels[r.channel] || 0) + n; channels[r.channel] = (channels[r.channel] || 0) + n; }
+        if (r.course_id) {
+          const c = byCourse.get(r.course_id) || { course_id: r.course_id, views: 0, contacts: 0, channels: {} };
+          byCourse.set(r.course_id, c);
+          if (view) c.views += n; else { c.contacts += n; c.channels[r.channel] = (c.channels[r.channel] || 0) + n; }
+        }
+      }
+      const list = [];
+      for (let i = 0; i < days; i++) {
+        const d = new Date(Date.parse(from) + i * 864e5).toISOString().slice(0, 10);
+        list.push(byDay.get(d) || { day: d, views: 0, contacts: 0, channels: {} });
+      }
+      const leadsN = await one('SELECT COUNT(*) AS c FROM leads WHERE center_id = ? AND created_at >= datetime(?, \'-5 hours\')', centerId, from);
+      return json(res, 200, { tz: 'UTC+5', days, totals: { ...totals, leads: Number(leadsN.c) }, channels, byDay: list,
+        courses: myCourses.map(c => ({ course_id: c.id, title: c.title, ...(byCourse.get(c.id) || { views: 0, contacts: 0, channels: {} }) })) });
+    }
+
+    // заявки на курсы этого центра (только эти курсы; ip и user_id не отдаём)
+    const LCOLS = 'id, created_at, status, name, phone, city, course_id, course_title, field, test_summary, countries, unis, lang';
+    if (route === 'GET /api/center/leads') {
+      const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit'), 10) || 50));
+      const offset = Math.max(0, parseInt(url.searchParams.get('offset'), 10) || 0);
+      const total = await one('SELECT COUNT(*) AS c FROM leads WHERE center_id = ?', centerId);
+      const rows = await all(`SELECT ${LCOLS} FROM leads WHERE center_id = ? ORDER BY id DESC LIMIT ? OFFSET ?`, centerId, limit, offset);
+      return json(res, 200, { total: Number(total.c), limit, offset,
+        leads: rows.map(r => ({ ...r, test_summary: parseJson(r.test_summary), countries: parseJson(r.countries), unis: parseJson(r.unis) })) });
+    }
+    if (route === 'GET /api/center/leads.csv') {
+      const cols = ['id', 'created_at', 'status', 'name', 'phone', 'city', 'course_id', 'course_title', 'field', 'test_summary', 'countries', 'unis', 'lang'];
+      const rows = await all(`SELECT ${LCOLS} FROM leads WHERE center_id = ? ORDER BY id DESC LIMIT 5000`, centerId);
+      const csv = '﻿' + [cols.join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\r\n') + '\r\n';
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Disposition': 'attachment; filename="leads.csv"' });
+      return res.end(csv);
+    }
+
+    // свой центр и курсы: каталог + правки (edits — только то, что центр поменял)
+    if (route === 'GET /api/center/profile') {
+      const ov = await catalogOverrides();
+      return json(res, 200, { center: { ...center.raw, ...(ov.centers[centerId] || {}) }, edits: ov.centers[centerId] || {},
+        courses: myCourses.map(c => ({ ...c.raw, ...(ov.courses[c.id] || {}), edits: ov.courses[c.id] || {} })) });
+    }
+    // PUT {phones?, instagram?, telegram?, website?, address?} | {reset:true}
+    const saveEdit = async (courseId, fields, body, raw) => {
+      if (body.reset === true) {
+        await run('DELETE FROM center_edits WHERE center_id = ? AND course_id = ?', centerId, courseId);
+        dropEditsCache();
+        return json(res, 200, { ok: true, edits: {} });
+      }
+      const { data, error } = cleanEdit(body, fields);
+      if (error) return json(res, 400, { error });
+      if (!Object.keys(data).length) return json(res, 400, { error: 'empty' });
+      const cur = await one('SELECT data FROM center_edits WHERE center_id = ? AND course_id = ?', centerId, courseId);
+      const merged = { ...(cur ? parseJson(cur.data) : {}), ...data };
+      // храним только отличия от каталога: совпавшее с каталогом из правки убираем
+      const norm = v => v === undefined || v === null || v === '' || v === false ? null : v;
+      const catVal = k => {
+        if (k === 'phones') return (Array.isArray(raw.phones) ? raw.phones : raw.phone ? [raw.phone] : []).map(p => normPhone(p) || p);
+        if (k === 'phone') return undefined;
+        return raw[k];
+      };
+      for (const k of Object.keys(data)) {
+        if (k === 'phone') continue;
+        const a = norm(merged[k]), b = norm(catVal(k));
+        const same = k === 'phones' ? JSON.stringify(merged[k]) === JSON.stringify(catVal(k)) : JSON.stringify(a) === JSON.stringify(b);
+        if (same) delete merged[k];
+      }
+      if (!merged.phones) delete merged.phone;
+      const eff = { ...raw, ...merged };
+      if (priceOk(eff.priceUzs) && priceOk(eff.priceUzsMax) && eff.priceUzsMax < eff.priceUzs) return json(res, 400, { error: 'bad_value:priceUzsMax' });
+      if (!Object.keys(merged).length) await run('DELETE FROM center_edits WHERE center_id = ? AND course_id = ?', centerId, courseId);
+      else await run(`INSERT INTO center_edits (center_id, course_id, data) VALUES (?, ?, ?)
+        ON CONFLICT (center_id, course_id) DO UPDATE SET data = excluded.data, updated_at = datetime('now')`, centerId, courseId, JSON.stringify(merged));
+      dropEditsCache();
+      return json(res, 200, { ok: true, edits: merged });
+    };
+    if (route === 'PUT /api/center/profile') return saveEdit('', CENTER_FIELDS, await readBody(req, 20_000), center.raw);
+    const ccm = url.pathname.match(/^\/api\/center\/courses\/([A-Za-z0-9_-]{1,40})$/);
+    if (ccm && req.method === 'PUT') {
+      const c = cat.courses.get(ccm[1]);
+      if (!c || c.centerId !== centerId) return json(res, 404, { error: 'not_found' });   // чужой курс — как будто его нет
+      return saveEdit(c.id, COURSE_FIELDS, await readBody(req, 20_000), c.raw);
+    }
+
+    // смена пароля: { password (старый), new_password }
+    if (route === 'POST /api/center/password') {
+      const b = await readBody(req);
+      const oldP = str(b.password), newP = str(b.new_password);
+      if (newP.length < 8 || newP.length > 200 || oldP.length > 200) return json(res, 400, { error: 'password_short' });
+      if (overLimit(authHits, authKey(ip + '|centerpw', cu.email), 10)) return json(res, 429, { error: 'too_many' });
+      const u = await one('SELECT pass_hash, salt FROM center_users WHERE id = ?', cu.id);
+      if (!u || !safeEqual(await hashPassword(oldP, u.salt), u.pass_hash)) return json(res, 401, { error: 'bad_credentials' });
+      const salt = crypto.randomBytes(16).toString('hex');
+      await run('UPDATE center_users SET pass_hash = ?, salt = ? WHERE id = ?', await hashPassword(newP, salt), salt, cu.id);
+      await run('DELETE FROM center_sessions WHERE center_user_id = ? AND token <> ?', cu.id, parseCookies(req).nv_center);
+      return json(res, 200, { ok: true });
+    }
+    return json(res, 404, { error: 'not_found' });
+  }
+
   const user = await currentUser(req);
 
   // Заявка на курс: можно без входа; если вошёл — привязываем user_id
@@ -826,6 +1276,9 @@ async function api(req, res, url) {
     const cat = catalog();
     const course = cat.courses.get(courseId), center = cat.centers.get(centerId);
     if (!course || !center || course.centerId !== center.id) return json(res, 400, { error: 'course_invalid' });
+    // включается флагом leadForm: true у центра в каталоге или переменной LEAD_FORM_CENTERS=c01,c02 (без правки каталога)
+    const formOn = new Set(str(process.env.LEAD_FORM_CENTERS).split(',').map(s => s.trim()).filter(Boolean));
+    if (center.raw.leadForm !== true && !formOn.has(center.id)) return json(res, 403, { error: 'lead_form_off' });   // по брифу своей формы для бесплатных центров нет
     const fieldId = idOf(b.field);
     const field = cat.fields.has(fieldId) ? fieldId : null;
     // на пару IP + телефон — 5 в час; на IP целиком — мягкий потолок 60 в час (за одним IP сидят сотни людей)
@@ -1155,7 +1608,10 @@ ready.then(() => {
 // раз в час: чистим просроченные сессии и старые записи лимитов
 setInterval(() => {
   run('DELETE FROM sessions WHERE expires_at < ?', Date.now()).catch(e => console.error(e));
+  run('DELETE FROM center_sessions WHERE expires_at < ?', Date.now()).catch(e => console.error(e));
   const now = Date.now();
+  for (const [key, t] of trackSeen) if (now - t > TRACK_SEEN_MS.view) trackSeen.delete(key);
+  for (const map of [pairCreateHits, pairParentHits, trackIpHits]) for (const [key, rec] of map) if (now - rec.t > VISIT_WINDOW) map.delete(key);
   for (const map of [authHits, apiHits]) for (const [key, rec] of map) if (now - rec.t > WINDOW) map.delete(key);
   for (const map of [visitIpHits, visitIpVidHits]) for (const [key, rec] of map) if (now - rec.t > VISIT_WINDOW) map.delete(key);
 }, 36e5).unref();
@@ -1163,3 +1619,7 @@ setInterval(() => {
 // посещения старше 180 дней удаляем: при старте и раз в сутки
 ready.then(cleanVisits).catch(() => {});
 setInterval(cleanVisits, 864e5).unref();
+// пары старше срока жизни (90 дней) удаляем: при старте и раз в сутки
+const cleanPairs = () => run('DELETE FROM pairs WHERE expires_at < ?', Date.now()).catch(e => console.error(e));
+ready.then(cleanPairs).catch(() => {});
+setInterval(cleanPairs, 864e5).unref();

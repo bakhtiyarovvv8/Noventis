@@ -192,6 +192,7 @@ const UI = {
 
   // навигация внутренних страниц и хаб инструментов
   nav_tools: L('Инструменты', 'Tools'), nav_unis: L('Вузы мира', 'World universities'), nav_start: L('Вузы для меня', 'My universities'),
+  nav_parents: L('Для родителей', 'For parents'),
   nav_compare: L('Сравнение', 'Compare'), nav_grades: L('Оценки', 'Grades'), nav_roadmap: L('Дорожная карта', 'Roadmap'),
   tools_title: L('Инструменты', 'Tools'),
   tools_lead: L('Всё, что помогает выбрать путь и поступить: от каталога вузов до калькуляторов шансов и стоимости.', 'Everything that helps you choose a path and get in: from the university catalogue to chances and cost calculators.'),
@@ -260,7 +261,7 @@ let ME = null;
 let ME_ADMIN = false; // сервер сказал is_admin (роль по ADMIN_EMAILS); только для показа пункта «Админка», доступ проверяет сервер
 let ME_OK = false;  // true — сервер ответил надёжно (200), и «гость» значит именно гость
 let VISIT_DONE = false;   // визит за эту загрузку уже ушёл (через /api/me или маяком)
-const isAdminPage = () => /^\/admin(\.html)?\/?$/.test(location.pathname);
+const isAdminPage = () => /^\/(admin|center)(\.html)?\/?$/.test(location.pathname);
 let ME_P = null;    // промис последней загрузки /api/me (чтобы дождаться его, а не гадать)
 function loadMe() {
   // первый вызов за загрузку страницы несёт данные визита (сервер сам запишет); повторные — без них

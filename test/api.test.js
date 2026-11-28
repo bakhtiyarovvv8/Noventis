@@ -35,17 +35,19 @@ const call = async (base, p, { method = 'GET', body, cookie = '', headers = {} }
 const uniq = p => `${p}${Date.now()}${Math.random().toString(36).slice(2, 6)}@test.uz`;
 
 const ADMIN = 'test-admin-token-1234567890';
-let LOCAL, PROXIED, LEADS;
+let LOCAL, PROXIED, LEADS, LEADS_DB;
 before(async () => {
   LOCAL = await startServer(3301, { ADMIN_TOKEN: '' });
   // админ-аккаунт должен существовать до внесения в ADMIN_EMAILS: сначала регистрируем без списка, потом перезапускаем с ним на той же базе
   const leadsDb = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'noventis-')), 'leads.db');
+  LEADS_DB = leadsDb;
   const pre = await startServer(3303, { PROXY_KEY: KEY, ADMIN_TOKEN: ADMIN, ADMIN_EMAILS: '' }, leadsDb);
   const r = await call(pre, '/api/register', { method: 'POST', headers: via('203.0.113.49'), body: { name: 'Босс', email: 'boss@test.uz', password: '12345678' } });
   assert.equal(r.status, 201);
   const proc = servers.pop();
   await new Promise(res => { proc.once('exit', res); proc.kill(); });
-  LEADS = await startServer(3303, { PROXY_KEY: KEY, ADMIN_TOKEN: ADMIN, ADMIN_EMAILS: ' Boss@Test.uz , other@test.uz', VISIT_CAP_PER_MIN: '100000' }, leadsDb);
+  LEADS = await startServer(3303, { PROXY_KEY: KEY, ADMIN_TOKEN: ADMIN, ADMIN_EMAILS: ' Boss@Test.uz , other@test.uz', VISIT_CAP_PER_MIN: '100000',
+    LEAD_FORM_CENTERS: Array.from({ length: 30 }, (_, i) => 'c' + String(i + 1).padStart(2, '0')).join(',') }, leadsDb);
   PROXIED = await startServer(3302, { PROXY_KEY: KEY, NODE_ENV: 'production' });
 });
 after(() => servers.forEach(p => p.kill()));
@@ -186,7 +188,7 @@ test('за Cloudflare: без секрета или с неверным — 403,
   assert.equal((await call(PROXIED, '/api/health', { headers: via('203.0.113.14') })).status, 200);
 });
 
-const lead = (o = {}) => ({ name: 'Али Валиев', phone: '+998 90 123-45-67', city: 'Ташкент', course_id: 'k01', center_id: 'c1',
+const lead = (o = {}) => ({ name: 'Али Валиев', phone: '+998 90 123-45-67', city: 'Ташкент', course_id: 'k01', center_id: 'c01',
   course_title: 'IELTS', center_name: 'Центр', field: 'it', test_summary: { top: [{ f: 'it', p: 80 }] }, countries: ['KR'], unis: ['KAIST'], ...o });
 const postLead = (ip, o, extra = {}) => call(LEADS, '/api/leads', { method: 'POST', headers: via(ip), body: lead(o), ...extra });
 const adm = { 'x-admin-token': ADMIN };
@@ -227,25 +229,25 @@ test('заявка: лимит 5 в час на IP+телефон, дубль т
   const dup = await postLead(ip, { phone: '+998 90 111 00 00' });
   assert.equal(dup.status, 429); assert.equal(dup.data.error, 'duplicate_lead'); assert.ok(dup.data.message);
   assert.doesNotMatch(dup.data.message, /свяжемся/);
-  const more = [['k02', 'c1'], ['k04', 'c1'], ['k03', 'c4'], ['k18', 'c4']];
+  const more = [['k02', 'c01'], ['k11', 'c01'], ['k03', 'c02'], ['k06', 'c04']];
   for (const [course_id, center_id] of more) assert.equal((await postLead(ip, { phone: '+998901110000', course_id, center_id })).status, 201);
-  const over = await postLead(ip, { phone: '+998901110000', course_id: 'k05', center_id: 'c2' });
+  const over = await postLead(ip, { phone: '+998901110000', course_id: 'k05', center_id: 'c04' });
   assert.equal(over.status, 429); assert.equal(over.data.error, 'too_many_leads');
   assert.equal((await postLead(ip, { phone: '+998903330000' })).status, 201, 'другой телефон с того же IP можно');
-  assert.equal((await postLead('203.0.113.33', { phone: '+998901110000', course_id: 'k05', center_id: 'c2' })).status, 201, 'другой IP не затронут');
+  assert.equal((await postLead('203.0.113.33', { phone: '+998901110000', course_id: 'k05', center_id: 'c04' })).status, 201, 'другой IP не затронут');
 });
 
 test('заявка: неверный курс/центр → 400, названия берутся с сервера', async () => {
   const ip = '203.0.113.40';
-  for (const o of [{ course_id: 'nope' }, { center_id: 'c999' }, { course_id: 'k01', center_id: 'c2' }, { course_id: { a: 1 } }]) {
+  for (const o of [{ course_id: 'nope' }, { center_id: 'c999' }, { course_id: 'k01', center_id: 'c02' }, { course_id: { a: 1 } }]) {
     const r = await postLead(ip, { phone: '+998906660000', ...o });
     assert.equal(r.status, 400); assert.ok(['course_invalid', 'course_required'].includes(r.data.error));
   }
   const r = await postLead(ip, { phone: '+998906660001', course_title: 'ПОДДЕЛКА', center_name: 'ФЕЙК', field: 'bogus' });
   assert.equal(r.status, 201);
   const l = (await call(LEADS, '/api/admin/leads', { headers: { ...via(ip), ...adm } })).data.leads.find(x => x.id === r.data.id);
-  assert.match(l.course_title, /IELTS/); assert.match(l.center_name, /Demo Lingua/);
-  assert.equal(l.field, ''); assert.equal(l.is_demo, 1);
+  assert.match(l.course_title, /IELTS/); assert.match(l.center_name, /King/);
+  assert.equal(l.field, ''); assert.equal(l.is_demo, 0); assert.equal(l.legacy, false);
 });
 
 test('заявка: имя и город из невидимых символов → 400', async () => {
@@ -664,4 +666,308 @@ test('дорожная карта: настоящий генератор (lib/ro
   assert.deepEqual([list.countries, list.degree, list.field], [['KR'], 'bachelor', 'it']);
   const key = ok.data.plan.stages[0].key + ':0';
   assert.equal((await call(S, `/api/roadmaps/${ok.data.id}`, { method: 'PATCH', cookie: a.cookie, body: { progress: { [key]: true } } })).status, 200);
+});
+
+// ---------- центры: статистика, кабинет, правки; пары ----------
+const adminH = ip => ({ ...via(ip), ...adm });
+const track = (ip, body, extra = {}) => call(LEADS, '/api/track', { method: 'POST', headers: { ...via(ip), ...extra }, body });
+const TRACK_CHANNELS_T = ['phone', 'instagram', 'telegram', 'website'];
+// вход центру от админа → cookie центра
+async function centerLogin(ip, centerId, email) {
+  const made = await call(LEADS, '/api/admin/center-access', { method: 'POST', headers: adminH(ip), body: { center_id: centerId, email } });
+  assert.equal(made.status, 201);
+  const l = await call(LEADS, '/api/center/login', { method: 'POST', headers: via(ip), body: { email, password: made.data.password } });
+  assert.equal(l.status, 200);
+  assert.match(l.rawCookie, /nv_center=[0-9a-f]{64}; HttpOnly/);
+  return { cookie: l.cookie, made };
+}
+
+test('старые заявки на прежних id не ломают админку, выгрузку и кабинет центра', async () => {
+  const { createClient } = require('@libsql/client');
+  const c = createClient({ url: 'file:' + LEADS_DB.replace(/\\/g, '/') });
+  await c.execute({ sql: `INSERT INTO leads (name, phone, city, course_id, center_id, course_title, center_name, is_demo, ip)
+    VALUES ('Старый Клиент', '+998901119999', 'Ташкент', 'k01', 'c1', 'IELTS (пример)', 'Demo Lingua', 1, '')`, args: [] });
+  c.close();
+  const ip = '203.0.113.90';
+  const list = await call(LEADS, '/api/admin/leads?limit=100', { headers: adminH(ip) });
+  assert.equal(list.status, 200);
+  const old = list.data.leads.find(l => l.center_id === 'c1');
+  assert.equal(old.legacy, true); assert.equal(old.center_name, 'Demo Lingua');
+  const csv = await (await fetch(LEADS + '/api/admin/leads.csv', { headers: adminH(ip) })).text();
+  assert.ok(csv.includes('Demo Lingua'));
+  const cab = await centerLogin(ip, 'c01', 'old-c01@test.uz');
+  const mine = await call(LEADS, '/api/center/leads', { headers: via(ip), cookie: cab.cookie });
+  assert.equal(mine.status, 200);
+  assert.ok(mine.data.leads.every(l => l.course_title !== 'IELTS (пример)'), 'прежние заявки центру не показываются');
+});
+
+test('track: проверка ввода, дубли и боты не считаются, счёт идёт агрегатом по дням', async () => {
+  const ip = '203.0.113.91';
+  const cab = await centerLogin(ip, 'c05', 'stat-c05@test.uz');
+  const bad = async b => assert.equal((await track(ip, b)).status, 400);
+  await bad({ type: 'x', centerId: 'c05' });
+  await bad({ type: 'view', centerId: 'c999' });
+  await bad({ type: 'view', centerId: 'c05', courseId: 'k01' });            // курс другого центра
+  await bad({ type: 'contact', centerId: 'c05' });                           // нет канала
+  await bad({ type: 'contact', centerId: 'c05', channel: 'fax' });
+  assert.equal((await call(LEADS, '/api/track', { method: 'POST', headers: via(ip), body: '{oops' })).status, 400);
+  assert.equal((await track(ip, { type: 'view', centerId: 'c05', courseId: 'k09' })).status, 204);
+  assert.equal((await track(ip, { type: 'view', centerId: 'c05', courseId: 'k09' })).status, 204, 'повтор принимается молча');
+  assert.equal((await track(ip, { type: 'view', centerId: 'c05', courseId: 'k09' }, { 'user-agent': 'Googlebot' })).status, 204);
+  assert.equal((await track('203.0.113.92', { type: 'view', centerId: 'c05', courseId: 'k09' })).status, 204);   // другой IP
+  assert.equal((await track(ip, { type: 'contact', centerId: 'c05', courseId: 'k09', channel: 'phone' })).status, 204);
+  assert.equal((await track('203.0.113.92', { type: 'contact', centerId: 'c05', channel: 'telegram' })).status, 204);
+  const st = (await call(LEADS, '/api/center/stats?days=7', { headers: via(ip), cookie: cab.cookie })).data;
+  assert.equal(st.totals.views, 2, 'повтор с того же IP и бот не считаются');
+  assert.equal(st.totals.contacts, 2);
+  assert.deepEqual(st.channels, { phone: 1, telegram: 1 });
+  assert.equal(st.byDay.length, 7);
+  const today = st.byDay[6];
+  assert.equal(today.views, 2); assert.equal(today.channels.phone, 1);
+  const k09 = st.courses.find(c => c.course_id === 'k09');
+  assert.equal(k09.views, 2); assert.equal(k09.contacts, 1);
+  assert.ok(st.courses.every(c => ['k09', 'k10'].includes(c.course_id)), 'только курсы этого центра');
+  // админ видит по всем центрам
+  const all = (await call(LEADS, '/api/admin/center-stats', { headers: adminH(ip) })).data.centers.find(c => c.center_id === 'c05');
+  assert.equal(all.views, 2); assert.equal(all.channels.phone, 1);
+  assert.equal((await call(LEADS, '/api/admin/center-stats', { headers: via(ip) })).status, 403);
+});
+
+test('track: накрутка с одного IP упирается в дедупликацию, общий потолок в минуту', async () => {
+  const S = await startServer(3320, { TRACK_CAP_PER_MIN: '100000', ADMIN_TOKEN: ADMIN });
+  const ids = ['k01', 'k02', 'k11', 'k15', 'k27'];
+  const made = await call(S, '/api/admin/center-access', { method: 'POST', headers: adm, body: { center_id: 'c01', email: 'lim@test.uz' } });
+  const login = await call(S, '/api/center/login', { method: 'POST', body: { email: 'lim@test.uz', password: made.data.password } });
+  for (let i = 0; i < 2; i++) await Promise.all(Array.from({ length: 30 }, (_, k) => {
+    const n = i * 30 + k;
+    return call(S, '/api/track', { method: 'POST', body: { type: 'contact', centerId: 'c01', courseId: ids[n % 5], channel: TRACK_CHANNELS_T[(n >> 2) % 4] } });
+  }));
+  const st = (await call(S, '/api/center/stats', { cookie: login.cookie })).data;
+  assert.equal(st.totals.contacts, 20, 'повторы IP+курс+канал отброшены: 5 курсов × 4 канала');
+  const cap = await startServer(3321, { TRACK_CAP_PER_MIN: '3', ADMIN_TOKEN: ADMIN });
+  for (const ch of TRACK_CHANNELS_T) await call(cap, '/api/track', { method: 'POST', body: { type: 'contact', centerId: 'c02', channel: ch } });
+  const m = await call(cap, '/api/admin/center-access', { method: 'POST', headers: adm, body: { center_id: 'c02', email: 'cap@test.uz' } });
+  const l = await call(cap, '/api/center/login', { method: 'POST', body: { email: 'cap@test.uz', password: m.data.password } });
+  assert.equal((await call(cap, '/api/center/stats', { cookie: l.cookie })).data.totals.contacts, 3, 'общий потолок в минуту');
+});
+
+test('кабинет центра: вход выдаёт админ, роли не смешиваются, лимит на подбор пароля', async () => {
+  const ip = '203.0.113.93';
+  const body = { center_id: 'c04', email: 'Acc-C04@Test.uz' };
+  assert.equal((await call(LEADS, '/api/admin/center-access', { method: 'POST', headers: via(ip), body })).status, 403);
+  assert.equal((await call(LEADS, '/api/admin/center-access', { method: 'POST', headers: adminH(ip), body: { ...body, center_id: 'c999' } })).status, 400);
+  assert.equal((await call(LEADS, '/api/admin/center-access', { method: 'POST', headers: adminH(ip), body: { ...body, email: 'bad' } })).status, 400);
+  assert.equal((await call(LEADS, '/api/admin/center-access', { method: 'POST', headers: adminH(ip), body: { ...body, password: 'short' } })).status, 400);
+  const made = await call(LEADS, '/api/admin/center-access', { method: 'POST', headers: adminH(ip), body });
+  assert.equal(made.status, 201); assert.equal(made.data.password.length, 12);
+  assert.equal((await call(LEADS, '/api/admin/center-access', { method: 'POST', headers: adminH(ip), body })).status, 409);
+  const list = await call(LEADS, '/api/admin/center-access', { headers: adminH(ip) });
+  assert.ok(list.data.access.some(a => a.email === 'acc-c04@test.uz' && a.center_name === 'Profi Blackwater'));
+  assert.ok(!JSON.stringify(list.data).includes('pass_hash') && !JSON.stringify(list.data).includes(made.data.password));
+  // без входа и с чужой ролью
+  assert.equal((await call(LEADS, '/api/center/me', { headers: via(ip) })).status, 401);
+  const u = await call(LEADS, '/api/register', { method: 'POST', headers: via(ip), body: { name: 'Юзер', email: uniq('cu'), password: '12345678' } });
+  assert.equal((await call(LEADS, '/api/center/me', { headers: via(ip), cookie: u.cookie })).status, 401, 'пользователь сайта — не центр');
+  assert.equal((await call(LEADS, '/api/admin/center-access', { headers: via(ip), cookie: u.cookie })).status, 403);
+  const login = await call(LEADS, '/api/center/login', { method: 'POST', headers: via(ip), body: { email: 'acc-c04@test.uz', password: made.data.password } });
+  assert.equal(login.status, 200);
+  const me = await call(LEADS, '/api/center/me', { headers: via(ip), cookie: login.cookie });
+  assert.equal(me.data.center.id, 'c04'); assert.equal(me.data.email, 'acc-c04@test.uz');
+  assert.equal((await call(LEADS, '/api/me', { headers: via(ip), cookie: login.cookie })).data.user, null, 'кука центра не открывает аккаунт сайта');
+  // сброс пароля закрывает сессии
+  const reset = await call(LEADS, `/api/admin/center-access/${made.data.id}/reset`, { method: 'POST', headers: adminH(ip) });
+  assert.equal(reset.status, 200);
+  assert.equal((await call(LEADS, '/api/center/me', { headers: via(ip), cookie: login.cookie })).status, 401);
+  assert.equal((await call(LEADS, '/api/center/login', { method: 'POST', headers: via(ip), body: { email: 'acc-c04@test.uz', password: made.data.password } })).status, 401);
+  const l2 = await call(LEADS, '/api/center/login', { method: 'POST', headers: via(ip), body: { email: 'acc-c04@test.uz', password: reset.data.password } });
+  assert.equal(l2.status, 200);
+  // смена пароля
+  const pw = body => call(LEADS, '/api/center/password', { method: 'POST', headers: via(ip), cookie: l2.cookie, body });
+  assert.equal((await pw({ password: 'wrong-pass', new_password: 'newpass-123' })).status, 401);
+  assert.equal((await pw({ password: reset.data.password, new_password: 'short' })).status, 400);
+  assert.equal((await pw({ password: reset.data.password, new_password: 'newpass-123' })).status, 200);
+  assert.equal((await call(LEADS, '/api/center/login', { method: 'POST', headers: via(ip), body: { email: 'acc-c04@test.uz', password: 'newpass-123' } })).status, 200);
+  // выход
+  assert.equal((await call(LEADS, '/api/center/logout', { method: 'POST', headers: via(ip), cookie: l2.cookie })).status, 200);
+  assert.equal((await call(LEADS, '/api/center/me', { headers: via(ip), cookie: l2.cookie })).status, 401);
+  // подбор пароля: после 10 неудач 429
+  let last;
+  for (let i = 0; i < 11; i++) last = await call(LEADS, '/api/center/login', { method: 'POST', headers: via('203.0.113.94'), body: { email: 'acc-c04@test.uz', password: 'nope' + i } });
+  assert.equal(last.status, 429);
+  // удаление входа
+  assert.equal((await call(LEADS, `/api/admin/center-access/${made.data.id}`, { method: 'DELETE', headers: adminH(ip) })).status, 200);
+  assert.equal((await call(LEADS, `/api/admin/center-access/${made.data.id}`, { method: 'DELETE', headers: adminH(ip) })).status, 404);
+});
+
+test('кабинет центра: заявки только на свои курсы, CSV без ip', async () => {
+  const ip = '203.0.113.95';
+  const a = await centerLogin(ip, 'c05', 'lead-c05@test.uz'), b = await centerLogin(ip, 'c06', 'lead-c06@test.uz');
+  const made = await postLead('203.0.113.96', { phone: '+998908880001', course_id: 'k09', center_id: 'c05' });
+  assert.equal(made.status, 201);
+  const mine = await call(LEADS, '/api/center/leads', { headers: via(ip), cookie: a.cookie });
+  const l = mine.data.leads.find(x => x.id === made.data.id);
+  assert.equal(l.phone, '+998908880001'); assert.equal(l.test_summary.top[0].p, 80);
+  assert.ok(!('ip' in l) && !('user_id' in l));
+  assert.ok(mine.data.leads.every(x => x.course_id === 'k09' || x.course_id === 'k10'));
+  assert.ok(!(await call(LEADS, '/api/center/leads', { headers: via(ip), cookie: b.cookie })).data.leads.some(x => x.id === made.data.id), 'чужой центр заявку не видит');
+  const csv = await (await fetch(LEADS + '/api/center/leads.csv', { headers: { ...via(ip), cookie: a.cookie } })).text();
+  assert.ok(csv.includes('+998908880001') && !csv.includes('203.0.113.96'));
+  assert.equal((await fetch(LEADS + '/api/center/leads.csv', { headers: via(ip) })).status, 401);
+});
+
+test('кабинет центра: правки контактов и курсов, проверка полей, только своё, /api/catalog-overrides', async () => {
+  const ip = '203.0.113.97';
+  const a = await centerLogin(ip, 'c08', 'edit-c08@test.uz');
+  const put = (p, body, cookie = a.cookie) => call(LEADS, p, { method: 'PUT', headers: via(ip), cookie, body });
+  assert.equal((await put('/api/center/profile', { phones: ['+998 71 200 20 61'] }, '')).status, 401);
+  const prof = (await call(LEADS, '/api/center/profile', { headers: via(ip), cookie: a.cookie })).data;
+  assert.equal(prof.center.id, 'c08'); assert.deepEqual(prof.courses.map(c => c.id), ['k16']);
+  for (const bad of [{ phones: ['123'] }, { phones: 'x' }, { phones: Array(6).fill('+998901234567') }, { instagram: 'https://evil.com/x' },
+    { instagram: 'javascript:alert(1)' }, { telegram: 'https://t.me/a b' }, { website: 'ftp://x.uz' }, { address: { ru: 'x'.repeat(301) } },
+    { address: 'str' }, { name: 'Другое имя' }, { phone: '+998901234567' }, {}]) {
+    assert.equal((await put('/api/center/profile', bad)).status, 400, JSON.stringify(bad).slice(0, 60));
+  }
+  const ok = await put('/api/center/profile', { phones: ['+998 71 200 20 61', '+998712002061', '+998 90 111 22 33'], telegram: 'https://t.me/teamuni', website: 'https://teamuni.uz/ru', address: { ru: 'Новый адрес' } });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(ok.data.edits.phones, ['+998712002061', '+998901112233']);
+  assert.equal(ok.data.edits.phone, '+998712002061');
+  // свой курс — можно, чужой — 404
+  assert.equal((await put('/api/center/courses/k01', { priceUzs: 1 })).status, 404);
+  assert.equal((await put('/api/center/courses/nope', { priceUzs: 1 })).status, 404);
+  for (const bad of [{ priceUzs: -5 }, { priceUzs: '100' }, { priceUzs: 1.5 }, { priceUzs: 2e9 }, { pricePer: 'year' }, { format: 'x' }, { title: { ru: 'x'.repeat(121) } },
+    { title: { ru: '' } }, { hidden: 'yes' }, { centerId: 'c01' }, { id: 'k99' }]) {
+    assert.equal((await put('/api/center/courses/k16', bad)).status, 400, JSON.stringify(bad).slice(0, 60));
+  }
+  const c1 = await put('/api/center/courses/k16', { priceUzs: 5000000, pricePer: 'month', title: { ru: 'Pre-Foundation (новая цена)', uz: 'Pre-Foundation' }, hidden: false });
+  assert.equal(c1.status, 200);
+  assert.equal((await put('/api/center/courses/k16', { format: 'hybrid' })).data.edits.priceUzs, 5000000, 'правки складываются');
+  // публично: подмешивается фронтом
+  const ov = await call(LEADS, '/api/catalog-overrides', { headers: via('203.0.113.98') });
+  assert.equal(ov.status, 200);
+  assert.equal(ov.data.centers.c08.website, 'https://teamuni.uz/ru');
+  assert.equal(ov.data.courses.k16.priceUzs, 5000000); assert.equal(ov.data.courses.k16.format, 'hybrid');
+  assert.equal(ov.data.centers.c01, undefined, 'у других центров правок нет');
+  assert.ok(!JSON.stringify(ov.data).includes('edit-c08'), 'в правках нет email и служебных данных');
+  // профиль показывает каталог + правки
+  const prof2 = (await call(LEADS, '/api/center/profile', { headers: via(ip), cookie: a.cookie })).data;
+  assert.equal(prof2.courses[0].priceUzs, 5000000); assert.equal(prof2.center.website, 'https://teamuni.uz/ru');
+  // сброс
+  assert.equal((await put('/api/center/courses/k16', { reset: true })).status, 200);
+  assert.equal((await put('/api/center/profile', { reset: true })).status, 200);
+  const ov2 = await call(LEADS, '/api/catalog-overrides', { headers: via('203.0.113.98') });
+  assert.equal(ov2.data.courses.k16, undefined); assert.equal(ov2.data.centers.c08, undefined);
+});
+
+test('пара ребёнок ↔ родитель: создание, ответ родителя, чтение, лимиты и проверка ввода', async () => {
+  const ip = '203.0.113.99', h = via(ip);
+  const child = { name: 'Али', answers: { q1: 'a', q2: ['b', 'c'] }, summary: { top: [{ id: 'it', p: 80 }, { id: 'eng', p: 55 }] } };
+  const mk = await call(LEADS, '/api/pair', { method: 'POST', headers: h, body: child });
+  assert.equal(mk.status, 201);
+  assert.match(mk.data.token, /^[0-9a-f]{32}$/);
+  const days = (Date.parse(mk.data.expires_at) - Date.now()) / 864e5;
+  assert.ok(days > 89 && days <= 90 + 1 / 864, 'срок жизни 90 дней');   // допуск ~100 мс: часы двух процессов на Windows расходятся
+  const t = mk.data.token;
+  const g1 = await call(LEADS, `/api/pair/${t}`, { headers: h });
+  assert.equal(g1.status, 200); assert.equal(g1.data.parent, null);
+  assert.deepEqual(g1.data.child.summary, child.summary); assert.deepEqual(g1.data.child.answers, child.answers); assert.equal(g1.data.child.name, 'Али');
+  const par = { name: 'Папа', answers: { q1: 'b' }, summary: { top: [{ id: 'law', p: 70 }] } };
+  assert.equal((await call(LEADS, `/api/pair/${t}/parent`, { method: 'POST', headers: h, body: par })).status, 200);
+  assert.equal((await call(LEADS, `/api/pair/${t}/parent`, { method: 'POST', headers: h, body: par })).status, 409, 'родитель отвечает один раз');
+  const g2 = await call(LEADS, `/api/pair/${t}`, { headers: h });
+  assert.deepEqual(g2.data.parent.summary, par.summary); assert.deepEqual(g2.data.child.summary, child.summary);
+  assert.ok(g2.data.parent_at);
+  // неверные токены и ввод
+  assert.equal((await call(LEADS, '/api/pair/' + 'a'.repeat(32), { headers: h })).status, 404);
+  assert.equal((await call(LEADS, '/api/pair/abc', { headers: h })).status, 404);
+  assert.equal((await call(LEADS, '/api/pair/' + 'a'.repeat(32) + '/parent', { method: 'POST', headers: h, body: par })).status, 404);
+  assert.equal((await call(LEADS, '/api/pair', { method: 'POST', headers: h, body: { answers: {} } })).status, 400, 'нет баллов');
+  assert.equal((await call(LEADS, '/api/pair', { method: 'POST', headers: h, body: { summary: [1] } })).status, 400);
+  assert.equal((await call(LEADS, '/api/pair', { method: 'POST', headers: h, body: { summary: { a: 1 }, answers: 'x' } })).status, 400);
+  assert.equal((await call(LEADS, '/api/pair', { method: 'POST', headers: h, body: { summary: { a: 'x'.repeat(21000) } } })).status, 413);
+  const huge = await call(LEADS, '/api/pair', { method: 'POST', headers: h, body: { summary: { a: 'x'.repeat(70000) } } }).catch(() => ({ status: 413 }));   // сервер может оборвать соединение
+  assert.equal(huge.status, 413, 'тело больше 60 КБ');
+  // срок жизни: просроченная пара не отдаётся
+  const { createClient } = require('@libsql/client');
+  const mk2 = await call(LEADS, '/api/pair', { method: 'POST', headers: h, body: child });
+  const c = createClient({ url: 'file:' + LEADS_DB.replace(/\\/g, '/') });
+  await c.execute({ sql: 'UPDATE pairs SET expires_at = ? WHERE token = ?', args: [Date.now() - 1000, mk2.data.token] });
+  c.close();
+  assert.equal((await call(LEADS, `/api/pair/${mk2.data.token}`, { headers: h })).status, 404);
+  assert.equal((await call(LEADS, `/api/pair/${mk2.data.token}/parent`, { method: 'POST', headers: h, body: par })).status, 404);
+  // лимит создания: 15 в час на IP
+  const ip2 = via('203.0.113.100');
+  let last;
+  for (let i = 0; i < 16; i++) last = await call(LEADS, '/api/pair', { method: 'POST', headers: ip2, body: child });
+  assert.equal(last.status, 429);
+});
+
+test('заявка: без флага leadForm у центра и без LEAD_FORM_CENTERS → 403 lead_form_off', async () => {
+  const r = await call(LOCAL, '/api/leads', { method: 'POST', body: lead({ phone: '+998905550000' }) });
+  assert.equal(r.status, 403); assert.equal(r.data.error, 'lead_form_off');
+  assert.equal((await call(LOCAL, '/api/leads', { method: 'POST', body: lead({ name: 'А' }) })).data.error, 'name_invalid', 'проверка полей идёт раньше');
+});
+
+test('правки центра: совпавшее с каталогом не хранится, пустая правка удаляет строку, админ видит список', async () => {
+  const ip = '203.0.113.110';
+  const a = await centerLogin(ip, 'c06', 'same-c06@test.uz');
+  const put = (p, body) => call(LEADS, p, { method: 'PUT', headers: via(ip), cookie: a.cookie, body });
+  const prof = (await call(LEADS, '/api/center/profile', { headers: via(ip), cookie: a.cookie })).data;
+  const course = prof.courses[0];
+  const edits = async () => (await call(LEADS, '/api/admin/center-edits', { headers: adminH(ip) })).data.edits.filter(e => e.center_id === 'c06');
+  assert.equal((await call(LEADS, '/api/admin/center-edits', { headers: via(ip) })).status, 403);
+  const same = await put('/api/center/profile', { phones: prof.center.phones });
+  assert.equal(same.status, 200); assert.deepEqual(same.data.edits, {});
+  assert.equal((await put(`/api/center/courses/${course.id}`, { title: course.title })).status, 200);
+  assert.equal((await edits()).length, 0, 'ничего не сохранено');
+  const chg = await put(`/api/center/courses/${course.id}`, { title: { ru: 'Другое название' } });
+  assert.deepEqual(Object.keys(chg.data.edits), ['title']);
+  const list = await edits();
+  assert.equal(list.length, 1); assert.equal(list[0].course_id, course.id); assert.deepEqual(list[0].fields, ['title']);
+  assert.ok(list[0].center_name && list[0].updated_at);
+  const back = await put(`/api/center/courses/${course.id}`, { title: course.title });
+  assert.deepEqual(back.data.edits, {});
+  assert.equal((await edits()).length, 0, 'пустая правка удалила строку');
+  // цены: 0 нельзя, максимум не меньше минимума
+  assert.equal((await put(`/api/center/courses/${course.id}`, { priceUzs: 0 })).status, 400);
+  assert.equal((await put(`/api/center/courses/${course.id}`, { priceUzs: 5000000, priceUzsMax: 4000000 })).status, 400);
+  assert.equal((await put(`/api/center/courses/${course.id}`, { priceUzs: 5000000, priceUzsMax: 6000000 })).status, 200);
+  assert.equal((await put(`/api/center/courses/${course.id}`, { reset: true })).status, 200);
+});
+
+test('удаление входа центра закрывает его сессии', async () => {
+  const ip = '203.0.113.111';
+  const a = await centerLogin(ip, 'c06', 'del-c06@test.uz');
+  assert.equal((await call(LEADS, '/api/center/me', { headers: via(ip), cookie: a.cookie })).status, 200);
+  assert.equal((await call(LEADS, `/api/admin/center-access/${a.made.data.id}`, { method: 'DELETE', headers: adminH(ip) })).status, 200);
+  assert.equal((await call(LEADS, '/api/center/me', { headers: via(ip), cookie: a.cookie })).status, 401);
+  assert.equal((await call(LEADS, '/api/center/login', { method: 'POST', headers: via(ip), body: { email: 'nobody@test.uz', password: 'whatever-123' } })).status, 401, 'неизвестный email');
+});
+
+test('pair: общий потолок в минуту на весь сервер', async () => {
+  const S = await startServer(3322, { PAIR_CAP_PER_MIN: '2' });
+  const body = { summary: { a: 1 } };
+  assert.equal((await call(S, '/api/pair', { method: 'POST', body })).status, 201);
+  assert.equal((await call(S, '/api/pair', { method: 'POST', body })).status, 201);
+  assert.equal((await call(S, '/api/pair', { method: 'POST', body })).status, 429);
+});
+
+test('track: vid различает людей за одним IP; суточный потолок', async () => {
+  const S = await startServer(3323, { ADMIN_TOKEN: ADMIN, TRACK_CAP_PER_DAY: '3' });
+  const v = (vid, extra = {}) => call(S, '/api/track', { method: 'POST', body: { type: 'view', centerId: 'c01', vid, ...extra } });
+  await v('user-a'); await v('user-a'); await v('user-b'); await v('bad vid!');   // 3-я запись; vid с пробелом считается как «без vid»
+  await v('user-c', { centerId: 'c02' });   // 4-я — выше суточного потолка
+  const cs = (await call(S, '/api/admin/center-stats', { headers: adm })).data.centers;
+  assert.equal(cs.find(c => c.center_id === 'c01').views, 3, 'a, b и «без vid» — по одной; повтор a отброшен');
+  assert.equal(cs.find(c => c.center_id === 'c02'), undefined, 'потолок 3 в сутки');
+});
+
+test('за Cloudflare новые маршруты требуют подпись прокси; функция пропускает весь /api/*', async () => {
+  assert.equal((await call(PROXIED, '/api/track', { method: 'POST', body: { type: 'view', centerId: 'c01' } })).status, 403);
+  assert.equal((await call(PROXIED, '/api/catalog-overrides')).status, 403);
+  assert.equal((await call(PROXIED, '/api/pair', { method: 'POST', body: { summary: { a: 1 } } })).status, 403);
+  assert.equal((await call(PROXIED, '/api/center/login', { method: 'POST', body: {} })).status, 403);
+  assert.equal((await call(PROXIED, '/api/catalog-overrides', { headers: via('203.0.113.101') })).status, 200);
+  const fn = fs.readFileSync(path.join(__dirname, '..', 'functions', 'api', '[[path]].js'), 'utf8');
+  assert.ok(!/pathname\.(startsWith|match|includes)|switch\s*\(/.test(fn), 'прокси не фильтрует маршруты');
+  assert.ok(fn.includes('request.arrayBuffer()') && fn.includes('url.search'), 'тело и query пересылаются');
 });
