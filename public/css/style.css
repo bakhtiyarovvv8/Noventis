@@ -964,3 +964,54 @@ button.st-gap:hover { border-color: var(--gold); }
 .adm-pw { font-size: 20px; letter-spacing: .06em; color: var(--gold-2); user-select: all; overflow-wrap: anywhere; }
 .adm-form { align-items: center; }
 @media (max-width: 640px) { .cc-langs { grid-template-columns: 1fr; } }
+
+/* ---------- конвейер поступления /path (канбан) ---------- */
+.kb-target { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px; }
+.kb-target small { display: block; color: var(--ink-3); font-size: 12px; }
+.kb-target b { display: block; font-size: 18px; margin: 2px 0; }
+.kb-target span { color: var(--ink-2); font-size: 13px; }
+.kb-target-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.kb { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.kb-col { border: 1px solid var(--line); background: rgba(12,14,21,.86); border-radius: var(--radius-sm); padding: 12px; min-height: 220px; transition: border-color .2s; }
+.kb-col.over { border-color: var(--gold); background: rgba(226,189,127,.08); }
+.kb-col h3 { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin: 2px 4px 4px; }
+.kb-col h3 span { color: var(--ink-3); font-weight: 600; }
+.kb-card { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; margin-top: 10px; cursor: grab; outline: none; }
+.kb-card:focus-visible { border-color: var(--gold); }
+.kb-card.dragging { opacity: .4; }
+.kb-card b { display: block; font-size: 14px; line-height: 1.35; }
+.kb-card p { color: var(--ink-3); font-size: 12px; line-height: 1.45; margin: 6px 0 0; }
+.kb-grp { display: block; color: var(--gold-2); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+.kb-link { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--teal); }
+.kb-acts { display: flex; justify-content: space-between; margin-top: 8px; }
+.kb-acts button { width: 34px; height: 28px; border-radius: 8px; border: 1px solid var(--line-2); color: var(--ink-2); font-size: 16px; line-height: 1; }
+.kb-acts button:disabled { opacity: .25; cursor: default; }
+.kb-fin { border-color: rgba(226,189,127,.5); background: linear-gradient(180deg, rgba(226,189,127,.14), rgba(12,14,21,.9)); padding: 20px 22px; }
+.kb-fin-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; }
+.kb-fin-head h3 { margin: 0; font-size: 16px; }
+.kb-score { color: var(--ink-2); font-size: 14px; }
+.kb-score b { color: var(--gold-2); font-size: 22px; font-family: var(--display); }
+.kb-bar s { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(6,7,11,.6); }
+.kb-fin .kb-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 0; }
+.kb-fin .kb-steps > div { flex-direction: column; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.kb-fin .kb-max { border-color: rgba(226,189,127,.5); padding-top: 8px; }
+.kb-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.kb-pts { flex: none; font-size: 11px; font-weight: 700; color: var(--ink-3); border: 1px solid var(--line-2); border-radius: 999px; padding: 1px 7px; }
+.kb-pts.on { color: var(--gold-ink); background: var(--gold); border-color: var(--gold); }
+@media (max-width: 600px) { .kb-fin .kb-steps { grid-template-columns: 1fr; } }
+.kb-fin p { color: var(--ink-2); font-size: 13px; line-height: 1.5; margin: 10px 0 0; }
+.kb-bar { position: relative; height: 14px; border-radius: 999px; background: var(--surface-2); margin: 14px 0 6px; overflow: hidden; }
+.kb-bar i { display: block; height: 100%; background: var(--gold); border-radius: inherit; transition: width .4s var(--ease); }
+.kb-pct { display: block; margin: 0; color: var(--ink-3); font-size: 12px; }
+.kb-steps { display: grid; gap: 8px; margin: 14px 4px 0; }
+.kb-steps > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.kb-steps small { color: var(--ink-3); font-size: 12px; }
+.kb-steps em { color: var(--ink-3); font-size: 12px; }
+.kb-max { border-top: 1px solid var(--line); padding-top: 8px; }
+.kb-fin .kb-win { color: var(--ok); font-weight: 600; }
+.kb-pick { display: flex; gap: 10px; flex-wrap: wrap; }
+.kb-pick .input { flex: 1 1 260px; }
+@media (max-width: 900px) {
+  .kb { grid-template-columns: repeat(4, 82%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+  .kb-col { scroll-snap-align: start; }
+}

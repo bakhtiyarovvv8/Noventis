@@ -32,7 +32,7 @@ const cname = cc => tx((START.NAMES[cc]) || { ru: cc, en: cc, uz: cc });
 function readUrl() {
   const p = new URLSearchParams(location.search);
   const f = p.get('field');
-  if (f && FIELDS[f]) ST.field = f;
+  if (f && Object.hasOwn(FIELDS, f)) ST.field = f;
   ST.alts = (p.get('alt') || '').split(',').filter(a => FIELDS[a] && a !== ST.field).slice(0, 4);
   const valid = new Set(START.countries().map(c => c.cc));
   ST.countries = (p.get('cc') || '').split(',').filter(c => valid.has(c)).slice(0, 12);
@@ -205,7 +205,8 @@ function uniCardHtml(u) {
       <div class="uni-tags"><em class="${u.profile ? 'st-ok' : 'st-warn'}">${fitTag}</em></div>${chanceHtml(u)}</div>
     <div class="uni-price"><b>${usd(u.tuitionUsd)}</b><small>${X('обучение в год', 'tuition / year', 'yillik oʻqish')}</small></div>
     <div class="uni-acts"><a class="btn btn-ghost" href="/cost?${q}">${X('Стоимость', 'Cost', 'Narx')}</a>
-      <a class="btn btn-ghost" href="/chances?${q}">${X('Шансы', 'Chances', 'Imkoniyat')}</a>${heart(u.name, u.cc)}</div>
+      <a class="btn btn-ghost" href="/chances?${q}">${X('Шансы', 'Chances', 'Imkoniyat')}</a>
+      <a class="btn btn-ghost" href="/path?${q}">${X('Конвейер', 'Pipeline', 'Konveyer')}</a>${heart(u.name, u.cc)}</div>
   </div>`;
 }
 
