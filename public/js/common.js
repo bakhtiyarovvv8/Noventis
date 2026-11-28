@@ -192,7 +192,7 @@ const UI = {
 
   // навигация внутренних страниц и хаб инструментов
   nav_tools: L('Инструменты', 'Tools'), nav_unis: L('Вузы мира', 'World universities'), nav_start: L('Вузы для меня', 'My universities'),
-  nav_parents: L('Для родителей', 'For parents'),
+  nav_parents: L('Для родителей', 'For parents'), nav_centers: L('Учебные центры', 'Learning centres'),
   nav_compare: L('Сравнение', 'Compare'), nav_grades: L('Оценки', 'Grades'), nav_roadmap: L('Дорожная карта', 'Roadmap'),
   tools_title: L('Инструменты', 'Tools'),
   tools_lead: L('Всё, что помогает выбрать путь и поступить: от каталога вузов до калькуляторов шансов и стоимости.', 'Everything that helps you choose a path and get in: from the university catalogue to chances and cost calculators.'),

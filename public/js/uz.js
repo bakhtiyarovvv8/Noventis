@@ -1,5 +1,7 @@
 // Узбекский перевод (латиница): русская строка или название вуза → узбекская. Проверка полноты: node scripts/check-uz.js
-const UZ = {"Конвейер поступления":"Qabul konveyeri",
+const UZ = {"Центры Ташкента: IELTS, SAT, языки, Foundation — контакты центров":"Toshkent markazlari: IELTS, SAT, tillar, Foundation — markazlar kontaktlari",
+"Учебные центры":"Oʻquv markazlari",
+"Конвейер поступления":"Qabul konveyeri",
 "Канбан шагов к твоему вузу: двигай карточки и смотри, как растёт шанс до максимального":"Oliygohingizga qadamlar kanbani: kartochkalarni suring va imkoniyat maksimumgacha qanday oʻsishini kuzating",
 "Тест «Университет»":"«Universitet» testi",
 "Направление и вузы по твоим способностям":"Qobiliyatingizga mos yoʻnalish va oliygohlar",

@@ -86,10 +86,12 @@ html.lite .nav.scrolled { background: rgba(6, 7, 11, .94); backdrop-filter: none
 .wordmark { font-family: var(--display); font-weight: 700; font-size: 21px; letter-spacing: .02em; }
 .wordmark span { color: var(--gold); }
 .nav-links { display: flex; gap: clamp(14px, 1.9vw, 28px); margin-left: 24px; font-size: 14px; color: var(--ink-2); }
-.nav-links a { position: relative; transition: color .3s; }
+.nav-links a { position: relative; transition: color .3s; white-space: nowrap; }
 .nav-links a:hover { color: var(--ink); }
 .nav-links a::after { content: ''; position: absolute; left: 0; right: 100%; bottom: -4px; height: 1px; background: var(--gold); transition: right .4s var(--ease); }
 .nav-links a:hover::after { right: 0; }
+/* 8 пунктов меню на средних экранах: плотнее и мельче, чтобы остались в одну строку (мобильного меню нет — не прячем) */
+@media (min-width: 1001px) and (max-width: 1280px) { .nav .container { gap: 14px; } .nav-links { gap: 12px; margin-left: 8px; font-size: 12.5px; } }
 .nav-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .nav-auth .btn { height: 40px; padding: 0 18px; font-size: 14px; }
 .lang-toggle { display: flex; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px; background: rgba(255,255,255,.03); }
@@ -1015,3 +1017,16 @@ button.st-gap:hover { border-color: var(--gold); }
   .kb { grid-template-columns: repeat(4, 82%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
   .kb-col { scroll-snap-align: start; }
 }
+
+/* ---------- учебные центры /centers ---------- */
+.cn-filter { margin-bottom: 4px; }
+.cn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 16px; margin-top: 18px; }
+.cn-card { display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: rgba(12,14,21,.86); }
+.cn-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.cn-head h3 { margin: 0; font-size: 18px; }
+.cn-head span { color: var(--ink-3); font-size: 13px; }
+.cn-courses { display: grid; gap: 8px; margin-top: 4px; }
+.cn-course { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.cn-course-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.cn-course-top b { font-size: 14px; }
+.cn-key { flex: none; font-size: 11px; color: var(--gold-2); border: 1px solid rgba(226,189,127,.45); border-radius: 999px; padding: 1px 8px; }
