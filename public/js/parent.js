@@ -1,7 +1,8 @@
 // Тест для родителей. Два режима:
 //  1) /parent — отдельный тест родителя: вступление → вопросы → результат → приглашение ребёнку пройти тест;
 //  2) /parent?pair=TOKEN — ребёнок позвал родителя: вступление → вопросы → ответ уходит в пару → экран сравнения.
-// Вопросы идут по тому же дереву, что у ребёнка (ADAPTIVE), тексты — ADAPTIVE.PARENT.forParent().
+// В режиме 2 вопросы идут по тому же дереву, что у ребёнка (ADAPTIVE), тексты — ADAPTIVE.PARENT.forParent(): так ответы сравнимы.
+// Режим 1 — свой тест «Что вы видите в ребёнке» (parent-psy.js + parent-psy-ui.js): наблюдаемое поведение, готовность, семья.
 const T3 = (ru, en, uz) => tx({ ru, en, uz });
 const app = document.getElementById('app');
 const PU = k => tx(ADAPTIVE.PARENT.UI[k]);
@@ -16,7 +17,7 @@ let ad = [];            // ответы по порядку: [{ id, v }], у mul
 let node = null;        // текущий вопрос (детский узел; для показа — forParent(node))
 let sel;                // выбор на вопросе
 let timer = null;
-let view = 'intro';     // intro | quiz | result | compare | waiting | error
+let view = 'intro';     // intro | quiz | result | compare | waiting | error | psy | psyres (свой тест родителя)
 let pairData = null;    // ответ GET /api/pair/:token
 let lastSummary = null; // итог родителя
 
@@ -27,14 +28,21 @@ const setTitle = () => { document.title = 'Noventis — ' + T3('для роди�
 function renderIntro() {
   view = 'intro'; node = null;
   const pair = !!TOKEN;
+  const solo = {
+    kicker: T3('Для родителей · 5–7 минут', 'For parents · 5–7 minutes', 'Ota-onalar uchun · 5–7 daqiqa'),
+    title: T3('Что вы видите в ребёнке', 'What you see in your child', 'Farzandingizda nimani koʻrasiz'),
+    text: T3('Вопросы не про то, кем ребёнок хочет стать, а про то, что вы замечаете в повседневной жизни: что ребёнок делает сам, как справляется с трудностями, что важно вашей семье. В конце — интересы ребёнка, готовность учиться вдали от дома, страны по вашему бюджету и советы.', 'The questions are not about what your child wants to become, but about what you notice in everyday life: what your child does on their own, how they handle difficulties, what matters to your family. At the end — your child’s interests, readiness to study away from home, countries within your budget and advice.', 'Savollar farzandingiz kim boʻlishni xohlashi haqida emas, balki kundalik hayotda nimani sezishingiz haqida: farzandingiz nimani oʻzi qiladi, qiyinchiliklarni qanday yengadi, oilangiz uchun nima muhim. Oxirida — farzandingiz qiziqishlari, uydan uzoqda oʻqishga tayyorligi, byudjetingizga mos davlatlar va maslahatlar.'),
+    note: T3('В основе — модель интересов Холланда и идеи теории самодетерминации. Это ориентир для разговора, а не диагностика. Если чего-то не замечали — так и отвечайте «Не знаю», это тоже полезный результат. Ответы никуда не отправляются.', 'Based on Holland’s model of interests and ideas from self-determination theory. It is a guide for conversation, not a diagnosis. If you haven’t noticed something, just answer “I don’t know” — that’s a useful result too. Answers are not sent anywhere.', 'Asosida — Hollandning qiziqishlar modeli va oʻz-oʻzini belgilash nazariyasi gʻoyalari. Bu tashxis emas, suhbat uchun yoʻl-yoʻriq. Biror narsani sezmagan boʻlsangiz, «Bilmayman» deb javob bering — bu ham foydali natija. Javoblar hech qayerga yuborilmaydi.'),
+  };
   app.innerHTML = `<div class="intro">
-      <span class="kicker">${T3('Для родителей', 'For parents', 'Ota-onalar uchun')} · ${t('minutes')}</span>
-      <h1>${pair ? PU('pairIntroTitle') : PU('soloTitle')}</h1>
-      <p>${pair ? PU('pairIntro') : PU('soloIntro')}</p>
-      <p class="note">${pair ? PU('pairPrivacy') : PU('soloTip')}</p>
+      <span class="kicker">${pair ? T3('Для родителей', 'For parents', 'Ota-onalar uchun') + ' · ' + t('minutes') : solo.kicker}</span>
+      <h1>${pair ? PU('pairIntroTitle') : solo.title}</h1>
+      <p>${pair ? PU('pairIntro') : solo.text}</p>
+      <p class="note">${pair ? PU('pairPrivacy') : solo.note}</p>
       <button class="btn btn-gold btn-lg" id="go">${PU('start')} <span class="arrow">→</span></button>
     </div>`;
-  document.getElementById('go').onclick = () => { ad = []; show(ADAPTIVE.nextQuestion(ad), undefined, 1); };
+  // пара — детское дерево (ответы сравнимы); без пары — свой тест родителя
+  document.getElementById('go').onclick = () => { if (!pair) return psyStart(); ad = []; show(ADAPTIVE.nextQuestion(ad), undefined, 1); };
   gsap.from('.intro > *', { y: 40, opacity: 0, stagger: .1, duration: 1.1, ease: 'expo.out' });
 }
 
@@ -158,7 +166,7 @@ function fieldCard(f, rank, withWhy) {
   </article>`;
 }
 
-// результат отдельного теста родителя
+// СТАРЫЙ одиночный режим (родитель по детскому дереву): с 2026-11-29 не вызывается — без пары запускается свой тест (psyStart). Код оставлен.
 function renderSolo() {
   view = 'result';
   const top = lastSummary.top.filter(f => FIELDS[f.id]);
@@ -237,6 +245,8 @@ document.addEventListener('langchange', () => {
   if (view === 'compare') return renderCompare();
   if (view === 'waiting') return renderWaiting();
   if (view === 'result' && lastSummary && !TOKEN) return renderSolo();
+  if (view === 'psy') return psyShow(0);
+  if (view === 'psyres' && psyRes) return renderPsyResult();
 });
 document.addEventListener('DOMContentLoaded', () => {
   setTitle();

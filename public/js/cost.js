@@ -27,7 +27,8 @@ function fillForm() {
   $('type').innerHTML = `<option value="pub">${t('co_pub')}</option><option value="priv">${t('co_priv')}</option>`;
   $('type').value = ty;
   $('type').disabled = !!UNI;
-  const st = $('style').value || '1';
+  // стиль жизни можно передать в адресе: ?style=0|1|2 (тест для родителей ведёт с эконом-оценкой)
+  const st = $('style').value || (['0', '1', '2'].includes(params.get('style')) ? params.get('style') : '1');
   $('style').innerHTML = [['0', 'co_eco'], ['1', 'co_mid'], ['2', 'co_comf']].map(([v, k]) => `<option value="${v}">${t(k)}</option>`).join('');
   $('style').value = st;
   $('field').innerHTML = fieldOptions($('field').value || params.get('field') || '', T3('Не выбрано', 'Not selected', 'Tanlanmagan'));

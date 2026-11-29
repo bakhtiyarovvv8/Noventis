@@ -1036,3 +1036,26 @@ button.st-gap:hover { border-color: var(--gold); }
 .cn-course-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .cn-course-top b { font-size: 14px; }
 .cn-key { flex: none; font-size: 11px; color: var(--gold-2); border: 1px solid rgba(226,189,127,.45); border-radius: 999px; padding: 1px 8px; }
+
+/* ---------- тест для родителя «Что вы видите в ребёнке» (/parent) ---------- */
+.psy-h { margin: 0 0 14px; font-size: 18px; }
+.psy-bars { display: grid; gap: 8px; }
+.psy-bar { display: grid; grid-template-columns: 130px 1fr 44px; align-items: center; gap: 12px; font-size: 13px; color: var(--ink-2); }
+.psy-bar .bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.psy-bar .bar i { display: block; height: 100%; width: 0; background: var(--gold); border-radius: inherit; transition: width 1s var(--ease); }
+.psy-bar b { text-align: right; color: var(--gold-2); font-weight: 600; }
+.psy-types { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 16px; }
+.psy-type { border: 1px solid rgba(226,189,127,.4); border-radius: 12px; padding: 12px 14px; background: rgba(226,189,127,.06); }
+.psy-type b { display: block; color: var(--gold-2); margin-bottom: 4px; }
+.psy-type span { color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+.psy-scale { border-top: 1px solid var(--line); padding: 12px 0 4px; }
+.psy-scale:first-of-type { border-top: 0; padding-top: 0; }
+.psy-scale-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.psy-scale-top em { font-style: normal; font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ink-3); }
+.psy-high .psy-scale-top em { color: var(--ok); border-color: rgba(143,227,166,.5); }
+.psy-mid .psy-scale-top em { color: var(--gold-2); border-color: rgba(226,189,127,.55); }
+.psy-low .psy-scale-top em { color: #ffb98a; border-color: rgba(255,170,100,.55); }
+.psy-scale p { color: var(--ink-2); font-size: 14px; line-height: 1.55; margin: 6px 0 0; }
+.psy-list { margin: 8px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; line-height: 1.6; display: grid; gap: 8px; }
+.psy-list small { color: var(--ink-3); }
+@media (max-width: 600px) { .psy-bar { grid-template-columns: 100px 1fr 40px; } }
