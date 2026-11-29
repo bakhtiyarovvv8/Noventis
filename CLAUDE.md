@@ -29,6 +29,7 @@
 | `noventis-insta` | Instagram Noventis: фидбэк по постам и рилсам, ничего не публикует |
 
 Скилл `/noventis` (`.claude/skills/noventis/`) — вернуться в тему: читает этот файл, `docs/now.md`, журнал, git. Установка на Mac — `docs/setup-mac.md`.
+Скилл `/parent-psy` (`.claude/skills/parent-psy/`) — психологическая проверка теста для родителей (`parent-psy.js`, `parent-psy-ui.js`, тексты `adaptive-parent.js`): вопросы, шкалы, подсчёт, тон советов; `node .claude/skills/parent-psy/check.js` прогоняет портреты ребёнка. Запускать после правок этих файлов.
 
 Порядок: data и psychologist → backend → frontend → reviewer + observer (параллельно). Находки ревьюера и смотрителя чинит агент той зоны.
 
