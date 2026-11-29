@@ -116,7 +116,7 @@
     KZ: { docs: [...BASE, 'apostille', 'medical'], src: 'https://www.gov.kz', year: 2026,
       exam: { id: 'kz', t: T('Вступительное тестирование вуза и русский/казахский язык — уточнить', 'University entrance testing and Russian/Kazakh language — to confirm', 'Oliygoh kirish testi va rus/qozoq tili — aniqlashtirish kerak'), check: true, key: 'russian' },
       dl: { v: 'check', t: T('Обычно июнь–август', 'Usually June–August', 'Odatda iyun–avgust') } },
-    UZ: { docs: ['cert', 'passport'], src: 'https://uzbmb.uz', year: 2026,
+    UZ: { docs: ['cert'], src: 'https://uzbmb.uz', year: 2026,
       dl: { v: 'check', t: T('Государственные вузы: регистрация на тест uzbmb — лето; международные вузы Ташкента — приём до августа', 'State universities: uzbmb test registration in summer; international universities in Tashkent — admission until August', 'Davlat oliygohlari: uzbmb testiga yozilish — yozda; Toshkentdagi xalqaro oliygohlar — avgustgacha qabul') } },
   };
 
@@ -239,9 +239,9 @@
       const mx = maxBy(en, u => u[2])[2];
       items.push({ id: 'ielts', group: 'language', value: mx, toefl: toefl(mx), check: true,
         title: T(`Английский: IELTS Academic, ориентир ${mx}`, `English: IELTS Academic, benchmark ${mx}`, `Ingliz tili: IELTS Academic, mezon ${mx}`),
-        text: T(`Это ориентир (обычно требуемый или рекомендуемый балл), а не гарантия: точный официальный минимум у каждого вуза свой — уточнить. Берём самый высокий балл из ваших вузов. Вместо IELTS многие вузы принимают TOEFL iBT (примерно ${toefl(mx) || '—'} баллов) или Duolingo — уточнить у вуза.`,
-          `This is a benchmark (usually required or recommended score), not a guarantee: each university sets its own official minimum — check it. We take the highest score among your universities. Many accept TOEFL iBT (about ${toefl(mx) || '—'}) or Duolingo instead — check with the university.`,
-          `Bu mezon (odatda talab qilinadigan yoki tavsiya etiladigan ball), kafolat emas: rasmiy minimum har bir oliygohda alohida — aniqlang. Oliygohlaringiz ichida eng yuqori ball olinadi. Koʻpchilik IELTS oʻrniga TOEFL iBT (taxminan ${toefl(mx) || '—'}) yoki Duolingo qabul qiladi — oliygohdan aniqlang.`),
+        text: T(`Это ориентир (обычно требуемый или рекомендуемый балл), а не гарантия: точный официальный минимум у каждого вуза свой — уточнить.${U.length > 1 ? ' Берём самый высокий балл из ваших вузов.' : ''} Вместо IELTS многие вузы принимают TOEFL iBT (примерно ${toefl(mx) || '—'} баллов) или Duolingo — уточнить у вуза.`,
+          `This is a benchmark (usually required or recommended score), not a guarantee: each university sets its own official minimum — check it.${U.length > 1 ? ' We take the highest score among your universities.' : ''} Many accept TOEFL iBT (about ${toefl(mx) || '—'}) or Duolingo instead — check with the university.`,
+          `Bu mezon (odatda talab qilinadigan yoki tavsiya etiladigan ball), kafolat emas: rasmiy minimum har bir oliygohda alohida — aniqlang.${U.length > 1 ? ' Oliygohlaringiz ichida eng yuqori ball olinadi.' : ''} Koʻpchilik IELTS oʻrniga TOEFL iBT (taxminan ${toefl(mx) || '—'}) yoki Duolingo qabul qiladi — oliygohdan aniqlang.`),
         unis: en.map(u => u[0]), perUni: per(u => u[2], u => u[2]), courseKeys: ['ielts', 'toefl', 'english'] });
     }
     // экзамены: SAT
@@ -250,7 +250,8 @@
       const mx = maxBy(satReq, u => u[3])[3];
       items.push({ id: 'sat', group: 'exam', value: mx, check: true,
         title: T(`SAT: ориентир ${mx} из 1600 (средний балл поступивших)`, `SAT: benchmark ${mx} out of 1600 (typical admitted score)`, `SAT: mezon ${mx} (1600 dan, qabul qilinganlarning oʻrtacha bali)`),
-        text: T('Сдавать SAT нужно, но официального минимального балла у этих вузов нет: цифра — ориентир (средний балл поступивших). Берём самый высокий ориентир из списка; правило этого года — уточнить.', 'SAT is required, but these universities set no official minimum score: the number is a benchmark (typical admitted score). We take the highest in the list; this year’s policy — check.', 'SAT topshirish kerak, ammo bu oliygohlarda rasmiy minimal ball yoʻq: raqam — mezon (qabul qilinganlarning oʻrtacha bali). Roʻyxatdagi eng yuqorisi olinadi; joriy yil qoidasi — aniqlang.'),
+        text: U.length > 1 ? T('Сдавать SAT нужно, но официального минимального балла у этих вузов нет: цифра — ориентир (средний балл поступивших). Берём самый высокий ориентир из списка; правило этого года — уточнить.', 'SAT is required, but these universities set no official minimum score: the number is a benchmark (typical admitted score). We take the highest in the list; this year’s policy — check.', 'SAT topshirish kerak, ammo bu oliygohlarda rasmiy minimal ball yoʻq: raqam — mezon (qabul qilinganlarning oʻrtacha bali). Roʻyxatdagi eng yuqorisi olinadi; joriy yil qoidasi — aniqlang.')
+          : T('Сдавать SAT нужно, но официального минимального балла обычно нет: цифра — ориентир (средний балл поступивших). Правило этого года — уточнить на сайте вуза.', 'SAT is required, but there is usually no official minimum: the number is a benchmark (typical admitted score). Check this year’s policy on the university website.', 'SAT topshirish kerak, ammo odatda rasmiy minimal ball yoʻq: raqam — mezon (qabul qilinganlarning oʻrtacha bali). Joriy yil qoidasini oliygoh saytida aniqlang.'),
         unis: satReq.map(u => u[0]), perUni: per(u => u[6].split(' ').includes('sat') && u[3], u => u[3]), courseKeys: ['sat'] });
     }
     const satOpt = U.filter(u => u[3] && !u[6].split(' ').includes('sat'));
@@ -305,7 +306,8 @@
     const mxg =maxBy(U, u => u[4]);
     items.push({ id: 'gpa', group: 'grades', value: mxg[4], check: true,
       title: T(`Средний балл аттестата: ориентир ${mxg[4]} из 5`, `School certificate average: benchmark ${mxg[4]} out of 5`, `Attestat oʻrtacha bali: mezon ${mxg[4]} (5 dan)`),
-      text: T('Ориентир по самому требовательному вузу из списка; точные пороги у вузов свои.', 'A benchmark from the most selective university on the list; exact thresholds differ.', 'Roʻyxatdagi eng talabchan oliygoh boʻyicha mezon; aniq chegaralar har xil.'),
+      text: U.length > 1 ? T('Ориентир по самому требовательному вузу из списка; точные пороги у вузов свои.', 'A benchmark from the most selective university on the list; exact thresholds differ.', 'Roʻyxatdagi eng talabchan oliygoh boʻyicha mezon; aniq chegaralar har xil.')
+        : T('Ориентир, а не официальный порог: точные требования — на сайте вуза.', 'A benchmark, not an official threshold: exact requirements are on the university website.', 'Mezon, rasmiy chegara emas: aniq talablar — oliygoh saytida.'),
       unis: U.map(u => u[0]), perUni: per(() => true, u => u[4]), courseKeys: [] });
     // документы — без повторов
     const needDocs = {};
@@ -348,7 +350,7 @@
   // Пометок demo нет. Пустое поле = в открытых источниках не найдено.
   const TAS = T('Ташкент', 'Tashkent', 'Toshkent');
   const C = (id, name, o) => ({ id, name: T(name, name, name), city: TAS, address: o.address || null, phones: o.phones || [], phone: (o.phones || [])[0] || '',
-    phoneNote: o.phoneNote || null, instagram: o.instagram || '', telegram: o.telegram || '', website: o.website || '', src: o.src, srcType: o.srcType || 'official', checked: '2026-11' });
+    phoneNote: o.phoneNote || null, instagram: o.instagram || '', telegram: o.telegram || '', website: o.website || '', src: o.src, srcType: o.srcType || 'official', checked: '2026-11', ...(o.leadForm === true ? { leadForm: true } : {}) });
   const CENTERS = [
     C('c01', "King's Academy", { address: T('Юнусабад, Кашгар C-4 (у метро Абдулла Кодирий); ул. Буюк Ипак Йули, 77; Юнусабад-19, дом 44 (у базара Сайрам)', 'Yunusabad, Kashgar C-4 (near Abdulla Qodiriy metro); Buyuk Ipak Yuli St 77; Yunusabad-19, bldg 44 (near Sayram bazaar)', 'Yunusobod, Qashgʻar C-4 (Abdulla Qodiriy metrosi yonida); Buyuk Ipak Yoʻli 77; Yunusobod-19, 44-uy (Sayram bozori yonida)'),
       phones: ['+998 90 900 79 66', '+998 94 413 09 00', '+998 99 225 88 88'], instagram: 'https://www.instagram.com/kingsacademy_uz_official_/', telegram: 'https://t.me/kings_channel', website: 'https://kings.uz', src: 'https://kings.uz/en/' }),

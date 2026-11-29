@@ -150,12 +150,13 @@ function drawStats(body) {
     h('tr', {}, h('td', { text: c.title }), h('td', { class: 'n', text: num(c.views) }), h('td', { class: 'n', text: num(c.contacts) }),
       h('td', { text: CHANNELS.filter(k => c.channels && c.channels[k]).map(k => `${chName(k)} ${c.channels[k]}`).join(' · ') || '—' })));
   body.replaceChildren(
+    codeBox(),
     h('div', { class: 'adm-row' }, h('h2', { text: T3('Показы и клики', 'Views and clicks', 'Koʻrishlar va bosishlar') }), periods),
     h('div', { class: 'adm-cards' },
       card(T3('Показы курсов', 'Course views', 'Kurs koʻrishlari'), num(tot.views), T3('карточка курса попала на экран', 'a course card was shown on screen', 'kurs kartochkasi ekranda koʻrsatildi')),
       card(T3('Клики по контактам', 'Contact clicks', 'Aloqa boʻyicha bosishlar'), num(tot.contacts), T3('звонок, Instagram, Telegram, сайт', 'phone, Instagram, Telegram, website', 'qoʻngʻiroq, Instagram, Telegram, sayt')),
       card(T3('Клики на 100 показов', 'Clicks per 100 views', '100 koʻrishga bosishlar'), String(ctr).replace('.', LANG === 'en' ? '.' : ',')),
-      card(T3('Заявки (с нашей формы)', 'Leads (our form)', 'Arizalar (bizning forma)'), num(tot.leads), T3('форма записи сейчас отключена', 'the sign-up form is currently off', 'yozilish formasi hozir oʻchirilgan'))),
+      card(T3('Заявки (с нашей формы)', 'Leads (our form)', 'Arizalar (bizning forma)'), num(tot.leads), T3('запись через сайт — для центров-партнёров', 'website sign-up — for partner centres', 'sayt orqali yozilish — hamkor markazlar uchun'))),
     h('div', { class: 'adm-sec' },
       h('div', { class: 'adm-legend' },
         h('span', {}, h('i', { class: 'lg-v' }), T3('Показы', 'Views', 'Koʻrishlar')),
@@ -171,6 +172,26 @@ function drawStats(body) {
         h('thead', {}, h('tr', {}, [T3('Курс', 'Course', 'Kurs'), T3('Показы', 'Views', 'Koʻrishlar'), T3('Клики', 'Clicks', 'Bosishlar'), T3('Каналы', 'Channels', 'Kanallar')].map(x => h('th', { text: x })))),
         h('tbody', {}, courseRows))) : h('p', { class: 'adm-note', text: '—' })));
   drawChart(chartBox, d.byDay || []);
+}
+
+// проверка кода Noventis (NV-XXXXXX): клиент называет код — видно, нажимал ли он контакт вашего центра на нашем сайте
+function codeBox() {
+  const inp = h('input', { class: 'input', placeholder: 'NV-1A2B3C', maxlength: '9', autocomplete: 'off', 'aria-label': T3('Код Noventis', 'Noventis code', 'Noventis kodi') });
+  const msg = formMsg();
+  const go = async e => {
+    e.preventDefault();
+    const c = inp.value.trim().toUpperCase().replace(/^NV(?!-)/, 'NV-');
+    if (!/^NV-[0-9A-F]{6}$/.test(c)) return setMsg(msg, false, T3('Код выглядит так: NV-1A2B3C', 'A code looks like NV-1A2B3C', 'Kod shunday koʻrinadi: NV-1A2B3C'));
+    const r = await call('/api/center/code?c=' + encodeURIComponent(c));
+    if (!guard(r)) return;
+    if (!r.ok) return setMsg(msg, false, errText(r));
+    if (!r.data.found) return setMsg(msg, false, T3('Этот код не нажимал контакты вашего центра на Noventis за последние 180 дней.', 'This code has not clicked your centre’s contacts on Noventis in the last 180 days.', 'Bu kod soʻnggi 180 kunda Noventis da markazingiz kontaktlarini bosmagan.'));
+    setMsg(msg, true, T3('Клиент от Noventis', 'Client from Noventis', 'Noventis mijozi') + ': ' + r.data.day + ' · ' + chName(r.data.channel) + (r.data.course ? ' · ' + r.data.course : ''));
+  };
+  return h('form', { class: 'adm-sec cc-code', onsubmit: go },
+    h('h2', { text: T3('Проверить код Noventis', 'Check a Noventis code', 'Noventis kodini tekshirish') }),
+    h('p', { class: 'adm-note', text: T3('Клиент называет код вида NV-1A2B3C — проверьте, пришёл ли он от Noventis.', 'The client names a code like NV-1A2B3C — check whether they came from Noventis.', 'Mijoz NV-1A2B3C koʻrinishidagi kodni aytadi — u Noventis orqali kelganini tekshiring.') }),
+    h('div', { class: 'cc-code-row' }, inp, h('button', { type: 'submit', class: 'btn btn-gold', text: T3('Проверить', 'Check', 'Tekshirish') })), msg);
 }
 
 // простой SVG-график: показы (золото, с заливкой) и клики по контактам (бирюза); подсказка по наведению / касанию

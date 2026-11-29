@@ -304,6 +304,7 @@ function renderNavAuth() {
   } else {
     box.innerHTML = `<a class="btn btn-ghost" href="/auth" data-i18n="nav_login">${t('nav_login')}</a>`;
   }
+  document.dispatchEvent(new CustomEvent('authchange'));   // меню ☰ обновляет пункт «Войти / Кабинет»
 }
 
 async function logout() {
@@ -442,9 +443,55 @@ function visitRetry() {
 // после отрисовки (не блокируем страницу); из bfcache (pageshow persisted) повторно не шлём
 if (document.readyState === 'complete') setTimeout(sendVisit, 0); else addEventListener('load', () => setTimeout(sendVisit, 0), { once: true });
 
+// ---------- меню для телефона и планшета (≤1000px верхнее меню скрыто) ----------
+// Кнопка ☰ в шапке открывает лист со всеми разделами. Пункты — один список для всех страниц (скрытые разделы не показываем).
+const NAV_ITEMS = [
+  ['/test', () => tx({ ru: 'Пройти тест', en: 'Take the test', uz: 'Testdan oʻtish' })],
+  ['/tools', () => t('nav_tools')], ['/catalog', () => t('nav_unis')], ['/start', () => t('nav_start')],
+  ['/parent', () => t('nav_parents')], ['/centers', () => t('nav_centers')],
+  ['/path', () => tx({ ru: 'Конвейер поступления', en: 'Admission pipeline', uz: 'Qabul konveyeri' })],
+  ['/compare', () => t('nav_compare')], ['/grades', () => t('nav_grades')], ['/roadmap', () => t('nav_roadmap')],
+];
+function mountBurger() {
+  const right = document.querySelector('.nav .nav-right');
+  if (!right || document.querySelector('.nav-burger')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'nav-burger';
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-controls', 'nav-sheet');
+  btn.innerHTML = '<span></span><span></span><span></span>';
+  right.appendChild(btn);
+  const sheet = document.createElement('div');
+  sheet.className = 'nav-sheet';
+  sheet.id = 'nav-sheet';
+  sheet.hidden = true;
+  document.body.appendChild(sheet);
+  const here = location.pathname.replace(/\.html$|\/+$/g, '') || '/';
+  const paint = () => {
+    btn.setAttribute('aria-label', tx({ ru: 'Меню', en: 'Menu', uz: 'Menyu' }));
+    sheet.innerHTML = `<nav>${NAV_ITEMS.filter(([h]) => !isHidden(h.slice(1))).map(([h, n]) =>
+      `<a href="${h}"${here === h ? ' aria-current="page"' : ''}>${escapeHtml(n())}</a>`).join('')}
+      <a class="nav-sheet-acc" href="${ME ? '/profile' : '/auth'}">${escapeHtml(ME ? t('nav_profile') : t('nav_login'))}</a></nav>`;
+  };
+  const open = on => {
+    sheet.hidden = !on;
+    btn.setAttribute('aria-expanded', String(on));
+    document.documentElement.classList.toggle('sheet-open', on);
+  };
+  paint();
+  btn.addEventListener('click', () => open(sheet.hidden));
+  sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('a')) open(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { open(false); btn.focus(); } });
+  addEventListener('resize', () => { if (innerWidth > 1000 && !sheet.hidden) open(false); }, { passive: true });
+  document.addEventListener('langchange', paint);
+  document.addEventListener('authchange', paint);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.lang-toggle button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
   applyI18n();
+  mountBurger();
   const nav = document.querySelector('.nav');
   if (nav) {
     const onScroll = () => nav.classList.toggle('scrolled', scrollY > 30);

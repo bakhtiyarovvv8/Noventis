@@ -971,3 +971,39 @@ test('за Cloudflare новые маршруты требуют подпись 
   assert.ok(!/pathname\.(startsWith|match|includes)|switch\s*\(/.test(fn), 'прокси не фильтрует маршруты');
   assert.ok(fn.includes('request.arrayBuffer()') && fn.includes('url.search'), 'тело и query пересылаются');
 });
+
+test('код Noventis: клик по контакту запоминается, центр видит только свои коды; catalog-overrides отдаёт leadForm', async () => {
+  const ip = '203.0.113.95';
+  const cab = await centerLogin(ip, 'c06', 'code-c06@test.uz');
+  const other = await centerLogin('203.0.113.96', 'c07', 'code-c07@test.uz');
+  assert.equal((await track(ip, { type: 'contact', centerId: 'c06', channel: 'phone', code: 'NV-1A2B3C' })).status, 204);
+  assert.equal((await track(ip, { type: 'view', centerId: 'c06', code: 'NV-FFFFFF' })).status, 204, 'показ код не запоминает');
+  assert.equal((await track(ip, { type: 'contact', centerId: 'c06', channel: 'telegram', code: 'bad' })).status, 204, 'кривой код молча игнорируется');
+  const chk = (cookie, c, from = ip) => call(LEADS, '/api/center/code?c=' + encodeURIComponent(c), { headers: via(from), cookie });
+  const ok = await chk(cab.cookie, 'nv-1a2b3c');
+  assert.equal(ok.status, 200); assert.equal(ok.data.found, true); assert.equal(ok.data.channel, 'phone');
+  assert.equal((await chk(cab.cookie, 'NV-FFFFFF')).data.found, false);
+  assert.equal((await chk(other.cookie, 'NV-1A2B3C', '203.0.113.96')).data.found, false, 'другой центр чужие коды не видит');
+  assert.equal((await chk(cab.cookie, 'NV-12')).status, 400);
+  assert.equal((await call(LEADS, '/api/center/code?c=NV-1A2B3C', { headers: via(ip) })).status, 401, 'без входа центра — 401');
+  const ov = await call(LEADS, '/api/catalog-overrides', { headers: via(ip) });
+  assert.ok(Array.isArray(ov.data.leadForm) && ov.data.leadForm.includes('c01'), 'центры с записью через сайт видны фронту');
+});
+
+test('конвейер: доски хранятся у своего пользователя, ввод проверяется', async () => {
+  const a = await call(LOCAL, '/api/register', { method: 'POST', body: { name: 'Конвейер А', email: uniq('kva'), password: '12345678' } });
+  const b = await call(LOCAL, '/api/register', { method: 'POST', body: { name: 'Конвейер Б', email: uniq('kvb'), password: '12345678' } });
+  assert.equal((await call(LOCAL, '/api/path')).status, 401);
+  assert.equal((await call(LOCAL, '/api/path', { cookie: a.cookie })).data.path, null);
+  const path = { cur: 'US|MIT', boards: { 'US|MIT': { field: 'it', at: 1700000000000, cols: { ielts: 'done', site: 'doing', junk: 'check' } } } };
+  assert.equal((await call(LOCAL, '/api/path', { method: 'PUT', cookie: a.cookie, body: { path } })).status, 200);
+  const got = (await call(LOCAL, '/api/path', { cookie: a.cookie })).data.path;
+  assert.equal(got.boards['US|MIT'].cols.ielts, 'done'); assert.equal(got.cur, 'US|MIT');
+  assert.equal((await call(LOCAL, '/api/path', { cookie: b.cookie })).data.path, null, 'чужие доски не видны');
+  const bad = async p => assert.equal((await call(LOCAL, '/api/path', { method: 'PUT', cookie: a.cookie, body: { path: p } })).status, 400);
+  await bad(null);
+  await bad({ boards: { 'US|MIT': { cols: { ielts: 'finished' } } } });               // неизвестная колонка
+  await bad({ boards: { 'mit': { cols: {} } } });                                      // ключ не «CC|вуз»
+  await bad({ boards: Object.fromEntries(Array.from({ length: 11 }, (_, i) => ['US|U' + i, { cols: {} }])) });   // больше 10 досок
+  await bad({ boards: { 'US|MIT': { cols: { 'bad id!': 'done' } } } });
+});

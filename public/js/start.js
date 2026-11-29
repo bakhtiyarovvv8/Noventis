@@ -16,8 +16,7 @@ let CRS = [];           // курсы по пунктам
 let COURSE_BY_ID = {};
 
 // Наша форма заявки для бесплатных центров Ташкента отключена: у карточки курса — контакты центра.
-// Код формы (openForm, leadPayload) остаётся для будущих платных центров; чтобы вернуть кнопку «Записаться» — поставь true.
-const LEAD_FORM = false;
+// Кнопка «Записаться» — только у центров-партнёров (leadOn в courses-ui.js: флаг leadForm в каталоге или LEAD_FORM_CENTERS на сервере).
 const SC = { edit: false, err: '' };   // форма баллов для шанса поступления
 
 const usd = v => '$' + Math.round(v).toLocaleString(locale());
@@ -135,7 +134,7 @@ function uniCardHtml(u) {
   const fitTag = u.fit === 'direct' ? X('профильный', 'strong in this field', 'profilli')
     : u.fit === 'area' ? X('близкая область', 'related area', 'yaqin soha') : X('не профильный', 'not specialised', 'profilsiz');
   return `<div class="uni uni-top ${u.profile ? '' : 'st-off'}">
-    <div class="meta"><b>${escapeHtml(nm(u.name))}</b>
+    <div class="meta"><b>${(() => { const r = findUni(u.name, u.cc); return r && typeof uniSlug === 'function' ? `<a class="uni-link" href="/u/${uniSlug(r)}">${escapeHtml(nm(u.name))}</a>` : escapeHtml(nm(u.name)); })()}</b>
       <span>${escapeHtml(tx(u.summary))}</span>
       <div class="uni-tags"><em class="${u.profile ? 'st-ok' : 'st-warn'}">${fitTag}</em></div>${chanceHtml(u)}</div>
     <div class="uni-price"><b>${usd(u.tuitionUsd)}</b><small>${X('обучение в год', 'tuition / year', 'yillik oʻqish')}</small></div>
@@ -199,9 +198,9 @@ function coursesBlock() {
   if (!CRS.length) return `<div class="st-block"><h2 class="st-h"><span class="st-n">5</span>${X('Курсы', 'Courses', 'Kurslar')}</h2><div class="empty">${X('Для этих пунктов курсов пока нет.', 'No courses for these items yet.', 'Bu bandlar uchun kurslar hozircha yoʻq.')}</div></div>`;
   const seenKey = new Set();
   return `<div class="st-block" id="st-courses"><h2 class="st-h"><span class="st-n">5</span>${X('Курсы учебных центров Ташкента', 'Courses from learning centres in Tashkent', 'Toshkent oʻquv markazlari kurslari')}</h2>
-    <p class="note" style="margin-top:0">${X('Реальные центры Ташкента: контакты — из открытых источников (сайты центров, справочники), цена — где центр её публикует. Мы не принимаем заявки — позвони или напиши центру напрямую и уточни актуальную цену и расписание.', 'Real centres in Tashkent: contacts come from open sources (centre websites, directories), prices where the centre publishes them. We do not take applications — call or message the centre directly and confirm the current price and schedule.', 'Toshkentdagi haqiqiy markazlar: aloqa — ochiq manbalardan (markaz saytlari, maʼlumotnomalar), narx — markaz uni eʼlon qilgan joyda. Biz ariza qabul qilmaymiz — markazga oʻzingiz qoʻngʻiroq qiling yoki yozing, joriy narx va jadvalni aniqlang.')}</p>
+    <p class="note" style="margin-top:0">${X('Реальные центры Ташкента: контакты — из открытых источников (сайты центров, справочники), цена — где центр её публикует. Позвони или напиши центру и уточни актуальную цену и расписание; у центров-партнёров можно записаться прямо здесь.', 'Real centres in Tashkent: contacts come from open sources (centre websites, directories), prices where the centre publishes them. Call or message the centre to confirm the current price and schedule; with partner centres you can sign up right here.', 'Toshkentdagi haqiqiy markazlar: aloqa — ochiq manbalardan (markaz saytlari, maʼlumotnomalar), narx — markaz uni eʼlon qilgan joyda. Joriy narx va jadvalni aniqlash uchun markazga qoʻngʻiroq qiling yoki yozing; hamkor markazlarga shu yerning oʻzida yozilish mumkin.')}</p>
     ${CRS.map(g => { const id = g.courseKey && !seenKey.has(g.courseKey) ? (seenKey.add(g.courseKey), ` id="st-ck-${g.courseKey}"`) : '';
-      return `<div class="st-group"${id}><h3>${escapeHtml(tx(g.itemTitle))}</h3><div class="st-courses">${g.courses.map(c => courseHtml(c, LEAD_FORM)).join('')}</div></div>`; }).join('')}</div>`;
+      return `<div class="st-group"${id}><h3>${escapeHtml(tx(g.itemTitle))}</h3><div class="st-courses">${g.courses.map(c => courseHtml(c, leadOn(c))).join('')}</div></div>`; }).join('')}</div>`;
 }
 
 function render() {
@@ -260,7 +259,7 @@ app.addEventListener('click', e => {
   const tr = e.target.closest('[data-track]');
   if (tr) { sendTrack({ type: 'contact', centerId: tr.dataset.center, courseId: tr.dataset.courseId, channel: tr.dataset.track }); return; }
   const b = e.target.closest('[data-course]');
-  if (LEAD_FORM && b) openForm(COURSE_BY_ID[b.dataset.course]);
+  if (b && COURSE_BY_ID[b.dataset.course] && leadOn(COURSE_BY_ID[b.dataset.course])) openForm(COURSE_BY_ID[b.dataset.course]);
 });
 // форма баллов для шанса поступления: сохраняем туда же, откуда читает /chances
 app.addEventListener('submit', e => {
@@ -282,13 +281,6 @@ document.addEventListener('langchange', () => { if (!document.querySelector('.mo
 document.addEventListener('favchange', () => paintHearts());
 
 // ---------- запись на курс ----------
-const ERR = {
-  name_invalid: () => X('Введите имя (от 2 до 60 символов)', 'Enter your name (2 to 60 characters)', 'Ismingizni kiriting (2 dan 60 gacha belgi)'),
-  phone_invalid: () => X('Введите номер в формате +998 90 123 45 67', 'Enter a number like +998 90 123 45 67', 'Raqamni +998 90 123 45 67 koʻrinishida kiriting'),
-  city_invalid: () => X('Введите город (от 2 до 60 символов)', 'Enter your city (2 to 60 characters)', 'Shaharni kiriting (2 dan 60 gacha belgi)'),
-};
-const FIELD_OF_ERR = { name_invalid: 'name', phone_invalid: 'phone', city_invalid: 'city' };
-
 function leadPayload(course, v) {
   const unis = shownUnis().map(u => ({ name: u.name, cc: u.cc }));
   // сервер принимает до 4 КБ на поле — режем список вузов, если стран очень много
@@ -305,55 +297,13 @@ function leadPayload(course, v) {
 
 function openForm(course) {
   if (!course) return;
-  const back = document.createElement('div');
-  back.className = 'modal-back';
-  const auto = [
-    [X('Курс', 'Course', 'Kurs'), tx(course.title)], [X('Центр', 'Centre', 'Markaz'), tx(course.center.name)],
-    [X('Направление', 'Field', 'Yoʻnalish'), fname(ST.field)],
-    [X('Страны', 'Countries', 'Davlatlar'), ST.countries.map(cname).join(', ')],
-    [X('Вузы', 'Universities', 'Oliygohlar'), shownUnis().map(u => nm(u.name)).join(', ')],
-  ];
-  back.innerHTML = `<div class="modal st-modal" role="dialog" aria-modal="true"><h3>${X('Запись на курс', 'Sign up for the course', 'Kursga yozilish')}</h3>
-    <form id="st-form" novalidate>
-      <label class="calc-field"><span>${X('Имя', 'Name', 'Ism')}</span><input class="input" name="name" autocomplete="name" maxlength="60" value="${escapeHtml(ME ? ME.name : '')}"><small class="st-err" data-e="name"></small></label>
-      <label class="calc-field"><span>${X('Телефон', 'Phone', 'Telefon')}</span><input class="input" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" placeholder="+998 90 123 45 67" value="+998 "><small class="st-err" data-e="phone"></small></label>
-      <label class="calc-field"><span>${X('Город', 'City', 'Shahar')}</span><input class="input" name="city" autocomplete="address-level2" maxlength="60"><small class="st-err" data-e="city"></small></label>
-      <dl class="st-auto">${auto.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(v)}</dd>`).join('')}</dl>
-      <p class="st-err" id="st-gen" role="alert"></p>
-      <div class="row"><button type="submit" class="btn btn-gold" id="st-send">${X('Отправить заявку', 'Send request', 'Ariza yuborish')}</button><button type="button" class="btn btn-ghost" data-close>${t('cancel')}</button></div>
-    </form></div>`;
-  const close = () => { back.remove(); removeEventListener('keydown', onKey); };
-  const onKey = e => { if (e.key === 'Escape') close(); };
-  addEventListener('keydown', onKey);
-  back.addEventListener('click', e => { if (e.target === back || e.target.closest('[data-close]')) close(); });
-  document.body.appendChild(back);
-  const form = back.querySelector('#st-form');
-  form.name.focus();
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
-    back.querySelectorAll('.st-err').forEach(el => { el.textContent = ''; });
-    const btn = back.querySelector('#st-send');
-    if (btn.disabled) return;
-    const btnText = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = X('Отправляем…', 'Sending…', 'Yuborilmoqda…');
-    const r = await api('/api/leads', { method: 'POST', body: leadPayload(course, { name: form.name.value.trim(), phone: form.phone.value.trim(), city: form.city.value.trim() }) }).catch(() => ({ ok: false, status: 0, data: {} }));
-    btn.disabled = false;
-    btn.textContent = btnText;
-    if (r.ok) {
-      back.querySelector('.modal').innerHTML = `<h3>${X('Заявка сохранена', 'Request saved', 'Ariza saqlandi')}</h3>
-        <p>${X('Заявка сохранена, мы передадим её центру.', 'Request saved, we will pass it to the centre.', 'Ariza saqlandi, uni markazga topshiramiz.')}</p>
-        <div class="row">${ME ? `<a class="btn btn-ghost" href="/profile#leads">${X('Мои заявки', 'My requests', 'Arizalarim')}</a>` : ''}<button type="button" class="btn btn-gold" data-close>${X('Готово', 'Done', 'Tayyor')}</button></div>`;
-      return;
-    }
-    const code = r.data && r.data.error;
-    if (r.status === 429 && r.data.message) { back.querySelector('#st-gen').textContent = r.data.message; return; }
-    if (FIELD_OF_ERR[code]) { back.querySelector(`[data-e="${FIELD_OF_ERR[code]}"]`).textContent = ERR[code](); form[FIELD_OF_ERR[code]].focus(); return; }
-    back.querySelector('#st-gen').textContent = code === 'field_too_large'
-      ? X('Слишком много данных: выбери меньше стран.', 'Too much data: pick fewer countries.', 'Maʼlumot juda koʻp: kamroq davlat tanlang.')
-      : code === 'course_invalid'
-      ? X('Курс не найден, обновите страницу.', 'Course not found, please refresh the page.', 'Kurs topilmadi, sahifani yangilang.')
-      : t(r.status === 429 ? 'err_too_many' : 'err_server');
+  openLeadForm(course, {
+    auto: [
+      [X('Направление', 'Field', 'Yoʻnalish'), fname(ST.field)],
+      [X('Страны', 'Countries', 'Davlatlar'), ST.countries.map(cname).join(', ')],
+      [X('Вузы', 'Universities', 'Oliygohlar'), shownUnis().map(u => nm(u.name)).join(', ')],
+    ],
+    payload: v => leadPayload(course, v),
   });
 }
 
@@ -364,7 +314,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // правки центров: если пришли — перерисовываем курсы; если API недоступен — остаётся каталог
   loadOverrides().then(() => {
     // правок нет — страница уже нарисована на каталоге, второй render не нужен
-    const has = OVR && (Object.keys(OVR.centers).length || Object.keys(OVR.courses).length);
+    const has = OVR && (Object.keys(OVR.centers).length || Object.keys(OVR.courses).length || OVR.leadForm.length);
     if (has && !document.querySelector('.modal-back')) render();
   });
   // вход и последний результат теста — в фоне; когда придут, дорисовываем

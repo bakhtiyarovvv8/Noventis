@@ -70,6 +70,12 @@ const ready = db.batch([
     data TEXT NOT NULL,
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
+  // конвейер поступления (/path): доски пользователя { cur, boards: { 'CC|вуз': { field, at, cols: { задача: колонка } } } }, до 10 досок
+  `CREATE TABLE IF NOT EXISTS path_boards (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    data TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
   // календарь: только то, что пользователь добавил сам (из плана или вручную)
   `CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -166,6 +172,15 @@ const ready = db.batch([
   'CREATE INDEX IF NOT EXISTS roadmaps_user ON roadmaps(user_id, id)',
   // статистика центров агрегатами по дням: одна строка на (центр, курс, тип, канал, день), count растёт.
   // type: view | contact; channel — только у contact (phone | instagram | telegram | website), иначе ''; course_id '' — показ/клик центра без курса
+  // код Noventis (NV-XXXXXX, из id браузера): человек нажал контакт центра — центр может проверить код клиента в кабинете. Первый клик по центру
+  `CREATE TABLE IF NOT EXISTS referrals (
+    code TEXT NOT NULL,
+    center_id TEXT NOT NULL,
+    course_id TEXT NOT NULL DEFAULT '',
+    channel TEXT NOT NULL DEFAULT '',
+    day TEXT NOT NULL,
+    PRIMARY KEY (code, center_id)
+  )`,
   `CREATE TABLE IF NOT EXISTS center_stats (
     center_id TEXT NOT NULL,
     course_id TEXT NOT NULL DEFAULT '',
@@ -187,6 +202,7 @@ const ready = db.batch([
     last_login TEXT
   )`,
   'CREATE INDEX IF NOT EXISTS center_users_center ON center_users(center_id)',
+  'CREATE INDEX IF NOT EXISTS referrals_day ON referrals(day)',
   `CREATE TABLE IF NOT EXISTS center_sessions (
     token TEXT PRIMARY KEY,
     center_user_id INTEGER NOT NULL REFERENCES center_users(id) ON DELETE CASCADE,
@@ -345,6 +361,32 @@ function catalog() {
   };
   return catalogCache;
 }
+const REF_CODE_RE = /^NV-[0-9A-F]{6}$/;
+const refHits = new Map(), codeCheckHits = new Map();   // лимиты: запись кода с IP — 120/ч, проверка кода центром — 60/ч
+// доски конвейера: проверяем форму и размер; лишнее отбрасываем. null — неверный ввод
+const PATH_COLS = new Set(['todo', 'doing', 'check', 'done']);
+function cleanPath(p) {
+  if (!isPlainObject(p) || !isPlainObject(p.boards)) return null;
+  const keys = Object.keys(p.boards);
+  if (keys.length > 10) return null;
+  const boards = {};
+  for (const k of keys) {
+    const b = p.boards[k];
+    if (typeof k !== 'string' || k.length > 200 || !/^[A-Z]{2}\|/.test(k) || !isPlainObject(b) || !isPlainObject(b.cols)) return null;
+    const cols = {};
+    const ids = Object.keys(b.cols);
+    if (ids.length > 80) return null;
+    for (const id of ids) { if (!/^[a-z0-9_]{1,40}$/.test(id) || !PATH_COLS.has(b.cols[id])) return null; cols[id] = b.cols[id]; }
+    boards[k] = { field: typeof b.field === 'string' && /^[a-z0-9_]{0,30}$/.test(b.field) ? b.field : '', at: Number.isFinite(b.at) ? Math.floor(b.at) : 0, cols };
+  }
+  const cur = typeof p.cur === 'string' && p.cur.length <= 200 ? p.cur : '';
+  return { cur, boards };
+}
+// центры с записью через сайт: флаг leadForm: true у центра в каталоге или переменная LEAD_FORM_CENTERS=c01,c02 (без правки каталога)
+function leadFormCenters() {
+  const env = new Set(str(process.env.LEAD_FORM_CENTERS).split(',').map(s => s.trim()).filter(Boolean));
+  return [...catalog().centers.values()].filter(c => c.raw.leadForm === true || env.has(c.id)).map(c => c.id);
+}
 // убираем невидимые и управляющие символы, затем trim
 const cleanText = v => str(v).replace(/[\p{Cc}\p{Cf}​-‏⁠﻿]/gu, '').trim();
 // +998 и 9 цифр; пробелы, дефисы, скобки допускаются; возвращает +998XXXXXXXXX или ''
@@ -427,6 +469,7 @@ function visitPath(v) {
   if (p.length > 100) return '';
   p = p.replace(/\.html$/, '').replace(/\/+$/, '');
   if (p === '' || p === '/index') p = '/';
+  if (/^\/u\/[a-z0-9-]{1,120}$/.test(p)) return '/u';   // страницы вузов считаем одной строкой
   return VISIT_PATHS.has(p) ? p : '';
 }
 function visitDevice(ua) {
@@ -824,6 +867,12 @@ async function api(req, res, url) {
     const ch = type === 'contact' ? channel : '';
     // vid (id браузера из localStorage) различает людей за общим IP оператора; без него — по IP
     const vid = typeof b.vid === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(b.vid) ? b.vid : '';
+    // код Noventis — до общего лимита (за одним IP оператора сидят сотни людей); вставка идемпотентна, свой мягкий лимит на IP
+    const code = str(b.code).toUpperCase();
+    if (type === 'contact' && REF_CODE_RE.test(code) && !visitCount(refHits, ip, 120)) {
+      await run(`INSERT INTO referrals (code, center_id, course_id, channel, day) VALUES (?, ?, ?, ?, date('now', '+5 hours'))
+        ON CONFLICT (code, center_id) DO NOTHING`, code, centerId, courseId, ch);
+    }
     if (!trackAllowed(ip, [ip, vid, centerId, courseId, type, ch].join('|'), type)) return noContent(res);
     await run(`INSERT INTO center_stats (center_id, course_id, type, channel, day, n) VALUES (?, ?, ?, ?, date('now', '+5 hours'), 1)
       ON CONFLICT (center_id, course_id, type, channel, day) DO UPDATE SET n = n + 1`, centerId, courseId, type, ch);
@@ -833,7 +882,8 @@ async function api(req, res, url) {
   // Правки центров поверх start-data.js: { centers: { c01: {phones, phone, instagram, telegram, website, address} }, courses: { k01: {...} } }.
   // Значение поля заменяет поле каталога целиком; null — поля нет; courses[...].hidden: true — курс скрыт. Кэш 60 секунд.
   if (route === 'GET /api/catalog-overrides') {
-    const data = await catalogOverrides();
+    // leadForm — центры, у которых работает запись через сайт (флаг leadForm в каталоге или LEAD_FORM_CENTERS); фронт показывает кнопку «Записаться» только им
+    const data = { ...(await catalogOverrides()), leadForm: leadFormCenters() };
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' });
     return res.end(JSON.stringify(data));
   }
@@ -1143,6 +1193,16 @@ async function api(req, res, url) {
     const myCourses = [...cat.courses.values()].filter(c => c.centerId === centerId);
 
     if (route === 'GET /api/center/me') return json(res, 200, { email: cu.email, center: { id: centerId, name: center.name } });
+    // проверка кода Noventis: нажимал ли человек с этим кодом контакт этого центра (только свой центр; другие центры не видны)
+    if (route === 'GET /api/center/code') {
+      if (visitCount(codeCheckHits, 'c' + centerId, 60)) return json(res, 429, { error: 'too_many' });
+      const code = str(url.searchParams.get('c')).trim().toUpperCase();
+      if (!REF_CODE_RE.test(code)) return json(res, 400, { error: 'code_invalid' });
+      const r = await one('SELECT course_id, channel, day FROM referrals WHERE code = ? AND center_id = ?', code, centerId);
+      if (!r) return json(res, 200, { found: false });
+      const c = r.course_id ? cat.courses.get(r.course_id) : null;
+      return json(res, 200, { found: true, day: r.day, channel: r.channel, course: c ? c.title : null });
+    }
 
     // показы и клики за период (до 90 дней): по дням, по курсам, по каналам
     if (route === 'GET /api/center/stats') {
@@ -1277,8 +1337,7 @@ async function api(req, res, url) {
     const course = cat.courses.get(courseId), center = cat.centers.get(centerId);
     if (!course || !center || course.centerId !== center.id) return json(res, 400, { error: 'course_invalid' });
     // включается флагом leadForm: true у центра в каталоге или переменной LEAD_FORM_CENTERS=c01,c02 (без правки каталога)
-    const formOn = new Set(str(process.env.LEAD_FORM_CENTERS).split(',').map(s => s.trim()).filter(Boolean));
-    if (center.raw.leadForm !== true && !formOn.has(center.id)) return json(res, 403, { error: 'lead_form_off' });   // по брифу своей формы для бесплатных центров нет
+    if (!leadFormCenters().includes(center.id)) return json(res, 403, { error: 'lead_form_off' });   // по брифу своей формы для бесплатных центров нет
     const fieldId = idOf(b.field);
     const field = cat.fields.has(fieldId) ? fieldId : null;
     // на пару IP + телефон — 5 в час; на IP целиком — мягкий потолок 60 в час (за одним IP сидят сотни людей)
@@ -1522,6 +1581,20 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true });
   }
 
+  // ---------- конвейер поступления ----------
+  if (route === 'GET /api/path') {
+    const row = await one('SELECT data FROM path_boards WHERE user_id = ?', user.id);
+    return json(res, 200, { path: row ? JSON.parse(row.data) : null });
+  }
+  if (route === 'PUT /api/path') {
+    const { path: p } = await readBody(req, 40_000);
+    const clean = cleanPath(p);
+    if (!clean) return json(res, 400, { error: 'bad_json' });
+    await run(`INSERT INTO path_boards (user_id, data) VALUES (?, ?)
+      ON CONFLICT (user_id) DO UPDATE SET data = excluded.data, updated_at = datetime('now')`, user.id, JSON.stringify(clean));
+    return json(res, 200, { ok: true });
+  }
+
   // ---------- календарь ----------
   if (route === 'GET /api/events') {
     const rows = await all('SELECT id, title, date, note, kind, url FROM events WHERE user_id = ? ORDER BY date, id', user.id);
@@ -1623,3 +1696,7 @@ setInterval(cleanVisits, 864e5).unref();
 const cleanPairs = () => run('DELETE FROM pairs WHERE expires_at < ?', Date.now()).catch(e => console.error(e));
 ready.then(cleanPairs).catch(() => {});
 setInterval(cleanPairs, 864e5).unref();
+// коды Noventis храним 180 дней — за это время клиент успевает дойти до центра
+const cleanRefs = () => run(`DELETE FROM referrals WHERE day < date('now', '+5 hours', '-179 days')`).catch(e => console.error(e));
+ready.then(cleanRefs).catch(() => {});
+setInterval(cleanRefs, 864e5).unref();

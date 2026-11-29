@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /admin$
+Disallow: /admin.html
+Disallow: /center$
+Disallow: /center.html
+Disallow: /center?
+Disallow: /profile
+Disallow: /api/
+Sitemap: https://noventis.pages.dev/sitemap.xml
