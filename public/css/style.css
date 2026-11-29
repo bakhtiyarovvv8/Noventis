@@ -82,21 +82,27 @@ em { font-style: normal; background: linear-gradient(100deg, var(--gold-2), var(
 .nav { position: fixed; inset: 0 0 auto; z-index: 100; transition: background .4s, border-color .4s; border-bottom: 1px solid transparent; }
 .nav.scrolled { background: rgba(6, 7, 11, .78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-color: var(--line); }
 html.lite .nav.scrolled { background: rgba(6, 7, 11, .94); backdrop-filter: none; -webkit-backdrop-filter: none; }
-.nav .container { display: flex; align-items: center; gap: 24px; height: 76px; }
-.wordmark { font-family: var(--display); font-weight: 700; font-size: 21px; letter-spacing: .02em; }
+.nav .container { display: flex; align-items: center; gap: 24px; height: 76px; width: min(1440px, 100% - 32px); }
+.wordmark { font-family: var(--display); font-weight: 700; font-size: 21px; letter-spacing: .02em; flex: none; }
 .wordmark span { color: var(--gold); }
-.nav-links { display: flex; gap: clamp(14px, 1.9vw, 28px); margin-left: 24px; font-size: 14px; color: var(--ink-2); }
+.nav-links { display: flex; gap: clamp(10px, 1.3vw, 22px); margin-left: 12px; font-size: 13.5px; color: var(--ink-2); flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 6px 4px; }
+.nav-links::-webkit-scrollbar { display: none; }
 .nav-links a { position: relative; transition: color .3s; white-space: nowrap; }
 .nav-links a:hover { color: var(--ink); }
 .nav-links a::after { content: ''; position: absolute; left: 0; right: 100%; bottom: -4px; height: 1px; background: var(--gold); transition: right .4s var(--ease); }
 .nav-links a:hover::after { right: 0; }
-/* 8 пунктов меню на средних экранах: плотнее и мельче, чтобы остались в одну строку (мобильного меню нет — не прячем) */
-@media (min-width: 1001px) and (max-width: 1280px) { .nav .container { gap: 14px; } .nav-links { gap: 12px; margin-left: 8px; font-size: 12.5px; } }
-.nav-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 12px; flex: none; }
 .nav-auth .btn { height: 40px; padding: 0 18px; font-size: 14px; }
 .lang-toggle { display: flex; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px; background: rgba(255,255,255,.03); }
 .lang-toggle button { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--ink-3); transition: all .3s; }
 .lang-toggle button.on { background: var(--ink); color: var(--bg); }
+/* Все пункты меню — в одну строку с логотипом и языками. На средних экранах плотнее и мельче (мобильного меню нет — не прячем);
+   якоря главной «Мир» и «Как это работает» (это прокрутка той же страницы) убираем, пока экран уже 1400px; полоса меню шире контента (до 1440px). Если всё же не влезло — меню прокручивается вбок, не наезжая на языки. */
+@media (max-width: 1400px) { .nav-links a[href^="#"] { display: none; } }
+@media (min-width: 1001px) and (max-width: 1280px) { .nav .container { gap: 14px; } .nav-links { gap: 11px; margin-left: 2px; font-size: 12.5px; } .lang-toggle button { padding: 5px 8px; } .nav-auth .btn { padding: 0 12px; font-size: 13px; } }
+/* вошедшему на узком ноутбуке кнопка кабинета — только кружок с буквой (у админа рядом ещё «Админка») */
+@media (min-width: 1001px) and (max-width: 1200px) { .nav-auth [data-i18n="nav_profile"] { display: none; } .nav-auth .btn { padding: 0 10px; } .nav-auth:has(.nav-admin) { gap: 6px; } }
+@media (min-width: 1001px) and (max-width: 1100px) { .nav-links { gap: 9px; font-size: 12px; } .nav .container { gap: 10px; } .nav-right { gap: 8px; } }
 
 /* hero */
 .hero { position: relative; height: 100svh; min-height: 640px; overflow: hidden; display: flex; align-items: flex-end; }
