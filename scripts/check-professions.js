@@ -1,4 +1,4 @@
-// Проверка public/js/professions-data.js: у каждого из 57 направлений >= 6 профессий, у всех строк есть ru/en/uz,
+// Проверка public/js/professions-data.js: у каждого из 73 направлений >= 6 профессий, у всех строк есть ru/en/uz,
 // нет дублей id, все fields — существующие id, API работает.
 // Запуск: node scripts/check-professions.js
 const fs = require('node:fs');
@@ -14,6 +14,7 @@ const FIELD_IDS = [
   'aero', 'food', 'math', 'phys', 'eco', 'dent', 'pharm', 'nurse', 'vet', 'agro', 'acc', 'marketing', 'logist', 'pubadm', 'soc', 'fineart',
   'music', 'film', 'fashion', 'hist', 'philo', 'ling', 'edu', 'tourism', 'sport',
   'startup', 'realestate', 'civil', 'trade', 'ecommerce', 'horeca', 'fintech', 'hr', 'sales', 'intlbiz', 'agribiz', 'creator', 'pm', 'aviation',
+  'ux', 'indesign', 'neuro', 'bioinf', 'biomed', 'pubhealth', 'chemeng', 'materials', 'auto', 'telecom', 'urban', 'socwork', 'forensic', 'actuary', 'culinary', 'sound',
 ];
 
 let bad = 0;
