@@ -1,0 +1,24 @@
+# Noventis
+
+> Noventis (noventis.pages.dev) — бесплатный сайт профориентации для школьников и выпускников Узбекистана на русском, узбекском и английском. Адаптивный тест подбирает направление учёбы из 73, затем сайт показывает подходящие вузы в выбранных странах (340+ вузов в 30+ странах, включая Узбекистан), их требования к поступлению и курсы учебных центров Ташкента для подготовки.
+
+Noventis is a free career guidance and university admissions website for school students and graduates in Uzbekistan (Russian, Uzbek, English). An adaptive test matches the user with a field of study (73 fields), then the site recommends universities in chosen countries (340+ universities in 30+ countries), shows admission requirements (IELTS, SAT, GPA, documents, deadlines, costs) and lists preparation courses at learning centres in Tashkent.
+
+Требования вузов на сайте — ориентиры; перед подачей их нужно сверять на официальном сайте вуза.
+
+## Основное
+- [Тест профориентации](https://noventis.pages.dev/test): 13–15 вопросов, около 5 минут, бесплатно; каждый следующий вопрос зависит от ответа.
+- [Тест для родителей](https://noventis.pages.dev/parent): «Что вы видите в ребёнке» — интересы, готовность к учёбе вдали от дома, страны по бюджету семьи, гранты.
+- [С чего начать](https://noventis.pages.dev/start): топ-3 вуза в каждой выбранной стране и общий список требований.
+- [Учебные центры Ташкента](https://noventis.pages.dev/centers): курсы IELTS, SAT, английского, немецкого, корейского, китайского, Foundation.
+- [Каталог вузов](https://noventis.pages.dev/catalog): вузы мира с требованиями и стоимостью.
+
+## Инструменты
+- [Калькулятор шансов](https://noventis.pages.dev/chances)
+- [Калькулятор стоимости учёбы](https://noventis.pages.dev/cost)
+- [Сравнение вузов](https://noventis.pages.dev/compare)
+- [Конвертер оценок в GPA](https://noventis.pages.dev/grades)
+- [Конвейер поступления](https://noventis.pages.dev/path): план подготовки в виде доски задач.
+
+## Страницы вузов
+- [Карта сайта](https://noventis.pages.dev/sitemap.xml): отдельная страница «Как поступить в … из Узбекистана» для каждого вуза.

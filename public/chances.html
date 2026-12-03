@@ -3,7 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Noventis — калькулятор шансов</title>
+  <title>Калькулятор шансов поступления в вуз — Noventis</title>
+  <!-- seo:start (scripts/seo.js) -->
+  <meta name="description" content="Оцените шансы поступить в выбранный вуз по IELTS, SAT и среднему баллу и узнайте, каких баллов не хватает до ориентиров вуза.">
+  <link rel="canonical" href="https://noventis.pages.dev/chances">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Noventis">
+  <meta property="og:title" content="Калькулятор шансов поступления в вуз — Noventis">
+  <meta property="og:description" content="Оцените шансы поступить в выбранный вуз по IELTS, SAT и среднему баллу и узнайте, каких баллов не хватает до ориентиров вуза.">
+  <meta property="og:url" content="https://noventis.pages.dev/chances">
+  <meta property="og:image" content="https://noventis.pages.dev/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="uz_UZ">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://noventis.pages.dev/#org","name":"Noventis","alternateName":["Новентис","Noventis Uzbekistan","Noventis профориентация"],"url":"https://noventis.pages.dev/","logo":"https://noventis.pages.dev/icon-512.png","image":"https://noventis.pages.dev/img/og.jpg","sameAs":[],"description":"Бесплатная профориентация для школьников и выпускников Узбекистана: адаптивный тест направления, подбор вузов в 30+ странах, требования к поступлению и курсы учебных центров Ташкента.","areaServed":{"@type":"Country","name":"Uzbekistan"},"knowsLanguage":["ru","uz","en"]},{"@type":"WebSite","@id":"https://noventis.pages.dev/#site","name":"Noventis","url":"https://noventis.pages.dev/","inLanguage":["ru","uz","en"],"publisher":{"@id":"https://noventis.pages.dev/#org"}},{"@type":"WebPage","name":"Калькулятор шансов поступления в вуз — Noventis","url":"https://noventis.pages.dev/chances","description":"Оцените шансы поступить в выбранный вуз по IELTS, SAT и среднему баллу и узнайте, каких баллов не хватает до ориентиров вуза.","isPartOf":{"@id":"https://noventis.pages.dev/#site"}}]}</script>
+  <!-- seo:end -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -16,14 +37,14 @@
     <div class="container">
       <a href="/" class="wordmark">Noventis<span>.</span></a>
       <nav class="nav-links">
-        <a href="/tools" data-i18n="nav_tools"></a>
-        <a href="/catalog" data-i18n="nav_unis"></a>
-        <a href="/start" data-i18n="nav_start"></a>
-        <a href="/parent" data-i18n="nav_parents"></a>
-        <a href="/centers" data-i18n="nav_centers"></a>
-        <a href="/compare" data-i18n="nav_compare"></a>
-        <a href="/grades" data-i18n="nav_grades"></a>
-        <a href="/roadmap" data-i18n="nav_roadmap"></a>
+        <a href="/tools" data-i18n="nav_tools">Инструменты</a>
+        <a href="/catalog" data-i18n="nav_unis">Вузы мира</a>
+        <a href="/start" data-i18n="nav_start">Вузы для меня</a>
+        <a href="/parent" data-i18n="nav_parents">Для родителей</a>
+        <a href="/centers" data-i18n="nav_centers">Учебные центры</a>
+        <a href="/compare" data-i18n="nav_compare">Сравнение</a>
+        <a href="/grades" data-i18n="nav_grades">Оценки</a>
+        <a href="/roadmap" data-i18n="nav_roadmap">Дорожная карта</a>
       </nav>
       <div class="nav-right">
         <div class="lang-toggle"><button data-lang="ru">RU</button><button data-lang="uz">UZ</button><button data-lang="en">EN</button></div>
@@ -34,27 +55,27 @@
 
   <main class="page-wrap">
     <div class="page-head">
-      <span class="kicker" data-i18n="nav_tools"></span>
-      <h1 data-i18n="ch_title"></h1>
-      <p data-i18n="ch_lead"></p>
+      <span class="kicker" data-i18n="nav_tools">Инструменты</span>
+      <h1 data-i18n="ch_title">Калькулятор шансов</h1>
+      <p data-i18n="ch_lead">Введи свои баллы — покажем, куда ты поступишь с запасом, куда реально, а куда это мечта.</p>
     </div>
 
     <article class="card">
       <div class="calc-form">
-        <label class="calc-field"><span data-i18n="ch_ielts"></span><select class="select" id="ielts"></select></label>
-        <label class="calc-field"><span data-i18n="ch_sat"></span><input class="input" id="sat" type="number" min="400" max="1600" step="10" inputmode="numeric" placeholder="1400"></label>
-        <label class="calc-field"><span><span data-i18n="ch_gpa"></span>: <b id="gpaV"></b></span><input type="range" id="gpa" min="3" max="5" step="0.1" value="4.5" style="margin-top:22px"></label>
-        <label class="calc-field"><span data-i18n="ch_olymp"></span><select class="select" id="olymp"></select></label>
-        <label class="calc-field"><span data-i18n="ch_field"></span><select class="select" id="field"></select></label>
+        <label class="calc-field"><span data-i18n="ch_ielts">IELTS</span><select class="select" id="ielts"></select></label>
+        <label class="calc-field"><span data-i18n="ch_sat">SAT (если есть)</span><input class="input" id="sat" type="number" min="400" max="1600" step="10" inputmode="numeric" placeholder="1400"></label>
+        <label class="calc-field"><span><span data-i18n="ch_gpa">Средний балл в школе (из 5)</span>: <b id="gpaV"></b></span><input type="range" id="gpa" min="3" max="5" step="0.1" value="4.5" style="margin-top:22px"></label>
+        <label class="calc-field"><span data-i18n="ch_olymp">Олимпиады</span><select class="select" id="olymp"></select></label>
+        <label class="calc-field"><span data-i18n="ch_field">Направление</span><select class="select" id="field"></select></label>
       </div>
-      <label class="pick" style="margin-top:18px"><input type="checkbox" id="ru"><span data-i18n="ch_ru"></span></label>
-      <h4 class="rank" style="margin:22px 0 12px" data-i18n="ch_countries"></h4>
+      <label class="pick" style="margin-top:18px"><input type="checkbox" id="ru"><span data-i18n="ch_ru">Знаю русский (для вузов России)</span></label>
+      <h4 class="rank" style="margin:22px 0 12px" data-i18n="ch_countries">Страны</h4>
       <div class="chips-pick" id="countries"></div>
     </article>
 
     <div id="tip"></div>
     <div class="ch-cols" id="out"></div>
-    <p class="source" data-i18n="ch_note"></p>
+    <p class="source" data-i18n="ch_note">Оценка ориентировочная: вузы смотрят ещё эссе, рекомендации и достижения. Требования проверяй на сайте вуза. «Foundation» — после 11 классов школы Узбекистана многие вузы Великобритании, Нидерландов и Австралии просят подготовительный год или 1 курс вуза; Германия — Studienkolleg.</p>
   </main>
 
   <script src="/vendor/gsap.min.js"></script>

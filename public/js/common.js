@@ -49,7 +49,22 @@ const UI = {
   city_seoul: L('Южная Корея', 'South Korea'),
   cta_title: L('Готов узнать, кем станешь?', 'Ready to find out who you’ll become?'),
   cta_sub: L('Регистрация бесплатная. Результаты сохраняются в твоём кабинете.', 'Sign-up is free. Your results are saved in your dashboard.'),
-  footer: L('Noventis — сделано для тех, кто ищет свой путь.', 'Noventis — made for those finding their way.'),
+  footer: L('Noventis (Новентис) — бесплатная профориентация и подбор вузов для школьников Узбекистана.', 'Noventis — free career guidance and university matching for school students in Uzbekistan.'),
+  // Вопросы и ответы на главной (видны людям, поисковикам и ИИ-ассистентам; тот же текст — в JSON-LD FAQPage через scripts/seo.js)
+  faq_kicker: L('Вопросы и ответы', 'Questions & answers'),
+  faq_title: L('Коротко о Noventis', 'Noventis in short'),
+  faq_q1: L('Что такое Noventis?', 'What is Noventis?'),
+  faq_a1: L('Noventis — бесплатный сайт профориентации для школьников и выпускников Узбекистана. Адаптивный тест подбирает направление учёбы из 73, затем сайт показывает подходящие вузы в выбранных странах, их требования и курсы учебных центров Ташкента для подготовки.', 'Noventis is a free career guidance website for school students and graduates in Uzbekistan. An adaptive test matches you with a field of study out of 73, then the site shows suitable universities in the countries you choose, their requirements and courses at Tashkent learning centres to prepare.'),
+  faq_q2: L('Сколько стоит и сколько длится тест?', 'How much does the test cost and how long does it take?'),
+  faq_a2: L('Тест бесплатный и занимает около 5 минут: 13–15 вопросов, каждый следующий зависит от предыдущего ответа. Чтобы результат сохранился в кабинете, нужна регистрация.', 'The test is free and takes about 5 minutes: 13–15 questions, each depending on your previous answer. Sign up to keep the result in your dashboard.'),
+  faq_q3: L('Какие вузы есть на сайте?', 'Which universities are on the site?'),
+  faq_a3: L('Более 340 вузов в 30+ странах, включая Узбекистан. Для каждого — ориентиры по IELTS (и SAT, где он нужен), среднему баллу, документам, срокам и стоимости. Требования меняются, поэтому перед подачей их стоит сверить на официальном сайте вуза.', 'More than 340 universities in 30+ countries, including Uzbekistan. For each one there are guidelines on IELTS (and SAT where needed), GPA, documents, deadlines and costs. Requirements change, so check them on the university’s official website before applying.'),
+  faq_q4: L('Есть ли что-то для родителей?', 'Is there anything for parents?'),
+  faq_a4: L('Да. Тест для родителей «Что вы видите в ребёнке» помогает понять интересы и готовность ребёнка к учёбе вдали от дома и подсказывает страны по бюджету семьи. Результаты родителя и ребёнка можно сравнить.', 'Yes. The parents’ test “What do you see in your child” helps understand the child’s interests and readiness to study away from home, and suggests countries within the family budget. Parent and child results can be compared.'),
+  faq_q5: L('Как Noventis помогает подготовиться к поступлению?', 'How does Noventis help you prepare to apply?'),
+  faq_a5: L('Кнопка «С чего начать» собирает требования рекомендованных вузов в один план, а «Конвейер поступления» разбивает его на маленькие задачи. В разделе «Учебные центры» — курсы IELTS, SAT и языков в Ташкенте.', 'The “Where to start” button gathers the requirements of recommended universities into one plan, and the “Admission pipeline” breaks it into small tasks. The “Learning centres” section lists IELTS, SAT and language courses in Tashkent.'),
+  faq_q6: L('На каких языках работает сайт?', 'Which languages is the site in?'),
+  faq_a6: L('На русском, узбекском и английском.', 'Russian, Uzbek and English.'),
 
   // auth
   auth_quote: L('«Кто знает, куда идёт, — тому и ветер попутный»', '“If you know where you’re going, every wind is fair”'),

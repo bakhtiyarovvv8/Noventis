@@ -3,7 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Noventis — калькулятор стоимости</title>
+  <title>Калькулятор стоимости учёбы за границей — Noventis</title>
+  <!-- seo:start (scripts/seo.js) -->
+  <meta name="description" content="Сколько стоит учёба и жизнь за границей: обучение, проживание и разовые расходы по странам, в долларах и сумах, и какие гранты это покроют.">
+  <link rel="canonical" href="https://noventis.pages.dev/cost">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Noventis">
+  <meta property="og:title" content="Калькулятор стоимости учёбы за границей — Noventis">
+  <meta property="og:description" content="Сколько стоит учёба и жизнь за границей: обучение, проживание и разовые расходы по странам, в долларах и сумах, и какие гранты это покроют.">
+  <meta property="og:url" content="https://noventis.pages.dev/cost">
+  <meta property="og:image" content="https://noventis.pages.dev/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="uz_UZ">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://noventis.pages.dev/#org","name":"Noventis","alternateName":["Новентис","Noventis Uzbekistan","Noventis профориентация"],"url":"https://noventis.pages.dev/","logo":"https://noventis.pages.dev/icon-512.png","image":"https://noventis.pages.dev/img/og.jpg","sameAs":[],"description":"Бесплатная профориентация для школьников и выпускников Узбекистана: адаптивный тест направления, подбор вузов в 30+ странах, требования к поступлению и курсы учебных центров Ташкента.","areaServed":{"@type":"Country","name":"Uzbekistan"},"knowsLanguage":["ru","uz","en"]},{"@type":"WebSite","@id":"https://noventis.pages.dev/#site","name":"Noventis","url":"https://noventis.pages.dev/","inLanguage":["ru","uz","en"],"publisher":{"@id":"https://noventis.pages.dev/#org"}},{"@type":"WebPage","name":"Калькулятор стоимости учёбы за границей — Noventis","url":"https://noventis.pages.dev/cost","description":"Сколько стоит учёба и жизнь за границей: обучение, проживание и разовые расходы по странам, в долларах и сумах, и какие гранты это покроют.","isPartOf":{"@id":"https://noventis.pages.dev/#site"}}]}</script>
+  <!-- seo:end -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -16,14 +37,14 @@
     <div class="container">
       <a href="/" class="wordmark">Noventis<span>.</span></a>
       <nav class="nav-links">
-        <a href="/tools" data-i18n="nav_tools"></a>
-        <a href="/catalog" data-i18n="nav_unis"></a>
-        <a href="/start" data-i18n="nav_start"></a>
-        <a href="/parent" data-i18n="nav_parents"></a>
-        <a href="/centers" data-i18n="nav_centers"></a>
-        <a href="/compare" data-i18n="nav_compare"></a>
-        <a href="/grades" data-i18n="nav_grades"></a>
-        <a href="/roadmap" data-i18n="nav_roadmap"></a>
+        <a href="/tools" data-i18n="nav_tools">Инструменты</a>
+        <a href="/catalog" data-i18n="nav_unis">Вузы мира</a>
+        <a href="/start" data-i18n="nav_start">Вузы для меня</a>
+        <a href="/parent" data-i18n="nav_parents">Для родителей</a>
+        <a href="/centers" data-i18n="nav_centers">Учебные центры</a>
+        <a href="/compare" data-i18n="nav_compare">Сравнение</a>
+        <a href="/grades" data-i18n="nav_grades">Оценки</a>
+        <a href="/roadmap" data-i18n="nav_roadmap">Дорожная карта</a>
       </nav>
       <div class="nav-right">
         <div class="lang-toggle"><button data-lang="ru">RU</button><button data-lang="uz">UZ</button><button data-lang="en">EN</button></div>
@@ -34,24 +55,24 @@
 
   <main class="page-wrap">
     <div class="page-head">
-      <span class="kicker" data-i18n="nav_tools"></span>
-      <h1 data-i18n="co_title"></h1>
-      <p data-i18n="co_lead"></p>
+      <span class="kicker" data-i18n="nav_tools">Инструменты</span>
+      <h1 data-i18n="co_title">Калькулятор стоимости</h1>
+      <p data-i18n="co_lead">Сколько стоит учёба и жизнь в другой стране — в долларах и сумах. И какие гранты это покроют.</p>
     </div>
 
     <article class="card">
       <div class="calc-form">
-        <label class="calc-field"><span data-i18n="co_country"></span><select class="select" id="cc"></select></label>
-        <label class="calc-field"><span data-i18n="co_type"></span><select class="select" id="type"></select></label>
-        <label class="calc-field"><span><span data-i18n="co_years"></span>: <b id="yearsV"></b></span><input type="range" id="years" min="1" max="6" step="1" value="4"></label>
-        <label class="calc-field"><span data-i18n="co_style"></span><select class="select" id="style"></select></label>
-        <label class="calc-field"><span data-i18n="co_field"></span><select class="select" id="field"></select></label>
+        <label class="calc-field"><span data-i18n="co_country">Страна</span><select class="select" id="cc"></select></label>
+        <label class="calc-field"><span data-i18n="co_type">Вуз</span><select class="select" id="type"></select></label>
+        <label class="calc-field"><span><span data-i18n="co_years">Лет учёбы</span>: <b id="yearsV"></b></span><input type="range" id="years" min="1" max="6" step="1" value="4"></label>
+        <label class="calc-field"><span data-i18n="co_style">Образ жизни</span><select class="select" id="style"></select></label>
+        <label class="calc-field"><span data-i18n="co_field">Направление (необязательно)</span><select class="select" id="field"></select></label>
       </div>
       <div class="pick-uni" id="uniBox"></div>
     </article>
 
     <div id="out"></div>
-    <p class="source" data-i18n="co_note"></p>
+    <p class="source" data-i18n="co_note">Цифры ориентировочные (2026) и зависят от города и вуза. Частичные скидки считаем как 50% обучения.</p>
   </main>
 
   <script src="/vendor/gsap.min.js"></script>

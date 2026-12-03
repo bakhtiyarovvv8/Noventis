@@ -3,7 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Noventis — вход</title>
+  <title>Вход и регистрация — Noventis</title>
+  <!-- seo:start (scripts/seo.js) -->
+  <meta name="description" content="Войдите в Noventis, чтобы сохранять результаты теста, избранные вузы и план поступления.">
+  <link rel="canonical" href="https://noventis.pages.dev/auth">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Noventis">
+  <meta property="og:title" content="Вход и регистрация — Noventis">
+  <meta property="og:description" content="Войдите в Noventis, чтобы сохранять результаты теста, избранные вузы и план поступления.">
+  <meta property="og:url" content="https://noventis.pages.dev/auth">
+  <meta property="og:image" content="https://noventis.pages.dev/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="uz_UZ">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://noventis.pages.dev/#org","name":"Noventis","alternateName":["Новентис","Noventis Uzbekistan","Noventis профориентация"],"url":"https://noventis.pages.dev/","logo":"https://noventis.pages.dev/icon-512.png","image":"https://noventis.pages.dev/img/og.jpg","sameAs":[],"description":"Бесплатная профориентация для школьников и выпускников Узбекистана: адаптивный тест направления, подбор вузов в 30+ странах, требования к поступлению и курсы учебных центров Ташкента.","areaServed":{"@type":"Country","name":"Uzbekistan"},"knowsLanguage":["ru","uz","en"]},{"@type":"WebSite","@id":"https://noventis.pages.dev/#site","name":"Noventis","url":"https://noventis.pages.dev/","inLanguage":["ru","uz","en"],"publisher":{"@id":"https://noventis.pages.dev/#org"}},{"@type":"WebPage","name":"Вход и регистрация — Noventis","url":"https://noventis.pages.dev/auth","description":"Войдите в Noventis, чтобы сохранять результаты теста, избранные вузы и план поступления.","isPartOf":{"@id":"https://noventis.pages.dev/#site"}}]}</script>
+  <!-- seo:end -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +36,7 @@
     <div class="auth-visual">
       <picture><source media="(max-width: 1000px)" srcset="/img/bg/clouds.jpg"><img src="/img/d/clouds.jpg" alt=""></picture>
       <a href="/" class="wordmark">Noventis<span>.</span></a>
-      <div class="quote" data-i18n="auth_quote"></div>
+      <div class="quote" data-i18n="auth_quote">«Кто знает, куда идёт, — тому и ветер попутный»</div>
     </div>
 
     <div class="auth-side">
@@ -30,30 +51,30 @@
 
         <div class="tabs" id="tabs" data-mode="login">
           <span class="pill"></span>
-          <button type="button" data-mode="login" class="on" data-i18n="tab_login"></button>
-          <button type="button" data-mode="register" data-i18n="tab_register"></button>
+          <button type="button" data-mode="login" class="on" data-i18n="tab_login">Вход</button>
+          <button type="button" data-mode="register" data-i18n="tab_register">Регистрация</button>
         </div>
 
         <form id="auth-form" novalidate>
           <div class="field" data-only="register">
             <input id="name" name="name" type="text" placeholder=" " autocomplete="name" maxlength="60">
-            <label for="name" data-i18n="f_name"></label>
+            <label for="name" data-i18n="f_name">Имя</label>
           </div>
           <div class="field">
             <input id="email" name="email" type="email" placeholder=" " autocomplete="email" required>
-            <label for="email" data-i18n="f_email"></label>
+            <label for="email" data-i18n="f_email">Email</label>
           </div>
           <div class="field has-eye">
             <input id="password" name="password" type="password" placeholder=" " autocomplete="current-password" required>
-            <label for="password" data-i18n="f_password"></label>
+            <label for="password" data-i18n="f_password">Пароль</label>
             <button type="button" class="eye" id="eye" aria-label="show password">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>
-          <div class="strength" data-only="register"><i></i><i></i><i></i><span id="strength-label" data-i18n="f_password_hint"></span></div>
+          <div class="strength" data-only="register"><i></i><i></i><i></i><span id="strength-label" data-i18n="f_password_hint">Минимум 8 символов</span></div>
           <div class="form-error" id="form-error"></div>
           <button class="btn btn-gold" type="submit" id="submit"></button>
-          <p class="form-wait" id="form-wait" data-i18n="wait_wake" hidden></p>
+          <p class="form-wait" id="form-wait" data-i18n="wait_wake" hidden>Подключаемся, это займёт до минуты…</p>
         </form>
       </div>
     </div>

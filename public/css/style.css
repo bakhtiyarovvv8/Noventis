@@ -215,6 +215,14 @@ html.lite .cta .bg { inset: 0; }
 .cta .inner { position: relative; z-index: 2; padding: 0 16px; }
 .cta h2 { font-size: clamp(36px, 6vw, 88px); max-width: 14ch; margin: 0 auto 22px; }
 .cta p { color: var(--ink-2); margin: 0 0 40px; }
+.faq-list { max-width: 860px; border-top: 1px solid var(--line); }
+.faq-item { border-bottom: 1px solid var(--line); }
+.faq-item > summary { list-style: none; cursor: pointer; padding: 22px 40px 22px 0; font-size: 18px; font-weight: 600; position: relative; }
+.faq-item > summary::-webkit-details-marker { display: none; }
+.faq-item > summary::after { content: '+'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-size: 24px; color: var(--gold); transition: transform .2s; }
+.faq-item[open] > summary::after { transform: translateY(-50%) rotate(45deg); }
+.faq-item > p { color: var(--ink-2); margin: 0 0 22px; max-width: 760px; line-height: 1.6; }
+.user-home .faq { display: none; }
 footer { border-top: 1px solid var(--line); padding: 40px 0; color: var(--ink-3); font-size: 14px; }
 footer .container { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 
