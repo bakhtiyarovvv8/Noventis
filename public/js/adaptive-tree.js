@@ -822,7 +822,7 @@
       O('places', T('Каждый день новые люди и места', 'New people and places every day', 'Har kuni yangi odamlar va joylar'), { tourism: 3 }),
       O('growth', T('Видеть, как кто-то растёт благодаря уроку', 'Seeing someone grow thanks to a lesson', 'Kimdir dars tufayli oʻsayotganini koʻrish'), { edu: 3 }),
       O('care', T('Забота: кому-то стало легче', 'Care: someone feels better', 'Gʻamxoʻrlik: kimgadir yengil boʻldi'), { nurse: 3 }),
-      O('duty', T('Работа, где ошибиться нельзя, и это ценят', 'Work where mistakes aren’t an option — and that’s valued', 'Xato qilib boʻlmaydigan va buning qadri bor ish'), { aviation: 3 }),
+      O('duty', T('Работа, где ошибиться нельзя, и это ценят', 'Work where mistakes aren’t an option — and that’s valued', 'Xato qilish mumkin boʻlmagan va bu qadrlanadigan ish'), { aviation: 3 }),
       O('mood', T('Атмосфера, в которую хочется возвращаться', 'An atmosphere people want to come back to', 'Qaytib kelgisi keladigan muhit'), { horeca: 3 }),
       O('taste', T('Творчество, которое можно попробовать на вкус', 'Creativity you can taste', 'Taʼmini totib koʻrsa boʻladigan ijod'), { culinary: 3 }),
     ] },
@@ -1100,7 +1100,8 @@
     if (!n || !n.dynamic) return n || null;
     const top = ranked(scores(answers)).slice(0, 3);
     const F = allFields();
-    return { ...n, options: [...top.map(f => O(f, F[f] ? F[f].name : T(f, f, f), { [f]: 4 })), n.extra] };
+    // «Не могу выбрать» (n.extra) в options не кладём: test.js, parent.js и pair.js добавляют extra сами — иначе вариант двоится
+    return { ...n, options: top.map(f => O(f, F[f] ? F[f].name : T(f, f, f), { [f]: 4 })) };
   }
 
   // Следующий вопрос. answers — массив [{ id, v }] по порядку (v — строка, у multi — массив строк).
@@ -1173,7 +1174,7 @@
   - type 'multi' — v массив строк. У вопросов про интересы (все, кроме дуэлей, d_pick, q_eng, q_budget и вопросов с one: true) max = 3: вес делится
     между выбранными, ветка — по первому выбранному варианту с next. У q_lang (языки обучения) max нет — сколько угодно, без весов.
     Старые сохранённые ответы со строкой вместо массива читаются так же.
-  - d_pick строится на лету: варианты = топ-3 направления (t = FIELDS[id].name) + «Не могу выбрать» (v 'all').
+  - d_pick строится на лету: options = топ-3 направления (t = FIELDS[id].name); «Не могу выбрать» (v 'all') лежит отдельно в extra — страницы дописывают его сами.
 
 Как пройти:
   const answers = [];                          // [{ id, v }] по порядку
