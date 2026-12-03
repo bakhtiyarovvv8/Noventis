@@ -179,9 +179,9 @@
 
   // «Рабочий день» по направлениям для дуэлей — в третьем лице (в детской версии DAY — «пишешь код…»)
   const DAY = {
-    it: T('Пишет код нового приложения с командой', null, 'Jamoa bilan yangi ilova kodini yozadi'),
-    data: T('Учит модель ИИ предсказывать спрос', null, 'Sunʼiy intellekt modelini talabni bashorat qilishga oʻrgatadi'),
-    cyber: T('Ищет дыру в защите банка раньше хакеров', null, 'Xakerlardan oldin bank himoyasidagi teshikni topadi'),
+    it: T('Пишет код нового приложения с командой', 'Writing code for a new app with their team', 'Jamoa bilan yangi ilova kodini yozadi'),
+    data: T('Учит модель ИИ предсказывать спрос', 'Teaching an AI model to predict demand', 'Sunʼiy intellekt modelini talabni bashorat qilishga oʻrgatadi'),
+    cyber: T('Ищет дыру в защите банка раньше хакеров', 'Finding a hole in a bank’s defences before hackers do', 'Xakerlardan oldin bank himoyasidagi teshikni topadi'),
     gamedev: T('Собирает новый уровень своей игры', 'Building a new level of their game', 'Oʻz oʻyinining yangi bosqichini yaratadi'),
     eng: T('Собирает и испытывает робота', null, 'Robotni yigʻib, sinovdan oʻtkazadi'),
     elec: T('Паяет плату для нового гаджета', null, 'Yangi gadjet uchun plata kavsharlaydi'),

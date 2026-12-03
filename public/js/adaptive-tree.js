@@ -64,7 +64,7 @@
       O('farmbiz', T('Ферма или теплицы как бизнес', 'A farm or greenhouses as a business', 'Biznes sifatida ferma yoki issiqxonalar'), { agribiz: 3, agro: 1 }),
     ] },
     b_art: { skippable: true, skip: 'sk_habit', q: T('Над чем ты можешь сидеть, пока за окном не стемнеет?', 'What could you work on until it gets dark outside?', 'Tashqari qorongʻi tushguncha nima ustida oʻtira olasiz?'), next: 'q_subject', options: [
-      O('draw', T('Рисунок, от которого невозможно оторваться', 'A drawing that’s impossible to put down', 'Ajralib boʻlmaydigan rasm'), { fineart: 3, design: 1 }),
+      O('draw', T('Рисунок, от которого невозможно оторваться', 'A drawing that’s impossible to put down', 'Koʻz uzib boʻlmaydigan rasm'), { fineart: 3, design: 1 }),
       O('design', T('Логотип или постер: двигать детали, пока не станет идеально', 'A logo or poster: moving things around until it’s perfect', 'Logotip yoki poster: mukammal boʻlguncha detallarni surish'), { design: 3, marketing: 1, ux: 1 }),
       O('ux', T('Переделать неудобное приложение, чтобы стало понятно', 'Redoing a clunky app so it makes sense', 'Noqulay ilovani tushunarli qilib qayta ishlash'), { ux: 3, design: 1, it: 1 }),
       O('object', T('Придумать вещь: лампу, стул, корпус для гаджета', 'Inventing an object: a lamp, a chair, a case for a gadget', 'Buyum oʻylab topish: chiroq, stul, gadjet korpusi'), { indesign: 3, design: 1, eng: 1 }),
@@ -138,7 +138,7 @@
       O('market', T('Графики курсов и цен, которые меняются каждую минуту', 'Exchange-rate and price charts that change every minute', 'Har daqiqa oʻzgaradigan kurs va narx grafiklari'), { trade: 3, fin: 1 }),
     ] },
     b_words: { skippable: true, skip: 'sk_habit', q: T('О чём ты можешь говорить или читать часами?', 'What could you talk or read about for hours?', 'Nima haqida soatlab gapira yoki oʻqiy olasiz?'), next: 'q_subject', options: [
-      O('langs', T('Как звучит и устроен чужой язык', 'How a foreign language sounds and works', 'Begona til qanday jaranglaydi va tuzilgan'), { ling: 3, ir: 1, tourism: 1 }),
+      O('langs', T('Как звучит и устроен чужой язык', 'How a foreign language sounds and works', 'Begona til qanday jaranglaydi va qanday tuzilgan'), { ling: 3, ir: 1, tourism: 1 }),
       O('history', T('Что было тысячу лет назад на этой самой улице', 'What happened on this very street a thousand years ago', 'Ming yil oldin aynan shu koʻchada nima boʻlgan'), { hist: 3, philo: 1 }),
       O('news', T('Истории людей, которые ещё никто не рассказал', 'People’s stories that nobody has told yet', 'Hali hech kim aytib bermagan odamlar hikoyalari'), { media: 3, creator: 2 }),
       O('world', T('Почему страны ссорятся и мирятся', 'Why countries fall out and make up', 'Davlatlar nega urishadi va yarashadi'), { ir: 3, pubadm: 1, soc: 1 }),
@@ -247,7 +247,7 @@
       O('bug', T('Искать, где в системе дыра', 'Looking for a hole in a system', 'Tizimdagi teshikni izlash'), { cyber: 3 }),
       O('level', T('Собирать уровень и проверять, интересно ли играть', 'Building a level and testing if it’s fun to play', 'Bosqich yasab, oʻynash qiziqmi tekshirish'), { gamedev: 3 }),
       O('screens', T('Двигать кнопки на экране, пока не станет удобно', 'Moving buttons around a screen until it feels right', 'Ekrandagi tugmalarni qulay boʻlguncha surish'), { ux: 3 }),
-      O('net', T('Настраивать роутер и сеть, чтобы всё летало', 'Tuning a router and network until everything flies', 'Hammasi uchib ishlashi uchun router va tarmoqni sozlash'), { telecom: 3, cyber: 1 }),
+      O('net', T('Настраивать роутер и сеть, чтобы всё летало', 'Tuning a router and network until everything flies', 'Hammasi tez ishlashi uchun router va tarmoqni sozlash'), { telecom: 3, cyber: 1 }),
     ] },
     it2: { one: true, q: T('За день до сдачи проекта всё ломается. Что ты делаешь первым?', 'The day before a project is due, everything breaks. What do you do first?', 'Loyihani topshirishdan bir kun oldin hammasi buziladi. Birinchi navbatda nima qilasiz?'), options: [
       O('code', T('Открыть код и искать строчку, которая всё сломала', 'Open the code and hunt for the line that broke everything', 'Kodni ochib, hammasini buzgan qatorni izlash'), { it: 3 }),
@@ -342,7 +342,7 @@
       O('plan', T('Решить, где пройдут дороги, школы и парки, чтобы было удобно всем', 'Deciding where roads, schools and parks go so it works for everyone', 'Hammaga qulay boʻlishi uchun yoʻllar, maktablar va bogʻlar qayerda boʻlishini hal qilish'), { urban: 3 }),
       O('gas', T('Провести газ и найти, откуда его брать', 'Bringing in gas and finding where to get it from', 'Gaz oʻtkazish va uni qayerdan olishni topish'), { petro: 3 }),
       O('water', T('Запустить станцию очистки воды', 'Launching the water treatment plant', 'Suv tozalash stansiyasini ishga tushirish'), { chemeng: 3, eco: 1 }),
-      O('materials', T('Подобрать бетон, стекло и утеплитель, которые выдержат жару', 'Choosing concrete, glass and insulation that can stand the heat', 'Jaziramaga chidaydigan beton, shisha va issiqlik saqlagichni tanlash'), { materials: 3 }),
+      O('materials', T('Подобрать бетон, стекло и утеплитель, которые выдержат жару', 'Choosing concrete, glass and insulation that can stand the heat', 'Jaziramaga chidaydigan beton, shisha va issiqlik izolyatsiyasini tanlash'), { materials: 3 }),
       O('factory', T('Открыть местный завод, который кормит весь город', 'Opening a local factory that feeds the whole city', 'Butun shaharni boqadigan mahalliy zavod ochish'), { food: 3 }),
     ] },
     c3: { q: T('Что для тебя важнее в том, что ты создашь?', 'What matters most to you about what you create?', 'Yaratgan narsangizda siz uchun nima muhimroq?'), options: [
@@ -434,7 +434,7 @@
       O('long', T('6 лет и больше — ради сильной профессии', '6+ years — for a strong profession', '6 yil va undan koʻp — kuchli kasb uchun'), { med: 3, dent: 1 }),
       O('five', T('Около 5 лет', 'About 5 years', 'Taxminan 5 yil'), { dent: 2, pharm: 2, vet: 2 }),
       O('four', T('4 года — и скорее начать работать', '4 years — and start working sooner', '4 yil — va tezroq ishlashni boshlash'), { nurse: 3, psy: 1 }),
-      O('master', T('4 года, а потом магистратура, если тема увлечёт', '4 years, then a master’s if the subject is gripping', '4 yil, keyin mavzu qiziqtirsa — magistratura'), { pubhealth: 3, psy: 1 }),
+      O('master', T('4 года бакалавриата, дальше — по ситуации', '4 years of a bachelor’s, then see how it goes', '4 yil bakalavriat, keyin — vaziyatga qarab'), { pubhealth: 3, psy: 1 }),
       O('any', T('Неважно, лишь бы было интересно', 'Doesn’t matter, as long as it’s interesting', 'Farqi yoʻq, faqat qiziq boʻlsa'), { psy: 2, med: 1 }),
     ] },
     h3: { q: T('Что тебе важнее всего почувствовать после рабочего дня?', 'What would you most like to feel after a day’s work?', 'Ish kunidan keyin eng koʻp nimani his qilishni xohlardingiz?'), options: [
@@ -502,7 +502,7 @@
     ] },
 
     // Бизнес и управление: компания, реклама, продажи, люди, проекты, логистика, право
-    z1: { q: T('Вы с друзьями открыли кофейню, а через месяц продажи упали вдвое. Что ты делаешь первым?', 'You and your friends opened a coffee shop, and a month later sales halved. What do you do first?', 'Doʻstlaringiz bilan qahvaxona ochdingiz, bir oydan keyin savdo ikki baravar tushdi. Birinchi nima qilasiz?'), options: [
+    z1: { one: true, q: T('Вы с друзьями открыли кофейню, а через месяц продажи упали вдвое. Что ты делаешь первым?', 'You and your friends opened a coffee shop, and a month later sales halved. What do you do first?', 'Doʻstlaringiz bilan qahvaxona ochdingiz, bir oydan keyin savdo ikki baravar tushdi. Birinchi nima qilasiz?'), options: [
       O('start', T('Решить, что менять в самой идее: место, цены, меню', 'Decide what to change in the idea itself: location, prices, menu', 'Gʻoyaning oʻzida nimani oʻzgartirishni hal qilish: joy, narx, menyu'), { biz: 3 }),
       O('runway', T('Посчитать, на сколько месяцев хватит денег', 'Work out how many months the money will last', 'Pul necha oyga yetishini hisoblash'), { fin: 3 }),
       O('receipts', T('Сверить все чеки и расходы: где утекают деньги', 'Check every receipt and expense: where is money leaking', 'Barcha cheklar va xarajatlarni solishtirish: pul qayerdan oqib ketyapti'), { acc: 3 }),
@@ -610,7 +610,7 @@
       O('import', T('Привезти из Китая или Турции то, чего здесь нет', 'Bringing in something from China or Turkey that isn’t sold here', 'Bu yerda yoʻq narsani Xitoy yoki Turkiyadan olib kelish'), { intlbiz: 3 }),
       O('farm', T('Теплицы с клубникой круглый год', 'Greenhouses growing strawberries all year round', 'Yil boʻyi qulupnay oʻstiradigan issiqxonalar'), { agribiz: 3 }),
     ] },
-    w2: { q: T('Денег на старт мало, а начать хочется уже сейчас. Какой первый шаг?', 'There’s little money to start with, but you want to begin now. What’s the first step?', 'Boshlash uchun pul kam, lekin hozir boshlagingiz keladi. Birinchi qadam qanday?'), options: [
+    w2: { one: true, q: T('Денег на старт мало, а начать хочется уже сейчас. Какой первый шаг?', 'There’s little money to start with, but you want to begin now. What’s the first step?', 'Boshlash uchun pul kam, lekin hozir boshlagingiz keladi. Birinchi qadam qanday?'), options: [
       O('idea', T('Сделать прототип и показать инвесторам', 'Build a prototype and show it to investors', 'Prototip yasab, investorlarga koʻrsatish'), { startup: 3 }),
       O('deal', T('Помочь кому-то купить квартиру и получить комиссию', 'Help someone buy a flat and earn a commission', 'Kimgadir kvartira olishga yordam berib, komissiya olish'), { realestate: 3 }),
       O('repair', T('Брать небольшие заказы на ремонт', 'Take on small renovation jobs', 'Kichik taʼmirlash buyurtmalarini olish'), { civil: 3 }),
@@ -688,13 +688,13 @@
       O('ministry', T('Хокимият, команда городских реформ', 'City hall, on the city reform team', 'Hokimiyat, shahar islohotlari jamoasi'), { pubadm: 3 }),
       O('court', T('Юридическая фирма', 'A law firm', 'Yuridik firma'), { law: 3 }),
       O('newsroom', T('Редакция новостей', 'A newsroom', 'Yangiliklar tahririyati'), { media: 3 }),
-      O('camp', T('Вожатый в детском лагере', 'A counsellor at a children’s camp', 'Bolalar lagerida yetakchi'), { edu: 3 }),
+      O('camp', T('Помогать вести смену в детском лагере', 'Helping run a session at a children’s camp', 'Bolalar lagerida smenani olib borishga yordam berish'), { edu: 3 }),
       O('care', T('Детский дом или центр для пожилых', 'An orphanage or a centre for the elderly', 'Bolalar uyi yoki keksalar markazi'), { socwork: 3 }),
       O('lab', T('Криминалистическая лаборатория', 'A forensic lab', 'Kriminalistika laboratoriyasi'), { forensic: 3 }),
     ] },
     o5: { q: T('Что у тебя получается, когда другие уже сдаются?', 'What can you do when others give up?', 'Boshqalar taslim boʻlganda sizda nima chiqadi?'), options: [
       O('listen', T('Выслушать и не перебивать, даже когда тяжело', 'Listening without interrupting, even when it’s hard', 'Qiyin boʻlsa ham, gapni boʻlmay tinglash'), { psy: 3 }),
-      O('survey', T('Найти закономерность в ответах сотни людей', 'Finding a pattern in a hundred people’s answers', 'Yuzlab odamlar javoblarida qonuniyat topish'), { soc: 3 }),
+      O('survey', T('Найти закономерность в ответах сотни людей', 'Finding a pattern in hundreds of people’s answers', 'Yuzlab odamlar javoblarida qonuniyat topish'), { soc: 3 }),
       O('negotiate', T('Договориться с тем, кто думает совсем иначе', 'Reaching agreement with someone who thinks completely differently', 'Butunlay boshqacha fikrlaydigan odam bilan kelishish'), { ir: 3 }),
       O('organise', T('Организовать дело для сотен людей', 'Organising something for hundreds of people', 'Yuzlab odamlar uchun ishni tashkil qilish'), { pubadm: 3 }),
       O('logic', T('Найти дыру в чужом аргументе', 'Finding the hole in someone’s argument', 'Birovning dalilidagi teshikni topish'), { law: 3 }),
@@ -822,7 +822,7 @@
       O('places', T('Каждый день новые люди и места', 'New people and places every day', 'Har kuni yangi odamlar va joylar'), { tourism: 3 }),
       O('growth', T('Видеть, как кто-то растёт благодаря уроку', 'Seeing someone grow thanks to a lesson', 'Kimdir dars tufayli oʻsayotganini koʻrish'), { edu: 3 }),
       O('care', T('Забота: кому-то стало легче', 'Care: someone feels better', 'Gʻamxoʻrlik: kimgadir yengil boʻldi'), { nurse: 3 }),
-      O('duty', T('Ответственность и уважение к профессии', 'Responsibility and respect for the profession', 'Masʼuliyat va kasbga hurmat'), { aviation: 3 }),
+      O('duty', T('Работа, где ошибиться нельзя, и это ценят', 'Work where mistakes aren’t an option — and that’s valued', 'Xato qilib boʻlmaydigan va buning qadri bor ish'), { aviation: 3 }),
       O('mood', T('Атмосфера, в которую хочется возвращаться', 'An atmosphere people want to come back to', 'Qaytib kelgisi keladigan muhit'), { horeca: 3 }),
       O('taste', T('Творчество, которое можно попробовать на вкус', 'Creativity you can taste', 'Taʼmini totib koʻrsa boʻladigan ijod'), { culinary: 3 }),
     ] },
