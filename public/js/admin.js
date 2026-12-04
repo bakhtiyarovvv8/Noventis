@@ -105,6 +105,22 @@ async function showOverview() {
 function card(label, value, sub) {
   return h('div', { class: 'adm-card' }, h('b', { text: num(value) }), h('span', { text: label }), sub ? h('small', { text: sub }) : null);
 }
+// карточка «Пользователи»: всего, новые за 1/7/30 дней, разбивка по способу входа (users_summary из /api/admin/stats)
+function usersSection(u) {
+  if (!u) return null;
+  const m = u.by_method || {}, w = u.with_method || {};
+  return h('div', { class: 'adm-sec' }, h('h2', { text: T3('Пользователи', 'Users', 'Foydalanuvchilar') }),
+    h('div', { class: 'adm-cards' },
+      card(T3('Всего', 'Total', 'Jami'), u.total),
+      card(T3('Новые за день', 'New in 1 day', 'Kunlik yangi'), u.new_1d),
+      card(T3('Новые за 7 дней', 'New in 7 days', '7 kunda yangi'), u.new_7d),
+      card(T3('Новые за 30 дней', 'New in 30 days', '30 kunda yangi'), u.new_30d)),
+    h('div', { class: 'adm-cards' },
+      card(T3('Только пароль', 'Password only', 'Faqat parol'), m.password, T3('всего с паролем: ', 'with password: ', 'parolli: ') + num(w.password)),
+      card(T3('Только Google', 'Google only', 'Faqat Google'), m.google, T3('всего с Google: ', 'with Google: ', 'Googleli: ') + num(w.google)),
+      card(T3('Только Apple', 'Apple only', 'Faqat Apple'), m.apple, T3('всего с Apple: ', 'with Apple: ', 'Appleli: ') + num(w.apple)),
+      card(T3('Несколько способов', 'Several methods', 'Bir necha usul'), m.multiple)));
+}
 function barList(rows, label, key, empty) {
   if (!rows.length) return h('p', { class: 'adm-note', text: empty });
   const max = Math.max(1, ...rows.map(r => r[key]));
@@ -131,6 +147,7 @@ function drawOverview(body) {
       card(T3('Посетителей сегодня', 'Visitors today', 'Bugungi tashrifchilar'), t.visitors_today),
       card(T3('Просмотров за период', 'Views in period', 'Davrdagi koʻrishlar'), t.views_period),
       card(T3('Посетителей за период', 'Visitors in period', 'Davrdagi tashrifchilar'), t.visitors_period)),
+    usersSection(d.users_summary),
     h('div', { class: 'adm-sec' },
       h('div', { class: 'adm-row' }, h('h2', { text: T3('Посещения по дням', 'Visits per day', 'Kunlar boʻyicha tashriflar') }), periods),
       h('div', { class: 'adm-legend' },

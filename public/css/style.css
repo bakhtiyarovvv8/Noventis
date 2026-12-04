@@ -225,6 +225,42 @@ html.lite .cta .bg { inset: 0; }
 .user-home .faq { display: none; }
 footer { border-top: 1px solid var(--line); padding: 40px 0; color: var(--ink-3); font-size: 14px; }
 footer .container { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+/* вход через Google / Apple */
+.oauth { margin-top: 22px; display: grid; gap: 12px; justify-items: stretch; }
+.oauth-or { display: flex; align-items: center; gap: 14px; color: var(--ink-3); font-size: 13px; }
+.oauth-or::before, .oauth-or::after { content: ''; flex: 1; height: 1px; background: var(--line-2); }
+.oauth-g { display: flex; justify-content: center; min-height: 44px; }
+.oauth-apple { width: 100%; justify-content: center; gap: 10px; }
+.auth-card.busy { opacity: .6; pointer-events: none; }
+/* кабинет: вход, пароль, удаление */
+.acc-note { color: var(--ink-3); font-size: 14px; margin: 14px 0 0; max-width: 720px; line-height: 1.55; }
+.acc-row .glyph { font-size: 15px; }
+.btn-danger { background: #c9473a; color: #fff; border: 1px solid transparent; }
+.btn-danger:hover { background: #e0574a; }
+.btn-danger:disabled { opacity: .5; }
+.danger-zone { margin-top: 28px; padding: 22px; border: 1px solid rgba(255,138,122,.45); border-radius: var(--radius); background: rgba(255,138,122,.06); }
+.danger-zone h3 { font-size: 20px; color: var(--danger); margin: 0 0 10px; }
+.danger-zone p { color: var(--ink-2); margin: 0 0 16px; line-height: 1.6; max-width: 720px; }
+.danger-zone p a { color: var(--gold); text-decoration: underline; }
+.modal-text { color: var(--ink-2); margin: 0 0 14px; line-height: 1.55; }
+.modal-field { margin-bottom: 12px; }
+.modal-field label { display: block; font-size: 13px; color: var(--ink-3); }
+.modal-field .input { margin-top: 6px; }
+.legal-links { display: flex; gap: 20px; flex-wrap: wrap; }
+.legal-links a:hover { color: var(--ink); text-decoration: underline; }
+footer.legal-foot { position: relative; z-index: 1; padding: 24px 0; }
+/* юридические страницы: политика и удаление данных */
+.legal { max-width: 820px; overflow-wrap: anywhere; }
+.legal [hidden] { display: none; }
+.legal h1 { font-size: clamp(24px, 6.4vw, 52px); overflow-wrap: break-word; margin: 0 0 10px; }
+.legal h2 { font-size: clamp(20px, 2.4vw, 26px); margin: 34px 0 12px; letter-spacing: -.01em; }
+.legal p, .legal li { color: var(--ink-2); font-size: 16px; line-height: 1.65; }
+.legal ul, .legal ol { padding-left: 22px; margin: 0 0 12px; }
+.legal li { margin-bottom: 8px; }
+.legal li b { color: var(--ink); }
+.legal a { color: var(--gold); text-decoration: underline; }
+.legal code { font-size: 13px; background: rgba(255,255,255,.07); padding: 1px 6px; border-radius: 6px; word-break: break-all; }
+.legal-date { color: var(--ink-3); font-size: 14px; margin: 0 0 8px; }
 
 /* reveal helpers */
 .reveal { opacity: 0; transform: translateY(40px); }

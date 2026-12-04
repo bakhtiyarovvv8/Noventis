@@ -76,6 +76,13 @@
           <button class="btn btn-gold" type="submit" id="submit"></button>
           <p class="form-wait" id="form-wait" data-i18n="wait_wake" hidden>Подключаемся, это займёт до минуты…</p>
         </form>
+
+        <div class="oauth" id="oauth" hidden>
+          <div class="oauth-or"><span data-i18n="auth_or">или</span></div>
+          <div id="g-btn" class="oauth-g" hidden></div>
+          <button type="button" class="btn btn-ghost oauth-apple" id="apple-btn" hidden><span data-i18n="btn_apple">Войти через Apple</span></button>
+          <div class="form-error" id="oauth-error"></div>
+        </div>
       </div>
     </div>
   </main>
@@ -144,16 +151,86 @@
       try {
         const r = await api(mode === 'login' ? '/api/login' : '/api/register', { method: 'POST', body });
         if (r.ok) { setHomeHint(true); location.href = next; return; }
-        errEl.textContent = t('err_' + r.data.error) !== 'err_' + r.data.error ? t('err_' + r.data.error) : t('err_server');
+        errEl.textContent = authError(r.data);
         gsap.fromTo('.auth-card', { x: -8 }, { x: 0, duration: .5, ease: 'elastic.out(1, .3)' });
       } catch { errEl.textContent = t('err_server'); }
       clearTimeout(waitTimer); waitEl.hidden = true;
       btn.disabled = false; renderTexts();
     });
 
+    // понятное сообщение: если почта уже занята входом через Google/Apple или у аккаунта нет пароля — подсказываем нужную кнопку
+    function authError(d) {
+      const prov = Array.isArray(d.providers) ? d.providers.filter(p => p === 'google' || p === 'apple') : [];
+      if ((d.error === 'email_taken' || d.error === 'bad_credentials') && prov.length) {
+        const name = prov.map(p => p === 'google' ? 'Google' : 'Apple').join(' / ');
+        return t(d.error === 'email_taken' ? 'err_email_taken_oauth' : 'err_no_password').replace('{p}', name);
+      }
+      const k = 'err_' + d.error;
+      return UI[k] ? t(k) : t('err_server');
+    }
+
+    // вход через Google / Apple: кнопки только если сервер сообщил client id (иначе способ выключен)
+    let oauthCfg = null;
+    const oauthErr = document.getElementById('oauth-error');
+    async function oauthLogin(path, body) {
+      oauthErr.textContent = '';
+      document.querySelector('.auth-card').classList.add('busy');
+      const waitEl = document.getElementById('form-wait');
+      const waitTimer = setTimeout(() => { waitEl.hidden = false; }, 3000);
+      try {
+        const r = await api(path, { method: 'POST', body });
+        if (r.ok) { setHomeHint(true); location.href = next; return; }
+        oauthErr.textContent = authError(r.data);
+      } catch { oauthErr.textContent = t('err_server'); }
+      clearTimeout(waitTimer); waitEl.hidden = true;
+      document.querySelector('.auth-card').classList.remove('busy');
+    }
+    function drawGoogle() {
+      if (!oauthCfg || !oauthCfg.google || !window.google || !google.accounts) return;
+      const box = document.getElementById('g-btn');
+      box.replaceChildren();
+      google.accounts.id.renderButton(box, { type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with',
+        logo_alignment: 'left', width: Math.min(340, box.parentElement.clientWidth || 340), locale: LANG });
+    }
+    function loadScript(src) {
+      return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+    }
+    async function initOauth() {
+      let cfg = null;
+      try { const r = await api('/api/auth/config'); if (r.ok) cfg = r.data; } catch {}
+      if (!cfg || (!cfg.google && !cfg.apple)) return;
+      oauthCfg = cfg;
+      document.getElementById('oauth').hidden = false;
+      if (cfg.google) {
+        try {
+          await loadScript('https://accounts.google.com/gsi/client');
+          google.accounts.id.initialize({ client_id: cfg.google, callback: resp => resp && resp.credential && oauthLogin('/api/auth/google', { credential: resp.credential }) });
+          document.getElementById('g-btn').hidden = false;
+          drawGoogle();
+        } catch { oauthErr.textContent = t('err_provider_unreachable'); }
+      }
+      if (cfg.apple) {
+        try {
+          await loadScript('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js');
+          AppleID.auth.init({ clientId: cfg.apple, scope: 'name email', redirectURI: location.origin + '/auth', usePopup: true });
+          const ab = document.getElementById('apple-btn');
+          ab.hidden = false;
+          ab.addEventListener('click', async () => {
+            try {
+              const resp = await AppleID.auth.signIn();
+              const a = resp && resp.authorization;
+              if (a && a.id_token) oauthLogin('/api/auth/apple', { id_token: a.id_token, user: resp.user });
+            } catch { /* окно закрыли — ничего не показываем */ }
+          });
+        } catch { oauthErr.textContent = t('err_provider_unreachable'); }
+      }
+    }
+    document.addEventListener('langchange', drawGoogle);
+
     document.addEventListener('DOMContentLoaded', async () => {
       if (await loadMe()) { setHomeHint(true); location.href = next; return; }
       setMode(mode);
+      initOauth();
       gsap.from('.auth-card > *', { y: 30, opacity: 0, stagger: .08, duration: 1, ease: 'expo.out' });
       gsap.from('.auth-visual .quote', { y: 40, opacity: 0, duration: 1.4, delay: .3, ease: 'expo.out' });
     });

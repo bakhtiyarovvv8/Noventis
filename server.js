@@ -226,6 +226,19 @@ const ready = db.batch([
     expires_at INTEGER NOT NULL
   )`,
   'CREATE INDEX IF NOT EXISTS pairs_expires ON pairs(expires_at)',
+  // входы через Google / Apple: один пользователь может иметь несколько способов входа. provider: google | apple, sub — id человека у провайдера.
+  // Аккаунт без пароля (только Google/Apple) хранится в users с pass_hash = '' и salt = '' (колонки NOT NULL, таблицу не пересоздаём): вход паролем для него всегда отказывает.
+  `CREATE TABLE IF NOT EXISTS user_identities (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL,
+    sub TEXT NOT NULL,
+    email TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (provider, sub)
+  )`,
+  'CREATE INDEX IF NOT EXISTS user_identities_user ON user_identities(user_id)',
+  'CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id)',
 ], 'write').then(async () => {
   // миграция для баз, где leads уже есть: поле is_demo (1 — курс-пример)
   const cols = await db.execute('PRAGMA table_info(leads)');
@@ -284,7 +297,7 @@ async function currentUser(req) {
   const token = parseCookies(req).kj_session;
   if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
   return one(`
-    SELECT u.id, u.name, u.email, u.created_at FROM sessions s
+    SELECT u.id, u.name, u.email, u.created_at, (u.pass_hash <> '') AS hp FROM sessions s
     JOIN users u ON u.id = s.user_id
     WHERE s.token = ? AND s.expires_at > ?`, token, Date.now());
 }
@@ -422,6 +435,129 @@ function isAdmin(req) {
 // роль admin по входу: email пользователя есть в ADMIN_EMAILS (через запятую, без учёта регистра)
 const ADMIN_EMAILS = new Set((process.env.ADMIN_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
 const isAdminUser = u => !!u && ADMIN_EMAILS.has(str(u.email).trim().toLowerCase());
+
+// ---------- вход через Google / Apple ----------
+// Проверка ID-токена (JWT, RS256) по открытым ключам провайдера — без внешних пакетов. Ключи кэшируем по Cache-Control.
+// GOOGLE_CERTS_URL / APPLE_KEYS_URL — только для тестов (поддельный сервер ключей).
+const OAUTH = {
+  google: { clientId: () => env('GOOGLE_CLIENT_ID'), keysUrl: () => env('GOOGLE_CERTS_URL') || 'https://www.googleapis.com/oauth2/v3/certs',
+    issuers: ['accounts.google.com', 'https://accounts.google.com'], disabled: 'google_disabled' },
+  apple: { clientId: () => env('APPLE_CLIENT_ID'), keysUrl: () => env('APPLE_KEYS_URL') || 'https://appleid.apple.com/auth/keys',
+    issuers: ['https://appleid.apple.com'], disabled: 'apple_disabled' },
+};
+// «удалённый» пользователь-заглушка: к нему переходят заказы и дорожные карты удалённых аккаунтов (user_id там NOT NULL). Войти под ним нельзя, занять почту нельзя.
+const DELETED_EMAIL = 'deleted-account@noventis.invalid';
+const jwksCache = new Map();
+// запись кэша: { keys, exp, t (когда загружено), failUntil (после ошибки не ходим к провайдеру до этого времени), p (идущая загрузка — общая для параллельных запросов) }
+async function loadKeys(url, force) {
+  const now = Date.now();
+  let c = jwksCache.get(url);
+  if (c && c.p) return c.p;
+  // принудительное обновление (ключ с неизвестным kid) — не чаще раза в 5 минут, чтобы подбором kid нельзя было гонять запросы к провайдеру
+  if (c && c.keys && now < c.exp && !(force && now - c.t > 5 * 60_000)) return c.keys;
+  if (c && c.failUntil > now) {   // недавно не вышло — короткий backoff, не ждём таймаут на каждый вход
+    if (c.keys) return c.keys;
+    throw new HttpError(502, 'provider_unreachable');
+  }
+  if (!c) { c = {}; jwksCache.set(url, c); }
+  c.p = (async () => {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (!r.ok) throw new Error('http ' + r.status);
+      const j = await r.json();
+      if (!j || !Array.isArray(j.keys)) throw new Error('bad keys');
+      const m = /max-age=(\d+)/.exec(r.headers.get('cache-control') || '');
+      const ttl = Math.min(864e5, Math.max(60_000, m ? Number(m[1]) * 1000 : 36e5));
+      c.keys = j.keys; c.exp = Date.now() + ttl; c.t = Date.now(); c.failUntil = 0;
+      return c.keys;
+    } catch {
+      c.failUntil = Date.now() + 15_000;
+      if (c.keys) return c.keys;   // провайдер недоступен — работаем на старых ключах
+      throw new HttpError(502, 'provider_unreachable');
+    } finally { c.p = null; }
+  })();
+  return c.p;
+}
+async function verifyIdToken(provider, token) {
+  const cfg = OAUTH[provider], bad = () => new HttpError(401, 'bad_token');
+  if (typeof token !== 'string' || token.length > 4096) throw bad();
+  const parts = token.split('.');
+  if (parts.length !== 3) throw bad();
+  let header, payload;
+  try {
+    header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+  } catch { throw bad(); }
+  if (!isPlainObject(header) || !isPlainObject(payload) || header.alg !== 'RS256' || typeof header.kid !== 'string') throw bad();
+  const url = cfg.keysUrl();
+  const pick = keys => keys.find(k => k && k.kid === header.kid && k.kty === 'RSA');
+  let jwk = pick(await loadKeys(url, false));
+  if (!jwk) jwk = pick(await loadKeys(url, true));
+  if (!jwk) throw bad();
+  let ok = false;
+  try { ok = crypto.verify('RSA-SHA256', Buffer.from(parts[0] + '.' + parts[1]), crypto.createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(parts[2], 'base64url')); } catch { ok = false; }
+  if (!ok) throw bad();
+  if (!cfg.issuers.includes(payload.iss) || payload.aud !== cfg.clientId()) throw bad();
+  if (typeof payload.exp !== 'number' || payload.exp * 1000 <= Date.now()) throw bad();
+  if (typeof payload.sub !== 'string' || !payload.sub || payload.sub.length > 255) throw bad();
+  return payload;
+}
+// способы входа пользователя: ['password'?, 'google'?, 'apple'?]
+async function loginMethods(userId) {
+  const r = await one(`SELECT (pass_hash <> '') AS hp, (SELECT group_concat(provider) FROM user_identities WHERE user_id = u.id) AS pr FROM users u WHERE u.id = ?`, userId);
+  const pr = r && r.pr ? String(r.pr).split(',') : [];
+  const has_password = !!(r && Number(r.hp));
+  return { has_password, providers: [...(has_password ? ['password'] : []), ...['google', 'apple'].filter(p => pr.includes(p))] };
+}
+// вход провайдером: (provider, sub) → иначе пользователь с той же подтверждённой почтой → иначе новый. Возвращает id пользователя.
+async function oauthUser(provider, c, nameHint) {
+  const found = await one('SELECT user_id FROM user_identities WHERE provider = ? AND sub = ?', provider, c.sub);
+  if (found) return Number(found.user_id);
+  const email = str(c.email).trim().toLowerCase();
+  if (!email || email.length > 254 || !EMAIL_RE.test(email)) throw new HttpError(400, 'email_required');
+  if (!c.verified) throw new HttpError(400, 'email_unverified');
+  if (email === DELETED_EMAIL) throw new HttpError(400, 'email_invalid');
+  const ex = await one('SELECT id, pass_hash FROM users WHERE email = ?', email);
+  if (ex) {
+    const stmts = [{ sql: 'INSERT INTO user_identities (user_id, provider, sub, email) VALUES (?, ?, ?, ?)', args: [ex.id, provider, c.sub, email] }];
+    // У аккаунта был пароль, а почту при регистрации никто не подтверждал: пароль мог задать не хозяин почты.
+    // Хозяин подтвердил почту у провайдера — стираем старый пароль и закрываем старые сессии; новый пароль можно задать в кабинете.
+    if (ex.pass_hash) {
+      stmts.push({ sql: `UPDATE users SET pass_hash = '', salt = '' WHERE id = ?`, args: [ex.id] });
+      stmts.push({ sql: 'DELETE FROM sessions WHERE user_id = ?', args: [ex.id] });
+    }
+    await db.batch(stmts, 'write');
+    return Number(ex.id);
+  }
+  const name = cleanText(nameHint || c.name || email.split('@')[0]).slice(0, 60);
+  await db.batch([
+    { sql: `INSERT INTO users (name, email, pass_hash, salt) VALUES (?, ?, '', '')`, args: [name.length >= 2 ? name : 'User', email] },
+    { sql: 'INSERT INTO user_identities (user_id, provider, sub, email) SELECT id, ?, ?, ? FROM users WHERE email = ?', args: [provider, c.sub, email, email] },
+  ], 'write');
+  return Number((await one('SELECT id FROM users WHERE email = ?', email)).id);
+}
+
+// сводка по пользователям для админки: всего, новые за 1/7/30 дней, разбивка по способу входа (заглушка «удалённый аккаунт» не считается)
+async function usersSummary() {
+  const r = await one(`SELECT COUNT(*) AS total,
+      COALESCE(SUM(created_at >= datetime('now', '-1 day')), 0) AS new_1d,
+      COALESCE(SUM(created_at >= datetime('now', '-7 days')), 0) AS new_7d,
+      COALESCE(SUM(created_at >= datetime('now', '-30 days')), 0) AS new_30d,
+      COALESCE(SUM(pw AND NOT g AND NOT a), 0) AS only_password,
+      COALESCE(SUM(g AND NOT pw AND NOT a), 0) AS only_google,
+      COALESCE(SUM(a AND NOT pw AND NOT g), 0) AS only_apple,
+      COALESCE(SUM(pw + g + a >= 2), 0) AS multiple,
+      COALESCE(SUM(pw), 0) AS with_password, COALESCE(SUM(g), 0) AS with_google, COALESCE(SUM(a), 0) AS with_apple
+    FROM (SELECT u.created_at, (u.pass_hash <> '') AS pw,
+        EXISTS (SELECT 1 FROM user_identities WHERE user_id = u.id AND provider = 'google') AS g,
+        EXISTS (SELECT 1 FROM user_identities WHERE user_id = u.id AND provider = 'apple') AS a
+      FROM users u WHERE u.email <> '${DELETED_EMAIL}')`);
+  const n = {};
+  for (const k of Object.keys(r)) n[k] = Number(r[k]);
+  return { total: n.total, new_1d: n.new_1d, new_7d: n.new_7d, new_30d: n.new_30d,
+    by_method: { password: n.only_password, google: n.only_google, apple: n.only_apple, multiple: n.multiple },
+    with_method: { password: n.with_password, google: n.with_google, apple: n.with_apple } };
+}
 
 // ---------- посещения ----------
 // Белый список страниц: public/*.html → /имя, index → /
@@ -783,6 +919,17 @@ async function api(req, res, url) {
   const route = `${req.method} ${url.pathname}`;
   const ip = clientIp(req);
 
+  // Защита от CSRF (в т.ч. «вход в чужой аккаунт»): изменяющий запрос — либо JSON (чужой сайт не может послать JSON без CORS-проверки),
+  // либо с Origin нашего сайта. Исключения: вебхук Lemon (подпись) и маяки /api/visit, /api/track (text/plain через sendBeacon).
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && route !== 'POST /api/lemon/webhook' && route !== 'POST /api/visit' && route !== 'POST /api/track') {
+    const ct = str(req.headers['content-type']).split(';')[0].trim().toLowerCase();
+    if (ct !== 'application/json') {
+      let okOrigin = false;
+      try { okOrigin = !!req.headers.origin && OWN_HOSTS.has(new URL(str(req.headers.origin)).hostname.toLowerCase()); } catch { okOrigin = false; }
+      if (!okOrigin) return json(res, 403, { error: 'bad_origin' });
+    }
+  }
+
   // Счётчик посещений: всегда 204, при неверном вводе или лимите — молча без записи. Свои лимиты, общий не расходует. Тело до 2 КБ.
   if (route === 'POST /api/visit') {
     try {
@@ -824,7 +971,10 @@ async function api(req, res, url) {
     if (password.length < 8) return json(res, 400, { error: 'password_short' });
     if (password.length > 200) return json(res, 400, { error: 'bad_json' });
     // админский адрес нельзя занять новой регистрацией: роль получает только уже существующий аккаунт
-    if (ADMIN_EMAILS.has(email) || await one('SELECT 1 FROM users WHERE email = ?', email)) return json(res, 409, { error: 'email_taken' });
+    if (ADMIN_EMAILS.has(email) || email === DELETED_EMAIL) return json(res, 409, { error: 'email_taken' });
+    const taken = await one('SELECT id FROM users WHERE email = ?', email);
+    // почта занята: говорим, какими способами в аккаунт входят (фронт предложит «войдите через Google»)
+    if (taken) return json(res, 409, { error: 'email_taken', providers: (await loginMethods(taken.id)).providers });
     const salt = crypto.randomBytes(16).toString('hex');
     const r = await run('INSERT INTO users (name, email, pass_hash, salt) VALUES (?, ?, ?, ?)',
       name.slice(0, 60), email, await hashPassword(password, salt), salt);
@@ -838,10 +988,38 @@ async function api(req, res, url) {
     const email = str(body.email).trim(), password = str(body.password);
     if (!email || !password || password.length > 200) return json(res, 401, { error: 'bad_credentials' });
     const u = await one('SELECT id, pass_hash, salt FROM users WHERE email = ?', email);
+    // аккаунт без пароля (pass_hash пустой — вход только через Google/Apple): паролем не пускаем никогда
+    if (u && !u.pass_hash) return json(res, 401, { error: 'bad_credentials', providers: (await loginMethods(u.id)).providers });
     const ok = u && safeEqual(await hashPassword(password, u.salt), u.pass_hash);
     if (!ok) return json(res, 401, { error: 'bad_credentials' });
     authHits.delete(authKey(ip, email));
     await createSession(res, Number(u.id));
+    return json(res, 200, { ok: true });
+  }
+
+  // настройки входа для фронта: id клиентов (публичные); null — способ выключен
+  if (route === 'GET /api/auth/config') {
+    return json(res, 200, { google: OAUTH.google.clientId() || null, apple: OAUTH.apple.clientId() || null });
+  }
+
+  // вход Google: { credential } (Google) или Apple: { id_token, user? }
+  if (route === 'POST /api/auth/google' || route === 'POST /api/auth/apple') {
+    const provider = route.endsWith('google') ? 'google' : 'apple', cfg = OAUTH[provider];
+    const body = await readBody(req, 20_000);
+    if (!cfg.clientId()) return json(res, 503, { error: cfg.disabled });
+    if (overLimit(authHits, ip + '|oauth', 30)) return json(res, 429, { error: 'too_many' });
+    const claims = await verifyIdToken(provider, provider === 'google' ? body.credential : body.id_token);
+    let nameHint = '';
+    if (provider === 'apple' && isPlainObject(body.user) && isPlainObject(body.user.name))   // Apple шлёт имя только при первом входе, и его присылает браузер
+      nameHint = [str(body.user.name.firstName), str(body.user.name.lastName)].map(cleanText).filter(Boolean).join(' ');
+    const c = { sub: claims.sub, email: claims.email, verified: claims.email_verified === true || claims.email_verified === 'true', name: str(claims.name) };
+    let id;
+    try { id = await oauthUser(provider, c, nameHint); }
+    catch (e) {
+      if (!/UNIQUE|constraint/i.test(String(e.message))) throw e;
+      id = await oauthUser(provider, c, nameHint);   // два входа одновременно — второй находит уже созданное
+    }
+    await createSession(res, id);
     return json(res, 200, { ok: true });
   }
 
@@ -938,8 +1116,8 @@ async function api(req, res, url) {
       const [t, rev, dayRows, pages, devices, refs, fields] = await Promise.all([
         // views_* и visitors_today берём из строк по дням (ниже), здесь только то, чего там нет
         one(`SELECT
-          (SELECT COUNT(*) FROM users) AS users,
-          (SELECT COUNT(*) FROM users WHERE created_at >= datetime('now', '-7 days')) AS users_new_7d,
+          (SELECT COUNT(*) FROM users WHERE email <> '${DELETED_EMAIL}') AS users,
+          (SELECT COUNT(*) FROM users WHERE created_at >= datetime('now', '-7 days') AND email <> '${DELETED_EMAIL}') AS users_new_7d,
           (SELECT COUNT(*) FROM results) AS results,
           (SELECT COUNT(*) FROM leads) AS leads,
           (SELECT COUNT(*) FROM leads WHERE status = 'new') AS leads_new,
@@ -969,13 +1147,15 @@ async function api(req, res, url) {
       totals.views_today = td.views; totals.visitors_today = td.visitors;
       totals.views_period = list.reduce((s, d) => s + d.views, 0);
       return json(res, 200, {
-        tz: 'UTC+5', totals, days: list,
+        tz: 'UTC+5', totals, days: list, users_summary: await usersSummary(),
         pages: pages.map(r => ({ path: r.path, views: Number(r.views), visitors: Number(r.visitors) })),
         devices: devices.map(r => ({ device: r.device, views: Number(r.views) })),
         refs: refs.map(r => ({ ref: r.ref, views: Number(r.views) })),
         fields: fields.map(r => ({ field: r.field, count: Number(r.count) })),
       });
     }
+
+    if (route === 'GET /api/admin/users-summary') return json(res, 200, await usersSummary());
 
     if (route === 'GET /api/admin/users') {
       const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit'), 10) || 50));
@@ -990,7 +1170,8 @@ async function api(req, res, url) {
         variants.add(low.replace(/(^|[\s\-.'])(\S)/gu, (_, a, b) => a + b.toUpperCase()));
       }
       const qa = [...variants].map(v => '%' + likeEsc(v) + '%');
-      const where = qa.length ? 'WHERE ' + qa.map((_, i) => `u.name LIKE ?${i + 1} ESCAPE '\\' OR u.email LIKE ?${i + 1} ESCAPE '\\'`).join(' OR ') : '';
+      const notStub = `u.email <> '${DELETED_EMAIL}'`;   // заглушка «удалённый аккаунт» не показывается и не считается
+      const where = 'WHERE ' + (qa.length ? '(' + qa.map((_, i) => `u.name LIKE ?${i + 1} ESCAPE '\\' OR u.email LIKE ?${i + 1} ESCAPE '\\'`).join(' OR ') + ') AND ' : '') + notStub;
       const total = await one(`SELECT COUNT(*) AS c FROM users u ${where}`, ...qa);
       const rows = await all(`SELECT u.id, u.name, u.email, u.created_at,
           (SELECT MAX(ts) FROM visits WHERE user_id = u.id) AS last_seen,
@@ -1360,10 +1541,66 @@ async function api(req, res, url) {
     const sp = url.searchParams;
     // без await: ответ /api/me (меню, кабинет, вход) не ждёт записи визита в Turso
     if (sp.has('vp')) recordVisit(req, ip, { path: sp.get('vp'), vid: sp.get('vid'), ref: sp.get('vr'), lang: sp.get('vl') }, user).catch(() => {});
-    return json(res, 200, { user, is_admin: isAdminUser(user) });
+    // has_password — из уже прочитанной строки пользователя (бесплатно); providers — только с ?full=1 (кабинет), это ещё один запрос к базе
+    const out = { user: null, is_admin: isAdminUser(user), has_password: !!(user && Number(user.hp)) };
+    if (user) {
+      const { hp: _hp, ...pub } = user;
+      out.user = pub;
+      if (sp.get('full') === '1') out.providers = (await loginMethods(user.id)).providers;
+    }
+    return json(res, 200, out);
   }
 
   if (!user) return json(res, 401, { error: 'unauthorized' });
+
+  // задать или сменить пароль: { new_password, password? }; если пароль уже есть — нужен старый
+  if (route === 'POST /api/account/password') {
+    const b = await readBody(req);
+    const oldP = str(b.password), newP = str(b.new_password);
+    if (newP.length < 8) return json(res, 400, { error: 'password_short' });
+    if (newP.length > 200 || oldP.length > 200) return json(res, 400, { error: 'bad_json' });
+    if (overLimit(authHits, ip + '|acctpw|' + user.id, 10)) return json(res, 429, { error: 'too_many' });
+    const u = await one('SELECT pass_hash, salt FROM users WHERE id = ?', user.id);
+    if (u.pass_hash && !safeEqual(await hashPassword(oldP, u.salt), u.pass_hash)) return json(res, 401, { error: 'bad_credentials' });
+    const salt = crypto.randomBytes(16).toString('hex');
+    await run('UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?', await hashPassword(newP, salt), salt, user.id);
+    // остальные устройства разлогиниваем, текущая сессия остаётся
+    await run('DELETE FROM sessions WHERE user_id = ? AND token <> ?', user.id, parseCookies(req).kj_session);
+    return json(res, 200, { ok: true });
+  }
+
+  // отвязать Google/Apple: только если останется хотя бы один способ входа
+  const idm = url.pathname.match(/^\/api\/account\/identity\/([a-z]{1,10})$/);
+  if (idm && req.method === 'DELETE') {
+    const provider = idm[1];
+    if (provider !== 'google' && provider !== 'apple') return json(res, 400, { error: 'bad_provider' });
+    const m = await loginMethods(user.id);
+    if (!m.providers.includes(provider)) return json(res, 404, { error: 'not_found' });
+    if (m.providers.length < 2) return json(res, 409, { error: 'last_method' });
+    await run('DELETE FROM user_identities WHERE user_id = ? AND provider = ?', user.id, provider);
+    return json(res, 200, { ok: true, providers: m.providers.filter(p => p !== provider) });
+  }
+
+  // удалить аккаунт: { confirm: 'DELETE' }. Одной транзакцией. Заявки и посещения остаются без user_id;
+  // заказы и дорожные карты (user_id NOT NULL) переходят к пользователю-заглушке «удалённый аккаунт».
+  if (route === 'DELETE /api/account') {
+    const b = await readBody(req, 2048);
+    if (overLimit(authHits, ip + '|acctdel|' + user.id, 5)) return json(res, 429, { error: 'too_many' });
+    if (b.confirm !== 'DELETE') return json(res, 400, { error: 'confirm_required' });
+    const id = user.id, a = [id];
+    await db.batch([
+      { sql: `INSERT OR IGNORE INTO users (name, email, pass_hash, salt) VALUES ('Deleted account', ?, '', '')`, args: [DELETED_EMAIL] },
+      { sql: 'UPDATE orders SET user_id = (SELECT id FROM users WHERE email = ?) WHERE user_id = ?', args: [DELETED_EMAIL, id] },
+      // карта обезличивается: остаётся только строка с id, датой и привязкой к заказу (для учёта)
+      { sql: `UPDATE roadmaps SET user_id = (SELECT id FROM users WHERE email = ?), input = '{}', plan = '{}', progress = '{}' WHERE user_id = ?`, args: [DELETED_EMAIL, id] },
+      { sql: `UPDATE leads SET user_id = NULL, ip = '' WHERE user_id = ?`, args: a },
+      { sql: 'UPDATE visits SET user_id = NULL WHERE user_id = ?', args: a },
+      ...['sessions', 'user_identities', 'results', 'favorites', 'plans', 'path_boards', 'events', 'calcs'].map(t => ({ sql: `DELETE FROM ${t} WHERE user_id = ?`, args: a })),
+      { sql: 'DELETE FROM users WHERE id = ?', args: a },
+    ], 'write');
+    res.setHeader('Set-Cookie', cookie('', 0));
+    return json(res, 200, { ok: true });
+  }
 
   // Все запросы ниже ищут только по user_id вошедшего — чужие результаты не видны и не удаляются.
   if (route === 'GET /api/results') {

@@ -233,7 +233,7 @@ test('заявка: лимит 5 в час на IP+телефон, дубль т
   for (const [course_id, center_id] of more) assert.equal((await postLead(ip, { phone: '+998901110000', course_id, center_id })).status, 201);
   const over = await postLead(ip, { phone: '+998901110000', course_id: 'k05', center_id: 'c04' });
   assert.equal(over.status, 429); assert.equal(over.data.error, 'too_many_leads');
-  assert.equal((await postLead(ip, { phone: '+998903330000' })).status, 201, 'другой телефон с того же IP можно');
+  assert.equal((await postLead(ip, { phone: '+998903353000' })).status, 201, 'другой телефон с того же IP можно');
   assert.equal((await postLead('203.0.113.33', { phone: '+998901110000', course_id: 'k05', center_id: 'c04' })).status, 201, 'другой IP не затронут');
 });
 
@@ -395,7 +395,7 @@ test('GET /api/me?vp=… пишет визит как POST /api/visit, отве�
   const user = await call(LEADS, '/api/register', { method: 'POST', headers: h, body: { name: 'Визит Мей', email: uniq('me'), password: '12345678' } });
   const q = (o) => '/api/me?' + new URLSearchParams(o);
   const r = await call(LEADS, q({ vp: '/chances', vid: 'me-vid-1', vr: 'https://yandex.ru/x', vl: 'en' }), { headers: h, cookie: user.cookie });
-  assert.equal(r.status, 200); assert.deepEqual(Object.keys(r.data).sort(), ['is_admin', 'user']); assert.equal(r.data.user.name, 'Визит Мей');
+  assert.equal(r.status, 200); assert.deepEqual(Object.keys(r.data).sort(), ['has_password', 'is_admin', 'user']); assert.equal(r.data.user.name, 'Визит Мей');
   await call(LEADS, q({ vp: '/etc/passwd', vid: 'me-vid-1' }), { headers: h });   // нет в белом списке
   await call(LEADS, q({ vp: '/admin', vid: 'me-vid-1' }), { headers: h });         // /admin не считается
   await call(LEADS, q({ vp: '/chances', vid: 'bad vid!' }), { headers: h });
@@ -734,7 +734,7 @@ test('track: проверка ввода, дубли и боты не счита
 });
 
 test('track: накрутка с одного IP упирается в дедупликацию, общий потолок в минуту', async () => {
-  const S = await startServer(3320, { TRACK_CAP_PER_MIN: '100000', ADMIN_TOKEN: ADMIN });
+  const S = await startServer(3351, { TRACK_CAP_PER_MIN: '100000', ADMIN_TOKEN: ADMIN });
   const ids = ['k01', 'k02', 'k11', 'k15', 'k27'];
   const made = await call(S, '/api/admin/center-access', { method: 'POST', headers: adm, body: { center_id: 'c01', email: 'lim@test.uz' } });
   const login = await call(S, '/api/center/login', { method: 'POST', body: { email: 'lim@test.uz', password: made.data.password } });
@@ -744,7 +744,7 @@ test('track: накрутка с одного IP упирается в деду�
   }));
   const st = (await call(S, '/api/center/stats', { cookie: login.cookie })).data;
   assert.equal(st.totals.contacts, 20, 'повторы IP+курс+канал отброшены: 5 курсов × 4 канала');
-  const cap = await startServer(3321, { TRACK_CAP_PER_MIN: '3', ADMIN_TOKEN: ADMIN });
+  const cap = await startServer(3352, { TRACK_CAP_PER_MIN: '3', ADMIN_TOKEN: ADMIN });
   for (const ch of TRACK_CHANNELS_T) await call(cap, '/api/track', { method: 'POST', body: { type: 'contact', centerId: 'c02', channel: ch } });
   const m = await call(cap, '/api/admin/center-access', { method: 'POST', headers: adm, body: { center_id: 'c02', email: 'cap@test.uz' } });
   const l = await call(cap, '/api/center/login', { method: 'POST', body: { email: 'cap@test.uz', password: m.data.password } });
@@ -1006,4 +1006,257 @@ test('конвейер: доски хранятся у своего пользо
   await bad({ boards: { 'mit': { cols: {} } } });                                      // ключ не «CC|вуз»
   await bad({ boards: Object.fromEntries(Array.from({ length: 11 }, (_, i) => ['US|U' + i, { cols: {} }])) });   // больше 10 досок
   await bad({ boards: { 'US|MIT': { cols: { 'bad id!': 'done' } } } });
+});
+
+// ---------- вход Google/Apple, склейка аккаунтов, пароль, удаление ----------
+const http = require('node:http');
+const crypto = require('node:crypto');
+let OA;
+async function oauthServer() {
+  if (OA) return OA;
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const other = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' };
+  const keys = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' }); res.end(JSON.stringify({ keys: [jwk] })); });
+  await new Promise(r => keys.listen(3361, r));
+  servers.push({ kill: () => keys.close() });
+  const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const sign = (claims, { key = privateKey, kid = 'k1', alg = 'RS256' } = {}) => {
+    const data = b64({ alg, kid, typ: 'JWT' }) + '.' + b64(claims);
+    return data + '.' + crypto.sign('RSA-SHA256', Buffer.from(data), key).toString('base64url');
+  };
+  const base = await startServer(3362, {
+    GOOGLE_CLIENT_ID: 'gid.apps.test', GOOGLE_CERTS_URL: 'http://localhost:3361/certs',
+    APPLE_CLIENT_ID: 'com.noventis.web', APPLE_KEYS_URL: 'http://localhost:3361/keys', ADMIN_TOKEN: ADMIN,
+  });
+  const now = Math.floor(Date.now() / 1000);
+  const g = (o = {}) => ({ iss: 'https://accounts.google.com', aud: 'gid.apps.test', sub: 'g-' + Math.random().toString(36).slice(2), email: uniq('g'), email_verified: true, name: 'Гугл Юзер', exp: now + 3600, ...o });
+  const ap = (o = {}) => ({ iss: 'https://appleid.apple.com', aud: 'com.noventis.web', sub: 'a-' + Math.random().toString(36).slice(2), email: uniq('ap'), email_verified: 'true', exp: now + 3600, ...o });
+  OA = { base, sign, g, ap, wrongKey: other.privateKey };
+  return OA;
+}
+const googleLogin = (o, credential) => call(o.base, '/api/auth/google', { method: 'POST', body: { credential } });
+
+test('auth/config и выключенный вход: без GOOGLE_CLIENT_ID — 503', async () => {
+  const c = await call(LOCAL, '/api/auth/config');
+  assert.deepEqual(c.data, { google: null, apple: null });
+  assert.equal((await call(LOCAL, '/api/auth/google', { method: 'POST', body: { credential: 'x' } })).data.error, 'google_disabled');
+  assert.equal((await call(LOCAL, '/api/auth/google', { method: 'POST', body: { credential: 'x' } })).status, 503);
+  assert.equal((await call(LOCAL, '/api/auth/apple', { method: 'POST', body: { id_token: 'x' } })).data.error, 'apple_disabled');
+  const o = await oauthServer();
+  assert.deepEqual((await call(o.base, '/api/auth/config')).data, { google: 'gid.apps.test', apple: 'com.noventis.web' });
+});
+
+test('Google: проверка токена (подпись, iss, aud, exp, email_verified)', async () => {
+  const o = await oauthServer();
+  const bad = async (credential, what) => { const r = await googleLogin(o, credential); assert.equal(r.status, what === 'unverified' ? 400 : 401, what); assert.ok(!r.cookie, what); };
+  await bad('не-токен', 'мусор');
+  await bad(o.sign(o.g(), { key: o.wrongKey }), 'чужая подпись');
+  await bad(o.sign(o.g(), { kid: 'nope' }), 'неизвестный kid');
+  await bad(o.sign(o.g({ iss: 'https://evil.example' })), 'iss');
+  await bad(o.sign(o.g({ aud: 'other-client' })), 'aud');
+  await bad(o.sign(o.g({ exp: Math.floor(Date.now() / 1000) - 10 })), 'exp');
+  await bad(o.sign(o.g({ email_verified: false })), 'unverified');
+  await bad(o.sign(o.g(), { alg: 'none' }), 'alg');
+  const ok = await googleLogin(o, o.sign(o.g({ iss: 'accounts.google.com' })));
+  assert.equal(ok.status, 200); assert.ok(ok.cookie.startsWith('kj_session='));
+});
+
+test('Google: новый аккаунт без пароля, повторный вход, /api/me, пароль не пускает', async () => {
+  const o = await oauthServer();
+  const claims = o.g();
+  const r1 = await googleLogin(o, o.sign(claims));
+  const me = (await call(o.base, '/api/me?full=1', { cookie: r1.cookie })).data;
+  assert.equal(me.user.email, claims.email.toLowerCase()); assert.equal(me.user.name, 'Гугл Юзер');
+  assert.deepEqual(me.providers, ['google']); assert.equal(me.has_password, false);
+  const r2 = await googleLogin(o, o.sign(claims));
+  assert.equal((await call(o.base, '/api/me', { cookie: r2.cookie })).data.user.id, me.user.id, 'тот же пользователь');
+  for (const password of ['', 'x', 'password123', 'null']) {
+    const l = await call(o.base, '/api/login', { method: 'POST', body: { email: claims.email, password } });
+    assert.equal(l.status, 401); assert.ok(!l.cookie);
+  }
+  assert.deepEqual((await call(o.base, '/api/login', { method: 'POST', body: { email: claims.email, password: 'password123' } })).data.providers, ['google']);
+});
+
+test('склейка: Google на почту с паролем — тот же пользователь; регистрация на занятую Google-почту — 409 с providers', async () => {
+  const o = await oauthServer();
+  const email = uniq('merge');
+  const reg = await call(o.base, '/api/register', { method: 'POST', body: { name: 'Парольный', email, password: '12345678' } });
+  const id = (await call(o.base, '/api/me', { cookie: reg.cookie })).data.user.id;
+  const g = await googleLogin(o, o.sign(o.g({ email: email.toUpperCase() })));
+  const me = (await call(o.base, '/api/me?full=1', { cookie: g.cookie })).data;
+  assert.equal(me.user.id, id, 'привязано к существующему');
+  // защита от захвата: старый пароль и старые сессии аннулированы, хозяин почты задаёт новый в кабинете
+  assert.equal((await call(o.base, '/api/me', { cookie: reg.cookie })).data.user, null);
+  assert.equal((await call(o.base, '/api/login', { method: 'POST', body: { email, password: '12345678' } })).status, 401);
+  assert.deepEqual(me.providers, ['google']);
+  const dup = await call(o.base, '/api/register', { method: 'POST', body: { name: 'Кто-то', email, password: '12345678' } });
+  assert.equal(dup.status, 409); assert.equal(dup.data.error, 'email_taken'); assert.deepEqual(dup.data.providers, ['google']);
+  // неподтверждённая почта не склеивается
+  const un = await googleLogin(o, o.sign(o.g({ email: uniq('merge'), email_verified: false })));
+  assert.equal(un.status, 400);
+});
+
+test('пароль: задать без старого, сменить только со старым; отвязать — не последний способ', async () => {
+  const o = await oauthServer();
+  const claims = o.g();
+  const s = await googleLogin(o, o.sign(claims));
+  const other = await googleLogin(o, o.sign(claims));   // вторая сессия
+  const pw = (body, cookie) => call(o.base, '/api/account/password', { method: 'POST', cookie, body });
+  assert.equal((await pw({ new_password: 'short' }, s.cookie)).status, 400);
+  assert.equal((await pw({ new_password: 'newpass123' }, '')).status, 401);
+  assert.equal((await call(o.base, '/api/account/identity/google', { method: 'DELETE', cookie: s.cookie })).data.error, 'last_method');
+  assert.equal((await pw({ new_password: 'newpass123' }, s.cookie)).status, 200);
+  assert.equal((await call(o.base, '/api/me', { cookie: other.cookie })).data.user, null, 'остальные сессии закрыты');
+  const me = (await call(o.base, '/api/me?full=1', { cookie: s.cookie })).data;
+  assert.equal(me.has_password, true); assert.deepEqual(me.providers, ['password', 'google']);
+  assert.equal((await pw({ new_password: 'another123' }, s.cookie)).status, 401, 'без старого нельзя');
+  assert.equal((await pw({ password: 'wrong', new_password: 'another123' }, s.cookie)).status, 401);
+  assert.equal((await pw({ password: 'newpass123', new_password: 'another123' }, s.cookie)).status, 200);
+  assert.equal((await call(o.base, '/api/login', { method: 'POST', body: { email: claims.email, password: 'another123' } })).status, 200);
+  assert.equal((await call(o.base, '/api/account/identity/apple', { method: 'DELETE', cookie: s.cookie })).status, 404);
+  assert.equal((await call(o.base, '/api/account/identity/facebook', { method: 'DELETE', cookie: s.cookie })).status, 400);
+  const del = await call(o.base, '/api/account/identity/google', { method: 'DELETE', cookie: s.cookie });
+  assert.equal(del.status, 200); assert.deepEqual(del.data.providers, ['password']);
+  assert.deepEqual((await call(o.base, '/api/me?full=1', { cookie: s.cookie })).data.providers, ['password']);
+});
+
+test('Apple: вход по sub (почта скрыта/не пришла), имя из user, привязка к почте', async () => {
+  const o = await oauthServer();
+  const claims = o.ap();
+  const r1 = await call(o.base, '/api/auth/apple', { method: 'POST', body: { id_token: o.sign(claims), user: { name: { firstName: 'Али', lastName: 'Валиев' } } } });
+  assert.equal(r1.status, 200);
+  const me = (await call(o.base, '/api/me?full=1', { cookie: r1.cookie })).data;
+  assert.equal(me.user.name, 'Али Валиев'); assert.deepEqual(me.providers, ['apple']);
+  // следующий вход: почты в токене нет — находим по sub
+  const r2 = await call(o.base, '/api/auth/apple', { method: 'POST', body: { id_token: o.sign({ ...claims, email: undefined, email_verified: undefined }) } });
+  assert.equal(r2.status, 200);
+  assert.equal((await call(o.base, '/api/me', { cookie: r2.cookie })).data.user.id, me.user.id);
+  // чужой aud (токен Google для Apple) не принимается
+  assert.equal((await call(o.base, '/api/auth/apple', { method: 'POST', body: { id_token: o.sign(o.g()) } })).status, 401);
+  // новый sub без почты — аккаунт не создаём
+  assert.equal((await call(o.base, '/api/auth/apple', { method: 'POST', body: { id_token: o.sign(o.ap({ email: undefined })) } })).data.error, 'email_required');
+  // привязка Apple к Google-аккаунту → разбивка «несколько»
+  const gc = o.g();
+  await googleLogin(o, o.sign(gc));
+  const link = await call(o.base, '/api/auth/apple', { method: 'POST', body: { id_token: o.sign(o.ap({ email: gc.email })) } });
+  assert.deepEqual((await call(o.base, '/api/me?full=1', { cookie: link.cookie })).data.providers, ['google', 'apple']);
+});
+
+test('удаление аккаунта: данные стираются, заявки/заказы остаются обезличенными, сессия закрыта', async () => {
+  const o = await oauthServer();
+  const claims = o.g();
+  const s = await googleLogin(o, o.sign(claims));
+  const uid = (await call(o.base, '/api/me', { cookie: s.cookie })).data.user.id;
+  await call(o.base, '/api/results', { method: 'POST', cookie: s.cookie, body: { category: 'work', answers: { q: 1 }, summary: { top: 'it' } } });
+  await call(o.base, '/api/favorites', { method: 'POST', cookie: s.cookie, body: { name: 'KAIST', place: 'kr', web: '' } });
+  await call(o.base, '/api/calcs', { method: 'POST', cookie: s.cookie, body: { kind: 'cost', data: { a: 1 } } });
+  const before = await call(o.base, `/api/admin/users/${uid}`, { headers: { 'x-admin-token': ADMIN } });
+  assert.equal(before.data.results.length, 1);
+  assert.equal((await call(o.base, '/api/account', { method: 'DELETE', cookie: s.cookie, body: {} })).data.error, 'confirm_required');
+  assert.equal((await call(o.base, '/api/account', { method: 'DELETE', cookie: s.cookie, body: { confirm: 'delete' } })).status, 400);
+  assert.equal((await call(o.base, '/api/account', { method: 'DELETE', body: { confirm: 'DELETE' } })).status, 401);
+  const del = await call(o.base, '/api/account', { method: 'DELETE', cookie: s.cookie, body: { confirm: 'DELETE' } });
+  assert.equal(del.status, 200); assert.ok(/Max-Age=0/.test(del.rawCookie));
+  assert.equal((await call(o.base, '/api/me', { cookie: s.cookie })).data.user, null);
+  assert.equal((await call(o.base, `/api/admin/users/${uid}`, { headers: { 'x-admin-token': ADMIN } })).status, 404);
+  // тот же Google снова входит как новый пользователь
+  const again = await googleLogin(o, o.sign(claims));
+  assert.notEqual((await call(o.base, '/api/me', { cookie: again.cookie })).data.user.id, uid);
+});
+
+test('удаление аккаунта: заказы и карты переходят к заглушке, user_id в заявках обнуляется', async () => {
+  const dbFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'noventis-')), 'del.db');
+  const env = { ROADMAP_STUB: '1', ADMIN_TOKEN: ADMIN, LEAD_FORM_CENTERS: 'c01' };
+  let base = await startServer(3363, env, dbFile);
+  const reg = await call(base, '/api/register', { method: 'POST', body: { name: 'Удаляемый', email: uniq('del'), password: '12345678' } });
+  const uid = (await call(base, '/api/me', { cookie: reg.cookie })).data.user.id;
+  // заказ и карту кладём напрямую в базу (оплата — внешняя): останавливаем сервер, пишем, поднимаем снова
+  const proc = servers.pop();
+  await new Promise(res => { proc.once('exit', res); proc.kill(); });
+  const { createClient } = require('@libsql/client');
+  const c = createClient({ url: 'file:' + dbFile.replace(/\\/g, '/') });
+  await c.execute({ sql: `INSERT INTO orders (code, user_id, method, amount, currency, status) VALUES ('NV-DELTST', ?, 'click', 60000, 'UZS', 'paid')`, args: [uid] });
+  await c.execute({ sql: `INSERT INTO roadmaps (user_id, order_id, input, plan) VALUES (?, 1, '{}', '{}')`, args: [uid] });
+  await c.execute({ sql: `INSERT INTO leads (user_id, name, phone, city, course_id, center_id) VALUES (?, 'Лид', '+998901234567', 'Ташкент', 'x', 'c01')`, args: [uid] });
+  await c.execute({ sql: `INSERT INTO visits (day, path, vid, user_id) VALUES ('2026-12-01', '/', 'v1', ?)`, args: [uid] });
+  c.close();
+  base = await startServer(3363, env, dbFile);
+  const login = await call(base, '/api/login', { method: 'POST', body: { email: (await (async () => { const cc = createClient({ url: 'file:' + dbFile.replace(/\\/g, '/') }); const r = await cc.execute({ sql: 'SELECT email FROM users WHERE id = ?', args: [uid] }); cc.close(); return r.rows[0].email; })()), password: '12345678' } });
+  assert.equal(login.status, 200);
+  assert.equal((await call(base, '/api/account', { method: 'DELETE', cookie: login.cookie, body: { confirm: 'DELETE' } })).status, 200);
+  const chk = createClient({ url: 'file:' + dbFile.replace(/\\/g, '/') });
+  const one = async (sql) => (await chk.execute(sql)).rows[0];
+  const stub = await one(`SELECT id, pass_hash FROM users WHERE email = 'deleted-account@noventis.invalid'`);
+  assert.ok(stub && stub.pass_hash === '');
+  assert.equal(Number((await one(`SELECT user_id FROM orders WHERE code = 'NV-DELTST'`)).user_id), Number(stub.id));
+  assert.equal(Number((await one('SELECT user_id FROM roadmaps WHERE order_id = 1')).user_id), Number(stub.id));
+  assert.equal((await one(`SELECT user_id FROM leads WHERE phone = '+998901234567'`)).user_id, null);
+  assert.equal((await one(`SELECT user_id FROM visits WHERE vid = 'v1'`)).user_id, null);
+  assert.equal(Number((await one(`SELECT COUNT(*) AS n FROM users WHERE id = ${uid}`)).n), 0);
+  chk.close();
+  // заглушку нельзя занять регистрацией и нельзя войти
+  assert.equal((await call(base, '/api/register', { method: 'POST', body: { name: 'Хакер', email: 'deleted-account@noventis.invalid', password: '12345678' } })).status, 409);
+  assert.equal((await call(base, '/api/login', { method: 'POST', body: { email: 'deleted-account@noventis.invalid', password: '' } })).status, 401);
+});
+
+test('админка: сводка пользователей по способу входа, доступ только админу', async () => {
+  const o = await oauthServer();
+  const adm = { 'x-admin-token': ADMIN };
+  assert.equal((await call(o.base, '/api/admin/users-summary')).status, 403);
+  const a = (await call(o.base, '/api/admin/users-summary', { headers: adm })).data;
+  await call(o.base, '/api/register', { method: 'POST', body: { name: 'Парольный', email: uniq('sum'), password: '12345678' } });
+  await googleLogin(o, o.sign(o.g()));
+  await call(o.base, '/api/auth/apple', { method: 'POST', body: { id_token: o.sign(o.ap()) } });
+  const b = (await call(o.base, '/api/admin/users-summary', { headers: adm })).data;
+  assert.equal(b.total - a.total, 3); assert.equal(b.new_1d - a.new_1d, 3); assert.ok(b.new_30d >= b.new_7d && b.new_7d >= b.new_1d);
+  assert.equal(b.by_method.password - a.by_method.password, 1);
+  assert.equal(b.by_method.google - a.by_method.google, 1);
+  assert.equal(b.by_method.apple - a.by_method.apple, 1);
+  assert.equal(b.by_method.multiple, a.by_method.multiple);
+  const st = (await call(o.base, '/api/admin/stats', { headers: adm })).data;
+  assert.equal(st.users_summary.total, b.total);
+});
+
+test('CSRF: изменяющий запрос не в JSON и без своего Origin — 403; с Origin сайта или JSON — проходит; маяки исключены', async () => {
+  const raw = (p, headers, body = '{}') => fetch(LOCAL + p, { method: 'POST', headers, body });
+  assert.equal((await raw('/api/logout', { 'content-type': 'text/plain' })).status, 403);
+  assert.equal((await raw('/api/login', { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://evil.example' }, 'email=a&password=b')).status, 403);
+  assert.equal((await raw('/api/logout', {})).status, 403, 'без Content-Type и без Origin');
+  assert.equal((await raw('/api/logout', { 'content-type': 'text/plain', origin: 'https://noventis.pages.dev' })).status, 200);
+  assert.equal((await raw('/api/logout', { 'content-type': 'application/json; charset=utf-8' })).status, 200);
+  assert.equal((await raw('/api/visit', { 'content-type': 'text/plain' }, '{}')).status, 204, 'маяк visit — text/plain');
+  assert.equal((await raw('/api/track', { 'content-type': 'text/plain' }, '{}')).status, 400, 'track доходит до проверки полей');
+});
+
+test('/api/me: providers только с ?full=1; has_password всегда; заглушка не в списке админа; удаление чистит карту и ip заявки', async () => {
+  const o = await oauthServer();
+  const s = await googleLogin(o, o.sign(o.g()));
+  const plain = (await call(o.base, '/api/me', { cookie: s.cookie })).data;
+  assert.equal(plain.providers, undefined); assert.equal(plain.has_password, false); assert.equal(plain.user.hp, undefined);
+  assert.deepEqual((await call(o.base, '/api/me?full=1', { cookie: s.cookie })).data.providers, ['google']);
+  const dbFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'noventis-')), 'clean.db');
+  const env = { ADMIN_TOKEN: ADMIN };
+  let base = await startServer(3364, env, dbFile);
+  const email = uniq('cln');
+  const reg = await call(base, '/api/register', { method: 'POST', body: { name: 'Чистка', email, password: '12345678' } });
+  const uid = (await call(base, '/api/me', { cookie: reg.cookie })).data.user.id;
+  const proc = servers.pop();
+  await new Promise(res => { proc.once('exit', res); proc.kill(); });
+  const { createClient } = require('@libsql/client');
+  const c = createClient({ url: 'file:' + dbFile.replace(/\\/g, '/') });
+  await c.execute({ sql: `INSERT INTO orders (code, user_id, method, amount, currency, status) VALUES ('NV-CLNTST', ?, 'click', 1, 'UZS', 'paid')`, args: [uid] });
+  await c.execute({ sql: `INSERT INTO roadmaps (user_id, order_id, input, plan, progress) VALUES (?, 1, '{"countries":["US"]}', '{"x":1}', '{"t1":true}')`, args: [uid] });
+  await c.execute({ sql: `INSERT INTO leads (user_id, name, phone, city, course_id, center_id, ip) VALUES (?, 'Лид', '+998901234500', 'Ташкент', 'x', 'c01', '198.51.100.7')`, args: [uid] });
+  base = await startServer(3364, env, dbFile);
+  await call(base, '/api/account', { method: 'DELETE', cookie: reg.cookie, body: { confirm: 'DELETE' } });
+  const rm = (await c.execute('SELECT input, plan, progress FROM roadmaps WHERE order_id = 1')).rows[0];
+  assert.deepEqual([rm.input, rm.plan, rm.progress], ['{}', '{}', '{}']);
+  const ld = (await c.execute(`SELECT user_id, ip FROM leads WHERE phone = '+998901234500'`)).rows[0];
+  assert.equal(ld.user_id, null); assert.equal(ld.ip, '');
+  c.close();
+  const list = (await call(base, '/api/admin/users', { headers: { 'x-admin-token': ADMIN } })).data;
+  assert.ok(!list.users.some(u => u.email === 'deleted-account@noventis.invalid'), 'заглушка скрыта');
+  const sum = (await call(base, '/api/admin/users-summary', { headers: { 'x-admin-token': ADMIN } })).data;
+  assert.equal(list.total, sum.total);
 });

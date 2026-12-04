@@ -136,6 +136,124 @@ function favBlock() {
   }).join('')}</div>`;
 }
 
+// ---------- способы входа, пароль, удаление аккаунта ----------
+const PROV_NAME = { password: () => T3('Пароль', 'Password', 'Parol'), google: () => 'Google', apple: () => 'Apple' };
+const ACC_ERR = {
+  password_short: () => t('err_password_short'),
+  bad_credentials: () => T3('Неверный текущий пароль.', 'Wrong current password.', 'Joriy parol notoʻgʻri.'),
+  too_many: () => t('err_too_many'),
+  last_method: () => T3('Это единственный способ входа — отвязать его нельзя.', 'This is your only sign-in method — it cannot be unlinked.', 'Bu yagona kirish usuli — uni uzib boʻlmaydi.'),
+  not_found: () => T3('Этот способ входа уже отвязан.', 'This sign-in method is already unlinked.', 'Bu kirish usuli allaqachon uzilgan.'),
+  confirm_required: () => T3('Нужно подтверждение.', 'Confirmation is required.', 'Tasdiqlash kerak.'),
+};
+const accErr = e => (ACC_ERR[e] || (() => t('err_server')))();
+const DEL_WORD = () => tx({ ru: 'УДАЛИТЬ', en: 'DELETE', uz: 'OʻCHIRISH' });
+// слово подтверждения: регистр не важен, апострофы (' ` ’ ‘ ʼ) считаем за ʻ; принимаем слово на любом из трёх языков
+const normWord = s => String(s).trim().toLocaleUpperCase().replace(/['`’‘ʼ]/g, 'ʻ');
+const DEL_OK = ['УДАЛИТЬ', 'DELETE', 'OʻCHIRISH'].map(normWord);
+
+// своё окно с полями (без alert/confirm). fields: [{ name, label, type, auto }], check(values) → текст ошибки или '' до отправки,
+// submit(values) → { ok, error? }; возвращает true, если submit прошёл
+function formDialog({ title, text, fields = [], label, danger, check, submit }) {
+  return new Promise(resolve => {
+    const back = document.createElement('div');
+    back.className = 'modal-back';
+    const box = document.createElement('div');
+    box.className = 'modal'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    const h3 = document.createElement('h3'); h3.textContent = title; box.append(h3);
+    if (text) { const p = document.createElement('p'); p.className = 'modal-text'; p.innerHTML = text; box.append(p); }
+    const inputs = {};
+    fields.forEach(f => {
+      const w = document.createElement('div'); w.className = 'modal-field';
+      const l = document.createElement('label'); l.textContent = f.label;
+      const i = document.createElement('input'); i.className = 'input'; i.type = f.type || 'text'; i.autocomplete = f.auto || 'off'; i.maxLength = 200;
+      l.append(i); w.append(l); box.append(w); inputs[f.name] = i;
+    });
+    const err = document.createElement('div'); err.className = 'form-error'; box.append(err);
+    const row = document.createElement('div'); row.className = 'row';
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn btn-ghost'; cancel.textContent = T3('Отмена', 'Cancel', 'Bekor qilish');
+    const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn ' + (danger ? 'btn-danger' : 'btn-gold'); ok.textContent = label;
+    row.append(cancel, ok); box.append(row); back.append(box);
+    const close = v => { back.remove(); removeEventListener('keydown', onKey); resolve(v); };
+    const onKey = e => { if (e.key === 'Escape') close(false); };
+    const go = async () => {
+      const vals = {}; for (const k in inputs) vals[k] = inputs[k].value;
+      const bad = check ? check(vals) : '';
+      if (bad) { err.textContent = bad; return; }
+      ok.disabled = true; err.textContent = '';
+      let r;
+      try { r = await submit(vals); } catch { r = { ok: false, error: 'server' }; }
+      if (r.ok) return close(true);
+      err.textContent = accErr(r.error); ok.disabled = false;
+    };
+    cancel.addEventListener('click', () => close(false));
+    ok.addEventListener('click', go);
+    back.addEventListener('click', e => { if (e.target === back) close(false); });
+    box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); go(); } });
+    addEventListener('keydown', onKey);
+    document.body.appendChild(back);
+    (Object.values(inputs)[0] || ok).focus();
+  });
+}
+
+function accountBlock() {
+  const prov = ME_INFO.providers, can = prov.length > 1;
+  const rows = prov.map(p => `<div class="res-item acc-row"><div class="glyph">${p === 'password' ? '••' : p === 'google' ? 'G' : 'A'}</div>
+    <div class="meta"><b>${PROV_NAME[p]()}</b><span>${p === 'password' ? T3('Вход по почте и паролю', 'Sign in with email and password', 'Pochta va parol bilan kirish') : T3('Вход через аккаунт ' + PROV_NAME[p](), 'Sign in with your ' + PROV_NAME[p]() + ' account', PROV_NAME[p]() + ' akkaunti orqali kirish')}</span></div>
+    <div class="actions">${p === 'password' ? `<button class="btn btn-ghost acc-pw">${ME_INFO.has_password ? T3('Сменить пароль', 'Change password', 'Parolni almashtirish') : T3('Задать пароль', 'Set password', 'Parol qoʻyish')}</button>`
+      : can ? `<button class="btn btn-ghost acc-unlink" data-p="${p}">${T3('Отвязать', 'Unlink', 'Uzish')}</button>` : ''}</div></div>`).join('');
+  const setPw = !ME_INFO.has_password ? `<div class="res-item acc-row"><div class="glyph">••</div>
+    <div class="meta"><b>${T3('Пароля нет', 'No password', 'Parol yoʻq')}</b><span>${T3('Ты входишь только через Google/Apple. Можно задать пароль — тогда войти можно и по почте.', 'You sign in only with Google/Apple. You can set a password to also sign in with email.', 'Siz faqat Google/Apple orqali kirasiz. Parol qoʻysangiz, pochta bilan ham kirish mumkin.')}</span></div>
+    <div class="actions"><button class="btn btn-gold acc-pw">${T3('Задать пароль', 'Set password', 'Parol qoʻyish')}</button></div></div>` : '';
+  return `<div class="res-list">${rows}${setPw}</div>
+    <p class="acc-note">${T3('Как добавить вход через Google: выйди и войди через Google с той же почтой — аккаунты объединятся, и всё сохранится. Пароль при этом сбросится (чтобы им не воспользовался посторонний) — задай новый здесь.',
+      'To add Google sign-in: sign out and sign in with Google using the same email — the accounts merge and nothing is lost. The password is reset for safety (so nobody else can use it) — set a new one here.',
+      'Google orqali kirishni qoʻshish uchun: chiqib, xuddi shu pochta bilan Google orqali kiring — akkauntlar birlashadi, hech narsa yoʻqolmaydi. Parol xavfsizlik uchun bekor qilinadi — bu yerda yangisini qoʻying.')}</p>
+    <div class="danger-zone"><h3>${T3('Удалить аккаунт', 'Delete account', 'Akkauntni oʻchirish')}</h3>
+      <p>${T3('Сразу удалятся аккаунт, результаты, избранное, план, календарь, расчёты и привязки Google/Apple. Заявки в центры, посещения и заказы останутся для учёта, но без связи с тобой. Отменить нельзя.',
+        'Your account, results, favourites, plan, calendar, calculations and Google/Apple links are deleted at once. Applications to centres, visits and orders are kept for records, with no link to you. This cannot be undone.',
+        'Akkaunt, natijalar, tanlanganlar, reja, taqvim, hisoblar va Google/Apple bogʻlanishlari darhol oʻchadi. Markazlarga arizalar, tashriflar va buyurtmalar hisob uchun qoladi, lekin siz bilan bogʻlanmaydi. Bekor qilib boʻlmaydi.')}
+        <a href="/delete-data">${T3('Подробнее', 'More details', 'Batafsil')}</a></p>
+      <button class="btn btn-danger acc-del">${T3('Удалить аккаунт', 'Delete account', 'Akkauntni oʻchirish')}</button></div>`;
+}
+
+function changePassword() {
+  const has = ME_INFO.has_password;
+  return formDialog({
+    title: has ? T3('Сменить пароль', 'Change password', 'Parolni almashtirish') : T3('Задать пароль', 'Set password', 'Parol qoʻyish'),
+    text: has ? T3('На остальных устройствах придётся войти заново.', 'You will have to sign in again on other devices.', 'Boshqa qurilmalarda qayta kirishingiz kerak boʻladi.') : '',
+    fields: [...(has ? [{ name: 'old', label: T3('Текущий пароль', 'Current password', 'Joriy parol'), type: 'password', auto: 'current-password' }] : []),
+      { name: 'nw', label: T3('Новый пароль (минимум 8 символов)', 'New password (at least 8 characters)', 'Yangi parol (kamida 8 belgi)'), type: 'password', auto: 'new-password' }],
+    label: T3('Сохранить', 'Save', 'Saqlash'),
+    check: v => (has && !v.old ? T3('Введи текущий пароль.', 'Enter the current password.', 'Joriy parolni kiriting.') : v.nw.length < 8 ? t('err_password_short') : ''),
+    submit: async v => { const r = await api('/api/account/password', { method: 'POST', body: has ? { password: v.old, new_password: v.nw } : { new_password: v.nw } }); return { ok: r.ok, error: r.data.error }; },
+  }).then(ok => { if (ok) { ME_INFO.has_password = true; if (!ME_INFO.providers.includes('password')) ME_INFO.providers.unshift('password'); render(false); toast(T3('Пароль сохранён', 'Password saved', 'Parol saqlandi')); } });
+}
+
+async function unlinkProvider(p) {
+  const v = await ask(T3('Отвязать ' + PROV_NAME[p]() + '?', 'Unlink ' + PROV_NAME[p]() + '?', PROV_NAME[p]() + ' uzilsinmi?'),
+    T3('Входить через ' + PROV_NAME[p]() + ' больше не получится. Другие способы входа останутся.', 'You will no longer be able to sign in with ' + PROV_NAME[p]() + '. Other sign-in methods stay.', PROV_NAME[p]() + ' orqali kirib boʻlmaydi. Boshqa usullar qoladi.'),
+    [{ v: 'no', label: T3('Отмена', 'Cancel', 'Bekor qilish') }, { v: 'yes', label: T3('Отвязать', 'Unlink', 'Uzish'), gold: true }]);
+  if (v !== 'yes') return;
+  const r = await api('/api/account/identity/' + p, { method: 'DELETE' });
+  if (!r.ok) return toast(accErr(r.data.error));
+  ME_INFO.providers = Array.isArray(r.data.providers) ? r.data.providers : ME_INFO.providers.filter(x => x !== p);
+  render(false);
+}
+
+async function deleteAccount() {
+  const word = DEL_WORD();
+  const done = await formDialog({
+    title: T3('Удалить аккаунт?', 'Delete account?', 'Akkaunt oʻchirilsinmi?'), danger: true,
+    text: T3('Это нельзя отменить. Чтобы подтвердить, введи слово', 'This cannot be undone. To confirm, type the word', 'Buni bekor qilib boʻlmaydi. Tasdiqlash uchun soʻzni kiriting') + ` <b>${word}</b>`,
+    fields: [{ name: 'w', label: T3('Слово подтверждения', 'Confirmation word', 'Tasdiqlash soʻzi') }],
+    label: T3('Удалить навсегда', 'Delete forever', 'Butunlay oʻchirish'),
+    check: v => (DEL_OK.includes(normWord(v.w)) ? '' : T3('Слово введено неверно.', 'The word does not match.', 'Soʻz notoʻgʻri kiritildi.')),
+    submit: async () => { const r = await api('/api/account', { method: 'DELETE', body: { confirm: 'DELETE' } }); return { ok: r.ok, error: r.data.error }; },
+  });
+  if (done) { try { setHomeHint(false); } catch {} location.href = '/'; }
+}
+
 function render(animate) {
   const since = new Date(ME.created_at.replace(' ', 'T') + 'Z').toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
   const all = (href, label) => `<a class="note cab-link" href="${href}">${label} →</a>`;
@@ -153,10 +271,17 @@ function render(animate) {
     ${isHidden('plan') ? '' : section('plan', t('pl_title'), planBlock())}
     ${isHidden('deadlines') ? '' : section('events', t('dl_soon'), eventsBlock(), all('/deadlines', t('dl_open').replace(' →', '')))}
     ${section('favorites', t('fav_title'), favBlock(), all('/favorites', t('fav_find')))}
+    ${section('account', T3('Вход и аккаунт', 'Sign-in and account', 'Kirish va akkaunt'), accountBlock())}
     <div class="more-row" style="justify-content:flex-start"><a class="btn btn-ghost" href="/tools">${t('nav_tools')} →</a></div>`;
   if (animate) gsap.from('.profile-top, .cab-sec', { y: 30, opacity: 0, stagger: .06, duration: 1, ease: 'expo.out' });
 }
 
+app.addEventListener('click', e => {
+  if (e.target.closest('.acc-pw')) return changePassword();
+  if (e.target.closest('.acc-del')) return deleteAccount();
+  const un = e.target.closest('.acc-unlink');
+  if (un) return unlinkProvider(un.dataset.p);
+});
 app.addEventListener('click', async e => {
   const delRes = e.target.closest('.del-res'), delCalc = e.target.closest('.del-calc'), openCalc = e.target.closest('.open-calc');
   if (delRes || delCalc) {
@@ -183,6 +308,8 @@ document.addEventListener('langchange', () => render(false));
 document.addEventListener('DOMContentLoaded', async () => {
   if (!app.children.length) app.innerHTML = `<div class="loader"><div class="orbit"></div></div>`;
   if (!await loadMe()) { location.href = '/auth?next=/profile'; return; }
+  // способы входа сервер отдаёт только по ?full=1 (меню в common.js их не просит)
+  try { const f = await api('/api/me?full=1'); if (f.ok) ME_INFO = { providers: Array.isArray(f.data.providers) ? f.data.providers : [], has_password: f.data.has_password !== false }; } catch {}
   const [, r, c, ev, p, ld, mp, pr] = await Promise.all([loadFavs(), api('/api/results'), api('/api/calcs'), api('/api/events'), api('/api/plan'), api('/api/leads/mine'),
     isHidden('roadmap') ? { ok: false, data: {} } : api('/api/roadmaps').catch(() => ({ ok: false, data: {} })),
     isHidden('roadmap') ? { ok: false, data: {} } : api('/api/roadmap/price').catch(() => ({ ok: false, data: {} }))]);

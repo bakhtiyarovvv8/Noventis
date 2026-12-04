@@ -50,6 +50,16 @@ const UI = {
   cta_title: L('Готов узнать, кем станешь?', 'Ready to find out who you’ll become?'),
   cta_sub: L('Регистрация бесплатная. Результаты сохраняются в твоём кабинете.', 'Sign-up is free. Your results are saved in your dashboard.'),
   footer: L('Noventis (Новентис) — бесплатная профориентация и подбор вузов для школьников Узбекистана.', 'Noventis — free career guidance and university matching for school students in Uzbekistan.'),
+  auth_or: L('или', 'or'), btn_apple: L('Войти через Apple', 'Sign in with Apple'),
+  err_email_taken_oauth: L('Этот email уже вошёл через {p} — нажми «Войти через {p}».', 'This email already signed in with {p} — press “Sign in with {p}”.'),
+  err_no_password: L('У этого аккаунта нет пароля — войди через {p}.', 'This account has no password — sign in with {p}.'),
+  err_bad_token: L('Не удалось подтвердить вход. Попробуй ещё раз.', 'Could not verify the sign-in. Try again.'),
+  err_email_unverified: L('Почта в этом аккаунте не подтверждена. Войди по паролю или подтверди почту.', 'The email of this account is not verified. Sign in with a password or verify the email.'),
+  err_email_required: L('Сервис не передал почту. Войди по паролю.', 'The service did not share an email. Sign in with a password.'),
+  err_provider_unreachable: L('Не удалось связаться с сервисом входа. Попробуй позже или войди по паролю.', 'Could not reach the sign-in service. Try later or use a password.'),
+  err_google_disabled: L('Вход через Google сейчас недоступен.', 'Google sign-in is unavailable right now.'),
+  err_apple_disabled: L('Вход через Apple сейчас недоступен.', 'Apple sign-in is unavailable right now.'),
+  legal_privacy: L('Политика конфиденциальности', 'Privacy Policy'), legal_delete: L('Удаление данных', 'Data deletion'),
   // Вопросы и ответы на главной (видны людям, поисковикам и ИИ-ассистентам; тот же текст — в JSON-LD FAQPage через scripts/seo.js)
   faq_kicker: L('Вопросы и ответы', 'Questions & answers'),
   faq_title: L('Коротко о Noventis', 'Noventis in short'),
@@ -264,8 +274,9 @@ function setLang(l) {
 async function api(path, opts = {}) {
   const res = await fetch(path, {
     method: opts.method || 'GET',
-    headers: opts.body ? { 'Content-Type': 'application/json' } : {},
-    body: opts.body ? JSON.stringify(opts.body) : undefined,
+    // любой запрос не GET несёт Content-Type: application/json (сервер другого не принимает); без тела — пустой объект
+    headers: (opts.method || 'GET') !== 'GET' || opts.body ? { 'Content-Type': 'application/json' } : {},
+    body: opts.body ? JSON.stringify(opts.body) : (opts.method || 'GET') !== 'GET' ? '{}' : undefined,
     credentials: 'same-origin',
   });
   const data = await res.json().catch(() => ({}));
@@ -274,6 +285,7 @@ async function api(path, opts = {}) {
 
 let ME = null;
 let ME_ADMIN = false; // сервер сказал is_admin (роль по ADMIN_EMAILS); только для показа пункта «Админка», доступ проверяет сервер
+let ME_INFO = { providers: [], has_password: true };   // способы входа вошедшего (для кабинета)
 let ME_OK = false;  // true — сервер ответил надёжно (200), и «гость» значит именно гость
 let VISIT_DONE = false;   // визит за эту загрузку уже ушёл (через /api/me или маяком)
 const isAdminPage = () => /^\/(admin|center)(\.html)?\/?$/.test(location.pathname);
@@ -292,6 +304,7 @@ function loadMe() {
     if (qs && !r.ok) visitRetry();   // /api/me не ответил — визит уйдёт маяком
     ME = r.data.user || null;
     ME_ADMIN = !!(ME && r.data.is_admin === true);
+    ME_INFO = { providers: Array.isArray(r.data.providers) ? r.data.providers : [], has_password: r.data.has_password !== false };
     ME_OK = r.ok;
     renderNavAuth();
     return ME;
@@ -503,8 +516,18 @@ function mountBurger() {
   document.addEventListener('authchange', paint);
 }
 
+// Ссылки на политику и удаление данных внизу каждой страницы. У главной свой footer (там ссылки уже есть) — второй не добавляем.
+function mountLegalFooter() {
+  if (document.querySelector('footer') || document.querySelector('.auth') || isAdminPage()) return;
+  const f = document.createElement('footer');
+  f.className = 'legal-foot';
+  f.innerHTML = '<div class="container"><span class="legal-links"><a href="/privacy" data-i18n="legal_privacy"></a><a href="/delete-data" data-i18n="legal_delete"></a></span></div>';
+  document.body.appendChild(f);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.lang-toggle button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  mountLegalFooter();
   applyI18n();
   mountBurger();
   const nav = document.querySelector('.nav');
