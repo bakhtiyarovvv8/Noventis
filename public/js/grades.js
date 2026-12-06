@@ -84,19 +84,19 @@ if (typeof document !== 'undefined') {
   function renderStatic() {
     document.title = T3('Noventis — конвертер оценок', 'Noventis — grade converter', 'Noventis — baholar konverteri');
     $('gTitle').textContent = T3('Конвертер оценок', 'Grade converter', 'Baholar konverteri');
-    $('gLead').textContent = T3('Переведи школьный балл и результат английского в привычные для вузов шкалы.', 'Convert your school grade and English score to the scales universities use.', 'Maktab bahosi va ingliz tili natijasini oliygohlar ishlatadigan shkalalarga oʻtkazing.');
+    $('gLead').textContent = T3('Переведи школьный балл и результат английского в привычные для вузов шкалы.', 'Convert your school grade and English score to the scales universities use.', 'Maktab bahosi va ingliz tili natijasini oliygohlar işlatadigan şkalalarga ötkazing.');
     $('sTitle').textContent = T3('Школьный балл', 'School grade', 'Maktab bahosi');
-    $('sLabel').textContent = T3('Средний балл (2–5)', 'Average grade (2–5)', 'Oʻrtacha baho (2–5)');
+    $('sLabel').textContent = T3('Средний балл (2–5)', 'Average grade (2–5)', 'Örtaça baho (2–5)');
     $('eTitle').textContent = T3('Английский', 'English', 'Ingliz tili');
     $('eExamL').textContent = T3('Экзамен', 'Exam', 'Imtihon');
     $('eValL').textContent = T3('Результат', 'Score', 'Natija');
-    $('toCh').textContent = T3('Перенести в калькулятор шансов', 'Send to the chances calculator', 'Imkoniyat kalkulyatoriga oʻtkazish');
-    $('tSum').textContent = T3('Полная таблица соответствия', 'Full conversion table', 'Toʻliq moslik jadvali');
+    $('toCh').textContent = T3('Перенести в калькулятор шансов', 'Send to the chances calculator', 'Imkoniyat kalkulyatoriga ötkaziş');
+    $('tSum').textContent = T3('Полная таблица соответствия', 'Full conversion table', 'Töliq moslik jadvali');
     $('gSrc').innerHTML = T3(
       'Источник: <a href="https://www.ets.org/toefl/score-users/ibt/compare-scores.html" target="_blank" rel="noopener">ETS, «Compare scores»</a>, новая шкала TOEFL 1–6 действует с 21.01.2026. Это ориентир, а не официальный перевод. IELTS эту таблицу не подтверждал. Вузы ставят отдельные требования для каждого экзамена — смотри их сайты.',
       'Source: <a href="https://www.ets.org/toefl/score-users/ibt/compare-scores.html" target="_blank" rel="noopener">ETS, “Compare scores”</a>. The new TOEFL 1–6 scale applies from 21 January 2026. This is a rough guide, not an official conversion. IELTS has not confirmed this table. Universities set separate requirements for each exam, so check their sites.',
-      'Manba: <a href="https://www.ets.org/toefl/score-users/ibt/compare-scores.html" target="_blank" rel="noopener">ETS, “Compare scores”</a>. TOEFL ning yangi 1–6 shkalasi 2026-yil 21-yanvardan amal qiladi. Bu rasmiy emas, taxminiy yoʻl-yoʻriq. IELTS bu jadvalni tasdiqlamagan. Oliygohlar har bir imtihon uchun alohida talab qoʻyadi — ularning saytlarini tekshiring.');
-    $('eExam').innerHTML = [['ielts', 'IELTS'], ['t6', T3('TOEFL 1–6 (с 2026)', 'TOEFL 1–6 (from 2026)', 'TOEFL 1–6 (2026-yildan)')], ['t120', T3('TOEFL 0–120 (до 2026)', 'TOEFL 0–120 (before 2026)', 'TOEFL 0–120 (2026-yilgacha)')]]
+      'Manba: <a href="https://www.ets.org/toefl/score-users/ibt/compare-scores.html" target="_blank" rel="noopener">ETS, “Compare scores”</a>. TOEFL ning yangi 1–6 şkalasi 2026-yil 21-yanvardan amal qiladi. Bu rasmiy emas, taxminiy yöl-yöriq. IELTS bu jadvalni tasdiqlamagan. Oliygohlar har bir imtihon uçun alohida talab qöyadi — ularning saytlarini tekşiring.');
+    $('eExam').innerHTML = [['ielts', 'IELTS'], ['t6', T3('TOEFL 1–6 (с 2026)', 'TOEFL 1–6 (from 2026)', 'TOEFL 1–6 (2026-yildan)')], ['t120', T3('TOEFL 0–120 (до 2026)', 'TOEFL 0–120 (before 2026)', 'TOEFL 0–120 (2026-yilgaça)')]]
       .map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
     $('eExam').value = exam;
     fillValueControl();
@@ -139,17 +139,17 @@ if (typeof document !== 'undefined') {
     const cefr = exam === 'ielts' ? (rI && rI[2]) : (rT && rT[3]);
     const other = exam === 'ielts' ? (rT && rT[3]) : (rI && rI[2]);
     const cefrHint = other && other !== cefr
-      ? (exam === 'ielts' ? T3(`По шкале нового TOEFL: ${other}.`, `On the new TOEFL scale: ${other}.`, `Yangi TOEFL shkalasi boʻyicha: ${other}.`)
-        : T3(`По шкале IELTS: ${other}.`, `On the IELTS scale: ${other}.`, `IELTS shkalasi boʻyicha: ${other}.`)) : '';
+      ? (exam === 'ielts' ? T3(`По шкале нового TOEFL: ${other}.`, `On the new TOEFL scale: ${other}.`, `Yangi TOEFL şkalasi böyiça: ${other}.`)
+        : T3(`По шкале IELTS: ${other}.`, `On the IELTS scale: ${other}.`, `IELTS şkalasi böyiça: ${other}.`)) : '';
     $('eOut').innerHTML =
-      tile('IELTS', ielts == null ? below : num(ielts, 1), exam === 'ielts' ? '' : T3('Осторожная оценка: берём самый низкий IELTS с этим баллом.', 'Cautious estimate: the lowest IELTS with this score.', 'Ehtiyotkor baho: shu ball uchun eng past IELTS olinadi.'))
+      tile('IELTS', ielts == null ? below : num(ielts, 1), exam === 'ielts' ? '' : T3('Осторожная оценка: берём самый низкий IELTS с этим баллом.', 'Cautious estimate: the lowest IELTS with this score.', 'Ehtiyotkor baho: şu ball uçun eng past IELTS olinadi.'))
       + tile('CEFR', cefr || '—', cefrHint)
-      + tile(T3('TOEFL новая шкала (1–6)', 'TOEFL new scale (1–6)', 'TOEFL yangi shkala (1–6)'), t6 == null ? '—' : num(t6, 1))
-      + tile(T3('TOEFL старая шкала (0–120)', 'TOEFL old scale (0–120)', 'TOEFL eski shkala (0–120)'), oldTxt(rT))
+      + tile(T3('TOEFL новая шкала (1–6)', 'TOEFL new scale (1–6)', 'TOEFL yangi şkala (1–6)'), t6 == null ? '—' : num(t6, 1))
+      + tile(T3('TOEFL старая шкала (0–120)', 'TOEFL old scale (0–120)', 'TOEFL eski şkala (0–120)'), oldTxt(rT))
       + tile(T3('Вузы, где нужен IELTS', 'Universities that ask for IELTS', 'IELTS talab qilinadigan oliygohlar'), `${iu.ok} / ${iu.all}`,
-        T3('Вузы с указанным IELTS, где он не выше твоего.', 'Universities with a stated IELTS that is not above yours.', 'IELTS koʻrsatilgan va sizniki yetarli boʻlgan oliygohlar.'))
-      + tile(T3('Следующая ступень', 'Next step', 'Keyingi bosqich'), nx == null ? '—' : `IELTS ${num(nx, 1)}`,
-        nxu ? T3(`Откроет ещё вузов: +${nxu.ok - iu.ok}.`, `Opens more universities: +${nxu.ok - iu.ok}.`, `Yana oliygohlar ochiladi: +${nxu.ok - iu.ok}.`) : T3('Это максимум.', 'This is the maximum.', 'Bu maksimum.'));
+        T3('Вузы с указанным IELTS, где он не выше твоего.', 'Universities with a stated IELTS that is not above yours.', 'IELTS körsatilgan va sizniki yetarli bölgan oliygohlar.'))
+      + tile(T3('Следующая ступень', 'Next step', 'Keyingi bosqiç'), nx == null ? '—' : `IELTS ${num(nx, 1)}`,
+        nxu ? T3(`Откроет ещё вузов: +${nxu.ok - iu.ok}.`, `Opens more universities: +${nxu.ok - iu.ok}.`, `Yana oliygohlar oçiladi: +${nxu.ok - iu.ok}.`) : T3('Это максимум.', 'This is the maximum.', 'Bu maksimum.'));
     $('toCh').disabled = ielts == null;
     document.querySelectorAll('#tBox tr[data-i]').forEach(tr => tr.classList.toggle('on', ielts != null && Number(tr.dataset.i) === ielts));
     document.querySelectorAll('#tBox tr[data-t]').forEach(tr => tr.classList.toggle('on', t6 != null && Number(tr.dataset.t) === t6));
@@ -161,13 +161,13 @@ if (typeof document !== 'undefined') {
     const n = grUnisByGrade(g, UNIS), up = grUnisByGrade(g + 0.1, UNIS);
     const sep = s => LANG === 'en' ? s : s.replace('.', ',');
     $('sOut').innerHTML =
-      tile(T3('GPA США (приблизительно)', 'US GPA (approximate)', 'AQSh GPA (taxminan)'), num(grGpaUS(g), 2) + ' / ' + num(4, 2),
-        T3('Вузы и оценщики (например WES) считают по-своему.', 'Universities and evaluators such as WES use their own methods.', 'Oliygohlar va baholovchilar (masalan, WES) oʻz usulida hisoblaydi.'))
-      + tile(T3('Германия (1,0 — лучшая)', 'Germany (1.0 is best)', 'Germaniya (1,0 — eng yaxshi)'), de == null ? sep(T3('> 4,0, не сдано', '> 4.0, fail', '> 4,0, oʻtmagan')) : num(de, 1),
-        T3('Модифицированная баварская формула, второй знак отбрасывается.', 'Modified Bavarian formula, the second decimal is cut off.', 'Oʻzgartirilgan Bavariya formulasi, ikkinchi raqam tashlab yuboriladi.'))
+      tile(T3('GPA США (приблизительно)', 'US GPA (approximate)', 'AQŞ GPA (taxminan)'), num(grGpaUS(g), 2) + ' / ' + num(4, 2),
+        T3('Вузы и оценщики (например WES) считают по-своему.', 'Universities and evaluators such as WES use their own methods.', 'Oliygohlar va baholovçilar (masalan, WES) öz usulida hisoblaydi.'))
+      + tile(T3('Германия (1,0 — лучшая)', 'Germany (1.0 is best)', 'Germaniya (1,0 — eng yaxşi)'), de == null ? sep(T3('> 4,0, не сдано', '> 4.0, fail', '> 4,0, ötmagan')) : num(de, 1),
+        T3('Модифицированная баварская формула, второй знак отбрасывается.', 'Modified Bavarian formula, the second decimal is cut off.', 'Özgartirilgan Bavariya formulasi, ikkinçi raqam taşlab yuboriladi.'))
       + tile(T3('Вузы из базы', 'Universities in our base', 'Bazadagi oliygohlar'), `${n} / ${UNIS.length}`,
-        T3(`При балле на 0,1 выше: ${up} (+${up - n}).`, `With a grade 0.1 higher: ${up} (+${up - n}).`, `Baho 0,1 yuqori boʻlsa: ${up} (+${up - n}).`));
-    $('sNote').textContent = T3('Это ориентир: у каждого вуза и страны свои правила пересчёта.', 'This is only a guide: each university and country has its own rules.', 'Bu faqat yoʻl-yoʻriq: har bir oliygoh va davlatning oʻz qoidalari bor.');
+        T3(`При балле на 0,1 выше: ${up} (+${up - n}).`, `With a grade 0.1 higher: ${up} (+${up - n}).`, `Baho 0,1 yuqori bölsa: ${up} (+${up - n}).`));
+    $('sNote').textContent = T3('Это ориентир: у каждого вуза и страны свои правила пересчёта.', 'This is only a guide: each university and country has its own rules.', 'Bu faqat yöl-yöriq: har bir oliygoh va davlatning öz qoidalari bor.');
   }
 
   function setGrade(v, fromNum) {

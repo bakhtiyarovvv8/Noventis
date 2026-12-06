@@ -13,7 +13,7 @@ if (isHidden('roadmap')) {
 }
 // Тест теперь один — называем его «Тест направления» (и для старых результатов тоже)
 const catTitle = k => k === 'university'
-  ? tx({ ru: 'Тест направления', en: 'Field test', uz: 'Yoʻnalish testi' })
+  ? tx({ ru: 'Тест направления', en: 'Field test', uz: 'Yönaliş testi' })
   : (CATEGORIES[k] ? tx(CATEGORIES[k].title) : '');
 // Прямой заход на скрытую страницу — на главную
 if (isHidden(location.pathname.replace(/^\/+|\.html$|\/+$/g, ''))) location.replace('/');
@@ -328,6 +328,13 @@ async function logout() {
   location.href = '/';
 }
 
+// Для поиска: старое и новое узбекское написание совпадают (Toshkent = Toşkent, oʻ = ö), регистр и диакритика не важны
+function searchFold(s) {
+  return String(s).normalize('NFC').toLowerCase()
+    .replace(/ş/g, 'sh').replace(/ç/g, 'ch').replace(/[ʻʼ'‘’`]/g, '')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -461,7 +468,7 @@ if (document.readyState === 'complete') setTimeout(sendVisit, 0); else addEventL
 // ---------- меню для телефона и планшета (≤1000px верхнее меню скрыто) ----------
 // Кнопка ☰ в шапке открывает лист со всеми разделами. Пункты — один список для всех страниц (скрытые разделы не показываем).
 const NAV_ITEMS = [
-  ['/test', () => tx({ ru: 'Пройти тест', en: 'Take the test', uz: 'Testdan oʻtish' })],
+  ['/test', () => tx({ ru: 'Пройти тест', en: 'Take the test', uz: 'Testdan ötiş' })],
   ['/tools', () => t('nav_tools')], ['/catalog', () => t('nav_unis')], ['/start', () => t('nav_start')],
   ['/parent', () => t('nav_parents')], ['/centers', () => t('nav_centers')],
   ['/path', () => tx({ ru: 'Конвейер поступления', en: 'Admission pipeline', uz: 'Qabul konveyeri' })],

@@ -57,7 +57,7 @@ function judge(u, me) {
   let m = (me.gpa - reqG) * 2 + [0, .3, .8, 1.5][me.olymp];
   if (reqI && me.ielts != null) m += clamp(me.ielts - reqI, -2, 1.5);
   if (reqS) m += me.sat != null ? clamp((me.sat - reqS) / 100, -3, 1.5) : (tier <= 2 ? -.5 : 0);
-  if (!blocked && m < -1) gaps.push(T3('нужен балл выше', 'a higher school average is needed', 'oʻrtacha baho yuqoriroq boʻlishi kerak'));
+  if (!blocked && m < -1) gaps.push(T3('нужен балл выше', 'a higher school average is needed', 'örtaça baho yuqoriroq bölişi kerak'));
   let cat;
   if (blocked || tier === 1) cat = 'reach';
   else if (tier === 2) cat = m >= 1 ? 'match' : 'reach';
@@ -82,11 +82,11 @@ function money4(u) {
     total, four: total * 4,
   };
 }
-const TIER = () => [, T3('топ мира', 'world top', 'dunyo topi'), T3('очень сильный', 'very strong', 'juda kuchli'), T3('сильный', 'strong', 'kuchli'), T3('доступный', 'accessible', 'qulay')];
+const TIER = () => [, T3('топ мира', 'world top', 'dunyo topi'), T3('очень сильный', 'very strong', 'juda kuçli'), T3('сильный', 'strong', 'kuçli'), T3('доступный', 'accessible', 'qulay')];
 const COVERS = () => ({
-  full: T3('обучение и жизнь', 'tuition and living', 'oʻqish va yashash'),
-  tuition: T3('обучение', 'tuition', 'oʻqish'),
-  partial: T3('часть обучения', 'part of tuition', 'oʻqishning bir qismi'),
+  full: T3('обучение и жизнь', 'tuition and living', 'öqiş va yaşaş'),
+  tuition: T3('обучение', 'tuition', 'öqiş'),
+  partial: T3('часть обучения', 'part of tuition', 'öqişning bir qismi'),
 });
 
 // ---------- строки таблицы ----------
@@ -100,7 +100,7 @@ function rowsDef(ctx) {
     { label: T3('Уровень', 'Level', 'Daraja'), cell: u => `${u[5]} · ${tx(TIER()[u[5]])}` },
     { label: T3('Твой шанс', 'Your chance', 'Sizning imkoniyatingiz'),
       cell: u => {
-        if (!ctx.me) return link('/chances' + (field ? '?field=' + field : ''), T3('Заполни калькулятор шансов', 'Fill in the chances calculator', 'Imkoniyat kalkulyatorini toʻldiring'));
+        if (!ctx.me) return link('/chances' + (field ? '?field=' + field : ''), T3('Заполни калькулятор шансов', 'Fill in the chances calculator', 'Imkoniyat kalkulyatorini töldiring'));
         const j = ctx.judge.get(uniKey(u));
         return `<span class="cmp-badge ${j.cat}">${tx(CAT[j.cat][0])}</span>${j.gaps.length ? `<small>${j.gaps.map(escapeHtml).join(' · ')}</small>` : ''}`;
       },
@@ -108,20 +108,20 @@ function rowsDef(ctx) {
     { label: 'IELTS', cell: u => u[2] ? u[2].toFixed(1) : (u[1] === 'UZ' ? T3('тест uzbmb / экзамен вуза', 'uzbmb test / university exam', 'uzbmb testi / oliygoh imtihoni') : dash),
       val: u => u[2] || null, best: 'min' },
     { label: 'SAT', cell: u => u[3] ? String(u[3]) : dash, val: u => u[3] || null, best: 'min' },
-    { label: T3('Средний балл (из 5)', 'School average (of 5)', 'Oʻrtacha baho (5 dan)'), cell: u => u[4].toFixed(1), val: u => u[4], best: 'min' },
-    { label: T3('Особые условия', 'Special terms', 'Alohida shartlar'),
+    { label: T3('Средний балл (из 5)', 'School average (of 5)', 'Örtaça baho (5 dan)'), cell: u => u[4].toFixed(1), val: u => u[4], best: 'min' },
+    { label: T3('Особые условия', 'Special terms', 'Alohida şartlar'),
       cell: u => {
         const a = [];
         if (hasFlag(u, 'f')) a.push(T3('Foundation (подготовительный год)', 'Foundation year', 'Foundation (tayyorlov yil)'));
         if (hasFlag(u, 's')) a.push(T3('Studienkolleg (подготовительный курс)', 'Studienkolleg (prep course)', 'Studienkolleg (tayyorlov kurs)'));
         if (hasFlag(u, 'sat')) a.push(T3('SAT обязателен', 'SAT is required', 'SAT majburiy'));
-        if (hasFlag(u, 'ru')) a.push(T3('обучение на русском', 'taught in Russian', 'rus tilida oʻqitiladi'));
+        if (hasFlag(u, 'ru')) a.push(T3('обучение на русском', 'taught in Russian', 'rus tilida öqitiladi'));
         return a.length ? `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>` : dash;
       } },
 
     { sec: T3('Деньги в год', 'Money per year', 'Yillik xarajat') },
-    { label: T3('Обучение', 'Tuition', 'Oʻqish'), cell: u => money(money4(u).tuition), val: u => money4(u).tuition, best: 'min' },
-    { label: T3('Жизнь (среднее × 12)', 'Living (average × 12)', 'Yashash (oʻrtacha × 12)'), cell: u => { const v = money4(u).live; return v == null ? dash : money(v); }, val: u => money4(u).live, best: 'min' },
+    { label: T3('Обучение', 'Tuition', 'Öqiş'), cell: u => money(money4(u).tuition), val: u => money4(u).tuition, best: 'min' },
+    { label: T3('Жизнь (среднее × 12)', 'Living (average × 12)', 'Yaşaş (örtaça × 12)'), cell: u => { const v = money4(u).live; return v == null ? dash : money(v); }, val: u => money4(u).live, best: 'min' },
     { label: T3('Виза и перелёты', 'Visa and flights', 'Viza va parvozlar'), cell: u => { const v = money4(u).once; return v ? money(v) : dash; }, val: u => money4(u).once || null, best: 'min' },
     { label: T3('Итого в год', 'Total per year', 'Yillik jami'), cell: u => `<b>${money(money4(u).total)}</b>`, val: u => money4(u).total, best: 'min' },
     { label: T3('За 4 года', 'For 4 years', '4 yilga'), cell: u => `<b>${money(money4(u).four)}</b>`, val: u => money4(u).four, best: 'min' },
@@ -131,14 +131,14 @@ function rowsDef(ctx) {
       cell: u => {
         const c = COUNTRY(u[1]);
         const g = c ? c.grants.map(k => GRANT_INFO[k]).filter(Boolean) : [];
-        return g.length ? `<ul>${g.map(x => `<li>${escapeHtml(tx(x.n))}<small>${T3('покрывает', 'covers', 'qoplaydi')}: ${tx(COVERS()[x.covers])}</small><small>${T3('Уровень', 'Level', 'Daraja')}: ${escapeHtml(tx(x.lvl))}${/^магистратура/.test(x.lvl.ru) ? ' — ' + T3('не для бакалавриата', 'not for bachelor', 'bakalavr uchun emas') : ''}</small></li>`).join('')}</ul>` : dash;
+        return g.length ? `<ul>${g.map(x => `<li>${escapeHtml(tx(x.n))}<small>${T3('покрывает', 'covers', 'qoplaydi')}: ${tx(COVERS()[x.covers])}</small><small>${T3('Уровень', 'Level', 'Daraja')}: ${escapeHtml(tx(x.lvl))}${/^магистратура/.test(x.lvl.ru) ? ' — ' + T3('не для бакалавриата', 'not for bachelor', 'bakalavr uçun emas') : ''}</small></li>`).join('')}</ul>` : dash;
       } },
 
-    { sec: T3('Направления', 'Fields', 'Yoʻnalishlar') },
-    ...(field ? [{ label: T3('Сильный в направлении', 'Strong in the field', 'Yoʻnalishda kuchli'),
-      cell: u => uniFits(u, field) ? T3('Да', 'Yes', 'Ha') : T3('Нет', 'No', 'Yoʻq'),
+    { sec: T3('Направления', 'Fields', 'Yönalişlar') },
+    ...(field ? [{ label: T3('Сильный в направлении', 'Strong in the field', 'Yönalişda kuçli'),
+      cell: u => uniFits(u, field) ? T3('Да', 'Yes', 'Ha') : T3('Нет', 'No', 'Yöq'),
       val: u => uniFits(u, field) ? 1 : 0, best: 'max' }] : []),
-    { label: T3('Сильные области', 'Strong areas', 'Kuchli sohalar'),
+    { label: T3('Сильные области', 'Strong areas', 'Kuçli sohalar'),
       cell: u => { const hit = field ? fieldAreas(field) : []; return `<div class="uni-tags" style="margin-top:0">${uniAreas(u).map(a => `<em class="${hit.includes(a) ? 'hit' : ''}">${tx(AREA_SHORT[a])}</em>`).join('')}</div>`; } },
 
     { sec: T3('Действия', 'Actions', 'Harakatlar') },
@@ -149,7 +149,7 @@ function rowsDef(ctx) {
 
 // ---------- «Коротко» ----------
 function summary(list, ctx) {
-  if (list.length < 2) return `<div class="alert cmp-sum">${T3('Добавь ещё хотя бы один вуз — тогда появятся выводы.', 'Add at least one more university to get conclusions.', 'Xulosalar chiqishi uchun yana kamida bitta oliygoh qoʻshing.')}</div>`;
+  if (list.length < 2) return `<div class="alert cmp-sum">${T3('Добавь ещё хотя бы один вуз — тогда появятся выводы.', 'Add at least one more university to get conclusions.', 'Xulosalar çiqişi uçun yana kamida bitta oliygoh qöşing.')}</div>`;
   const name = u => `<b>${escapeHtml(nm(u[0]))}</b>`;
   const items = [];
   const byCost = [...list].sort((a, b) => money4(a).four - money4(b).four);
@@ -161,24 +161,24 @@ function summary(list, ctx) {
     : T3('По стоимости за 4 года вузы одинаковы.', 'The 4-year cost is the same.', '4 yillik xarajat bir xil.'));
   const byEase = [...list].sort((a, b) => b[5] - a[5] || a[4] - b[4]);
   if (byEase[0][5] !== byEase[byEase.length - 1][5] || byEase[0][4] !== byEase[byEase.length - 1][4])
-    items.push(T3(`Проще поступить — ${name(byEase[0])} (уровень ${byEase[0][5]}).`, `Easiest to get into — ${name(byEase[0])} (level ${byEase[0][5]}).`, `Kirish osonroq — ${name(byEase[0])} (${byEase[0][5]}-daraja).`));
+    items.push(T3(`Проще поступить — ${name(byEase[0])} (уровень ${byEase[0][5]}).`, `Easiest to get into — ${name(byEase[0])} (level ${byEase[0][5]}).`, `Kiriş osonroq — ${name(byEase[0])} (${byEase[0][5]}-daraja).`));
   if (ctx.me) {
     const ok = list.filter(u => ctx.judge.get(uniKey(u)).cat !== 'reach');
     items.push(ok.length
-      ? T3(`По твоим баллам реальны: ${ok.map(name).join(', ')}.`, `Realistic with your scores: ${ok.map(name).join(', ')}.`, `Ballaringiz boʻyicha real: ${ok.map(name).join(', ')}.`)
-      : T3('По твоим баллам пока ни один из них не «реальный» — это «мечта».', 'With your scores none of them is “realistic” yet — all are “dream”.', 'Ballaringiz boʻyicha hozircha hech biri «real» emas — hammasi «orzu».'));
+      ? T3(`По твоим баллам реальны: ${ok.map(name).join(', ')}.`, `Realistic with your scores: ${ok.map(name).join(', ')}.`, `Ballaringiz böyiça real: ${ok.map(name).join(', ')}.`)
+      : T3('По твоим баллам пока ни один из них не «реальный» — это «мечта».', 'With your scores none of them is “realistic” yet — all are “dream”.', 'Ballaringiz böyiça hozirça heç biri «real» emas — hammasi «orzu».'));
   } else {
     items.push(T3('Чтобы увидеть, какие реальны по баллам, <a href="/chances" style="color:var(--gold-2);text-decoration:underline">заполни калькулятор шансов</a>.',
       'To see which are realistic for you, <a href="/chances" style="color:var(--gold-2);text-decoration:underline">fill in the chances calculator</a>.',
-      'Qaysilari real ekanini koʻrish uchun <a href="/chances" style="color:var(--gold-2);text-decoration:underline">imkoniyat kalkulyatorini toʻldiring</a>.'));
+      'Qaysilari real ekanini köriş uçun <a href="/chances" style="color:var(--gold-2);text-decoration:underline">imkoniyat kalkulyatorini töldiring</a>.'));
   }
   if (field) {
     const fit = list.filter(u => uniFits(u, field)), fn = tx(FIELDS[field].name);
     items.push(fit.length
-      ? T3(`Сильны в направлении «${fn}»: ${fit.map(name).join(', ')}.`, `Strong in “${fn}”: ${fit.map(name).join(', ')}.`, `«${fn}» yoʻnalishida kuchli: ${fit.map(name).join(', ')}.`)
-      : T3(`В направлении «${fn}» ни один из них не выделен.`, `None of them stands out in “${fn}”.`, `«${fn}» yoʻnalishida hech biri ajralib turmaydi.`));
+      ? T3(`Сильны в направлении «${fn}»: ${fit.map(name).join(', ')}.`, `Strong in “${fn}”: ${fit.map(name).join(', ')}.`, `«${fn}» yönalişida kuçli: ${fit.map(name).join(', ')}.`)
+      : T3(`В направлении «${fn}» ни один из них не выделен.`, `None of them stands out in “${fn}”.`, `«${fn}» yönalişida heç biri ajralib turmaydi.`));
   }
-  return `<article class="card cmp-sum"><h4 class="rank" style="margin:0 0 14px">${T3('Коротко', 'In short', 'Qisqacha')}</h4><ul class="list">${items.map(i => `<li><span>${i}</span></li>`).join('')}</ul></article>`;
+  return `<article class="card cmp-sum"><h4 class="rank" style="margin:0 0 14px">${T3('Коротко', 'In short', 'Qisqaça')}</h4><ul class="list">${items.map(i => `<li><span>${i}</span></li>`).join('')}</ul></article>`;
 }
 
 // ---------- готовые сравнения ----------
@@ -190,8 +190,8 @@ const PRESETS = [
 ].map(p => p.map(([n, cc]) => findUni(n, cc)).filter(Boolean)).filter(p => p.length > 1);
 
 function emptyState() {
-  return `<article class="card"><h4 class="rank" style="margin:0 0 6px">${T3('Готовые сравнения', 'Ready-made comparisons', 'Tayyor taqqoslashlar')}</h4>
-    <p class="note" style="margin:0 0 12px">${T3('Нажми, чтобы сразу увидеть таблицу, или найди вузы в поиске выше.', 'Tap one to see the table, or find universities in the search above.', 'Jadvalni koʻrish uchun bosing yoki yuqoridagi qidiruvdan oliygohlarni toping.')}</p>
+  return `<article class="card"><h4 class="rank" style="margin:0 0 6px">${T3('Готовые сравнения', 'Ready-made comparisons', 'Tayyor taqqoslaşlar')}</h4>
+    <p class="note" style="margin:0 0 12px">${T3('Нажми, чтобы сразу увидеть таблицу, или найди вузы в поиске выше.', 'Tap one to see the table, or find universities in the search above.', 'Jadvalni köriş uçun bosing yoki yuqoridagi qidiruvdan oliygohlarni toping.')}</p>
     <div class="cmp-presets">${PRESETS.map((p, i) => `<button type="button" data-preset="${i}">${p.map(u => escapeHtml(nm(u[0]))).join(' · ')}<small>${p.map(u => escapeHtml(placeName(u[1]))).join(' · ')}</small></button>`).join('')}</div></article>`;
 }
 
@@ -213,7 +213,7 @@ function renderOut() {
     }
     return `<tr><th scope="row">${tx(r.label)}</th>${list.map(u => {
       const isBest = best != null && r.val(u) === best;
-      return `<td class="${isBest ? 'best' : ''}">${r.cell(u)}${isBest ? '<span class="star" title="' + escapeHtml(T3('лучшее значение', 'best value', 'eng yaxshi qiymat')) + '">★</span>' : ''}</td>`;
+      return `<td class="${isBest ? 'best' : ''}">${r.cell(u)}${isBest ? '<span class="star" title="' + escapeHtml(T3('лучшее значение', 'best value', 'eng yaxşi qiymat')) + '">★</span>' : ''}</td>`;
     }).join('')}</tr>`;
   }).join('');
   const head = `<thead><tr><th scope="col"></th>${list.map(u => `<th scope="col">${escapeHtml(nm(u[0]))}<small>${escapeHtml(placeName(u[1]))}</small></th>`).join('')}</tr></thead>`;
@@ -225,42 +225,42 @@ function renderOut() {
 function renderPick() {
   const list = unis();
   $('chips').innerHTML = list.map(u => `<span class="cmp-chip">${escapeHtml(nm(u[0]))} · ${escapeHtml(placeName(u[1]))}
-    <button type="button" data-rm="${escapeHtml(uniKey(u))}" aria-label="${escapeHtml(T3('Убрать', 'Remove', 'Olib tashlash'))}">×</button></span>`).join('')
-    + (list.length ? `<button type="button" class="chip-btn" data-clear="1">${T3('Очистить', 'Clear', 'Tozalash')}</button>` : '');
+    <button type="button" data-rm="${escapeHtml(uniKey(u))}" aria-label="${escapeHtml(T3('Убрать', 'Remove', 'Olib taşlaş'))}">×</button></span>`).join('')
+    + (list.length ? `<button type="button" class="chip-btn" data-clear="1">${T3('Очистить', 'Clear', 'Tozalaş')}</button>` : '');
   const favs = FAVS ? [...FAVS.values()].map(f => findUni(f.name, f.place)).filter(u => u && !sel.includes(uniKey(u))).slice(0, 8) : [];
   $('favs').innerHTML = favs.length ? `<small>${T3('Из избранного', 'From favorites', 'Sevimlilardan')}:</small>`
     + favs.map(u => `<button type="button" class="chip-btn" data-add="${escapeHtml(uniKey(u))}">♡ ${escapeHtml(nm(u[0]))}</button>`).join('') : '';
 }
 
 function renderStatic() {
-  $('cmpTitle').textContent = T3('Сравнение вузов', 'Compare universities', 'Oliygohlarni taqqoslash');
-  $('cmpLead').textContent = T3('Выбери до 3 вузов и увидь рядом: как поступить, сколько это стоит и какие есть гранты.', 'Pick up to 3 universities and see side by side: how to get in, what it costs and which grants exist.', '3 tagacha oliygohni tanlang va yonma-yon koʻring: qanday kirish, qancha turadi va qanday grantlar bor.');
-  $('cmpNote').textContent = T3('Цифры ориентировочные (2026): требования и цены проверяй на сайте вуза.', 'Figures are approximate (2026): check requirements and prices on the university website.', 'Raqamlar taxminiy (2026): talab va narxlarni oliygoh saytida tekshiring.');
+  $('cmpTitle').textContent = T3('Сравнение вузов', 'Compare universities', 'Oliygohlarni taqqoslaş');
+  $('cmpLead').textContent = T3('Выбери до 3 вузов и увидь рядом: как поступить, сколько это стоит и какие есть гранты.', 'Pick up to 3 universities and see side by side: how to get in, what it costs and which grants exist.', '3 tagaça oliygohni tanlang va yonma-yon köring: qanday kiriş, qança turadi va qanday grantlar bor.');
+  $('cmpNote').textContent = T3('Цифры ориентировочные (2026): требования и цены проверяй на сайте вуза.', 'Figures are approximate (2026): check requirements and prices on the university website.', 'Raqamlar taxminiy (2026): talab va narxlarni oliygoh saytida tekşiring.');
   $('q').placeholder = T3('Найти вуз: название или страна', 'Find a university: name or country', 'Oliygohni qidiring: nomi yoki davlat');
-  $('fieldLbl').textContent = T3('Направление (необязательно)', 'Field (optional)', 'Yoʻnalish (ixtiyoriy)');
+  $('fieldLbl').textContent = T3('Направление (необязательно)', 'Field (optional)', 'Yönaliş (ixtiyoriy)');
   $('field').innerHTML = fieldOptions(field, T3('Не выбрано', 'Not selected', 'Tanlanmagan'));
-  $('copy').textContent = T3('Скопировать ссылку', 'Copy link', 'Havolani nusxalash');
-  document.title = 'Noventis — ' + T3('сравнение вузов', 'compare universities', 'oliygohlarni taqqoslash');
+  $('copy').textContent = T3('Скопировать ссылку', 'Copy link', 'Havolani nusxalaş');
+  document.title = 'Noventis — ' + T3('сравнение вузов', 'compare universities', 'oliygohlarni taqqoslaş');
 }
 const renderAll = () => { renderPick(); renderOut(); };
 
 // ---------- действия ----------
 function add(key) {
   if (!parseKey(key) || sel.includes(key)) return;
-  if (sel.length >= MAX) { toast(T3('Можно сравнить не больше 3 вузов', 'You can compare up to 3 universities', 'Koʻpi bilan 3 ta oliygohni taqqoslash mumkin')); return; }
+  if (sel.length >= MAX) { toast(T3('Можно сравнить не больше 3 вузов', 'You can compare up to 3 universities', 'Köpi bilan 3 ta oliygohni taqqoslaş mumkin')); return; }
   sel.push(key); save(); renderAll();
 }
 
 // поиск
 let sugList = [], sugIdx = -1;
 function showSug() {
-  const q = $('q').value.trim().toLowerCase();
+  const q = searchFold($('q').value.trim());
   sugList = q ? UNIS.filter(u => !sel.includes(uniKey(u))
-    && [u[0], nm(u[0]), placeName(u[1])].some(s => String(s).toLowerCase().includes(q))).slice(0, 8) : [];
+    && [u[0], nm(u[0]), placeName(u[1])].some(s => searchFold(s).includes(q))).slice(0, 8) : [];
   sugIdx = sugList.length ? 0 : -1;
   const box = $('sug');
   box.innerHTML = sugList.map((u, i) => `<li role="option" data-k="${escapeHtml(uniKey(u))}" class="${i === sugIdx ? 'on' : ''}">${escapeHtml(nm(u[0]))}<span>${escapeHtml(placeName(u[1]))}</span></li>`).join('')
-    || (q ? `<li style="cursor:default">${T3('Ничего не найдено', 'Nothing found', 'Hech narsa topilmadi')}</li>` : '');
+    || (q ? `<li style="cursor:default">${T3('Ничего не найдено', 'Nothing found', 'Heç narsa topilmadi')}</li>` : '');
   box.hidden = !box.innerHTML;
   $('q').setAttribute('aria-expanded', String(!box.hidden));
 }

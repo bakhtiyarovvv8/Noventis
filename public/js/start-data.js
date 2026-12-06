@@ -9,29 +9,29 @@
 
   // ---------- названия стран ----------
   const NAMES = {
-    US: T('США', 'USA', 'AQSH'), CA: T('Канада', 'Canada', 'Kanada'), GB: T('Великобритания', 'United Kingdom', 'Buyuk Britaniya'),
+    US: T('США', 'USA', 'AQŞ'), CA: T('Канада', 'Canada', 'Kanada'), GB: T('Великобритания', 'United Kingdom', 'Buyuk Britaniya'),
     IE: T('Ирландия', 'Ireland', 'Irlandiya'), DE: T('Германия', 'Germany', 'Germaniya'), AT: T('Австрия', 'Austria', 'Avstriya'),
-    CH: T('Швейцария', 'Switzerland', 'Shveytsariya'), NL: T('Нидерланды', 'Netherlands', 'Niderlandiya'), BE: T('Бельгия', 'Belgium', 'Belgiya'),
-    SE: T('Швеция', 'Sweden', 'Shvetsiya'), FI: T('Финляндия', 'Finland', 'Finlyandiya'), FR: T('Франция', 'France', 'Fransiya'),
+    CH: T('Швейцария', 'Switzerland', 'Şveytsariya'), NL: T('Нидерланды', 'Netherlands', 'Niderlandiya'), BE: T('Бельгия', 'Belgium', 'Belgiya'),
+    SE: T('Швеция', 'Sweden', 'Şvetsiya'), FI: T('Финляндия', 'Finland', 'Finlyandiya'), FR: T('Франция', 'France', 'Fransiya'),
     IT: T('Италия', 'Italy', 'Italiya'), ES: T('Испания', 'Spain', 'Ispaniya'), HU: T('Венгрия', 'Hungary', 'Vengriya'),
-    PL: T('Польша', 'Poland', 'Polsha'), CZ: T('Чехия', 'Czechia', 'Chexiya'), KR: T('Южная Корея', 'South Korea', 'Janubiy Koreya'),
+    PL: T('Польша', 'Poland', 'Polşa'), CZ: T('Чехия', 'Czechia', 'Çexiya'), KR: T('Южная Корея', 'South Korea', 'Janubiy Koreya'),
     JP: T('Япония', 'Japan', 'Yaponiya'), CN: T('Китай', 'China', 'Xitoy'), HK: T('Гонконг', 'Hong Kong', 'Gonkong'),
     SG: T('Сингапур', 'Singapore', 'Singapur'), MY: T('Малайзия', 'Malaysia', 'Malayziya'), TR: T('Турция', 'Türkiye', 'Turkiya'),
     AE: T('ОАЭ', 'UAE', 'BAA'), QA: T('Катар', 'Qatar', 'Qatar'), SA: T('Саудовская Аравия', 'Saudi Arabia', 'Saudiya Arabistoni'),
     AU: T('Австралия', 'Australia', 'Avstraliya'), NZ: T('Новая Зеландия', 'New Zealand', 'Yangi Zelandiya'),
-    RU: T('Россия', 'Russia', 'Rossiya'), KZ: T('Казахстан', 'Kazakhstan', 'Qozogʻiston'), UZ: T('Узбекистан', 'Uzbekistan', 'Oʻzbekiston'),
+    RU: T('Россия', 'Russia', 'Rossiya'), KZ: T('Казахстан', 'Kazakhstan', 'Qozoğiston'), UZ: T('Узбекистан', 'Uzbekistan', 'Özbekiston'),
   };
 
   // ---------- документы ----------
   const DOCS = {
-    cert: { t: T('Аттестат о среднем образовании с оценками', 'Secondary school certificate with grades', 'Oʻrta taʼlim attestati (baholar bilan)') },
+    cert: { t: T('Аттестат о среднем образовании с оценками', 'Secondary school certificate with grades', 'Örta taʼlim attestati (baholar bilan)') },
     translation: { t: T('Нотариальный перевод аттестата и приложения', 'Notarised translation of the certificate and transcript', 'Attestat va ilovaning notarial tarjimasi') },
-    apostille: { t: T('Апостиль на аттестате (Минюст Узбекистана)', 'Apostille on the certificate (Uzbek Ministry of Justice)', 'Attestatga apostil (Oʻzbekiston Adliya vazirligi)') },
+    apostille: { t: T('Апостиль на аттестате (Минюст Узбекистана)', 'Apostille on the certificate (Uzbek Ministry of Justice)', 'Attestatga apostil (Özbekiston Adliya vazirligi)') },
     passport: { t: T('Загранпаспорт (срок действия не менее 1,5 лет)', 'Passport (valid at least 1.5 years)', 'Xorijiy pasport (kamida 1,5 yil amal qiladi)') },
     essay: { t: T('Мотивационное письмо / эссе', 'Motivation letter / essay', 'Motivatsion xat / esse') },
-    recs: { t: T('Рекомендательные письма (учителя, куратор)', 'Recommendation letters (teachers, counsellor)', 'Tavsiya xatlari (oʻqituvchilar, kurator)') },
-    portfolio: { t: T('Портфолио работ', 'Portfolio of work', 'Ishlar portfolyosi') },
-    finance: { t: T('Подтверждение финансов (выписка со счёта, спонсор)', 'Proof of funds (bank statement, sponsor)', 'Moliyaviy taʼminot tasdigʻi (bank hisobi, homiy)') },
+    recs: { t: T('Рекомендательные письма (учителя, куратор)', 'Recommendation letters (teachers, counsellor)', 'Tavsiya xatlari (öqituvçilar, kurator)') },
+    portfolio: { t: T('Портфолио работ', 'Portfolio of work', 'Işlar portfolyosi') },
+    finance: { t: T('Подтверждение финансов (выписка со счёта, спонсор)', 'Proof of funds (bank statement, sponsor)', 'Moliyaviy taʼminot tasdiği (bank hisobi, homiy)') },
     medical: { t: T('Медицинская справка', 'Medical certificate', 'Tibbiy maʼlumotnoma') },
   };
   const DOC_ORDER = ['cert', 'translation', 'apostille', 'passport', 'essay', 'recs', 'portfolio', 'finance', 'medical'];
@@ -42,82 +42,82 @@
   const EU_BASE = ['cert', 'translation', 'apostille', 'passport', 'finance'];
   const START_RULES = {
     US: { docs: [...BASE, 'essay', 'recs', 'finance'], src: 'https://www.commonapp.org', year: 2026,
-      dl: { v: 'ok', t: T('Ранний раунд (Early) — около 1 ноября, основной (Regular) — 1–15 января; даты у каждого вуза свои', 'Early round about 1 November, Regular 1–15 January; each university sets its own dates', 'Erta raund (Early) — taxminan 1-noyabr, asosiy (Regular) — 1–15-yanvar; har bir oliygohning oʻz sanalari bor') } },
+      dl: { v: 'ok', t: T('Ранний раунд (Early) — около 1 ноября, основной (Regular) — 1–15 января; даты у каждого вуза свои', 'Early round about 1 November, Regular 1–15 January; each university sets its own dates', 'Erta raund (Early) — taxminan 1-noyabr, asosiy (Regular) — 1–15-yanvar; har bir oliygohning öz sanalari bor') } },
     CA: { docs: [...BASE, 'essay', 'finance'], src: 'https://future.utoronto.ca', year: 2026,
-      dl: { v: 'check', t: T('Обычно 15 января (Торонто, UBC, McGill); рекомендуют подать в ноябре', 'Usually 15 January (Toronto, UBC, McGill); November is recommended', 'Odatda 15-yanvar (Toronto, UBC, McGill); noyabrda topshirish tavsiya etiladi') } },
+      dl: { v: 'check', t: T('Обычно 15 января (Торонто, UBC, McGill); рекомендуют подать в ноябре', 'Usually 15 January (Toronto, UBC, McGill); November is recommended', 'Odatda 15-yanvar (Toronto, UBC, McGill); noyabrda topşiriş tavsiya etiladi') } },
     GB: { docs: [...BASE, 'essay', 'recs', 'finance'], src: 'https://www.ucas.com', year: 2026,
-      dl: { v: 'check', t: T('UCAS: на набор 2027 срок для Оксфорда, Кембриджа и медицины (15 октября 2026) уже прошёл; основной срок на 2027 — 13 января 2027. Для набора 2028 ранний срок — примерно середина октября 2027, дату уточнить на ucas.com', 'UCAS: for 2027 entry the Oxford, Cambridge and medicine deadline (15 October 2026) has passed; main 2027 deadline is 13 January 2027. For 2028 entry the early deadline is about mid-October 2027 — check the date on ucas.com', 'UCAS: 2027-yil qabuli uchun Oksford, Kembrij va tibbiyot muddati (2026-yil 15-oktabr) oʻtib ketgan; 2027 uchun asosiy muddat — 2027-yil 13-yanvar. 2028 qabuli uchun erta muddat taxminan 2027-yil oktabr oʻrtalari — sanani ucas.com da aniqlang') } },
+      dl: { v: 'check', t: T('UCAS: на набор 2027 срок для Оксфорда, Кембриджа и медицины (15 октября 2026) уже прошёл; основной срок на 2027 — 13 января 2027. Для набора 2028 ранний срок — примерно середина октября 2027, дату уточнить на ucas.com', 'UCAS: for 2027 entry the Oxford, Cambridge and medicine deadline (15 October 2026) has passed; main 2027 deadline is 13 January 2027. For 2028 entry the early deadline is about mid-October 2027 — check the date on ucas.com', 'UCAS: 2027-yil qabuli uçun Oksford, Kembrij va tibbiyot muddati (2026-yil 15-oktabr) ötib ketgan; 2027 uçun asosiy muddat — 2027-yil 13-yanvar. 2028 qabuli uçun erta muddat taxminan 2027-yil oktabr örtalari — sanani ucas.com da aniqlang') } },
     IE: { docs: [...BASE, 'finance'], src: 'https://www.cao.ie', year: 2026,
-      dl: { v: 'check', t: T('CAO: обычно до 1 февраля', 'CAO: usually by 1 February', 'CAO: odatda 1-fevralgacha') } },
+      dl: { v: 'check', t: T('CAO: обычно до 1 февраля', 'CAO: usually by 1 February', 'CAO: odatda 1-fevralgaça') } },
     DE: { docs: [...EU_BASE, 'essay'], src: 'https://www.uni-assist.de', year: 2026,
-      exam: { id: 'de', t: T('Немецкий: B1 для поступления в Studienkolleg, затем экзамен Feststellungsprüfung; для программ на немецком — C1 (TestDaF / DSH)', 'German: B1 to enter Studienkolleg, then the Feststellungsprüfung; for German-taught programmes C1 (TestDaF / DSH)', 'Nemis tili: Studienkolleg uchun B1, soʻng Feststellungsprüfung imtihoni; nemis tilidagi dasturlar uchun C1 (TestDaF / DSH)'), check: true, key: 'german' },
-      dl: { v: 'ok', t: T('Зимний семестр — до 15 июля, летний — до 15 января (через uni-assist; у Studienkolleg и некоторых вузов свои сроки)', 'Winter semester by 15 July, summer by 15 January (via uni-assist; Studienkollegs and some universities have their own dates)', 'Qishki semestr — 15-iyulgacha, yozgi — 15-yanvargacha (uni-assist orqali; Studienkolleg va ayrim oliygohlarda oʻz muddatlari bor)') } },
+      exam: { id: 'de', t: T('Немецкий: B1 для поступления в Studienkolleg, затем экзамен Feststellungsprüfung; для программ на немецком — C1 (TestDaF / DSH)', 'German: B1 to enter Studienkolleg, then the Feststellungsprüfung; for German-taught programmes C1 (TestDaF / DSH)', 'Nemis tili: Studienkolleg uçun B1, söng Feststellungsprüfung imtihoni; nemis tilidagi dasturlar uçun C1 (TestDaF / DSH)'), check: true, key: 'german' },
+      dl: { v: 'ok', t: T('Зимний семестр — до 15 июля, летний — до 15 января (через uni-assist; у Studienkolleg и некоторых вузов свои сроки)', 'Winter semester by 15 July, summer by 15 January (via uni-assist; Studienkollegs and some universities have their own dates)', 'Qişki semestr — 15-iyulgaça, yozgi — 15-yanvargaça (uni-assist orqali; Studienkolleg va ayrim oliygohlarda öz muddatlari bor)') } },
     AT: { docs: [...EU_BASE, 'essay'], src: 'https://studyinaustria.at', year: 2026,
-      exam: { id: 'de', t: T('Немецкий: B2–C1 для программ на немецком; подготовительный курс (Vorstudienlehrgang) для аттестата Узбекистана', 'German: B2–C1 for German-taught programmes; preparatory course (Vorstudienlehrgang) for the Uzbek certificate', 'Nemis tili: nemis tilidagi dasturlar uchun B2–C1; Oʻzbekiston attestati uchun tayyorlov kursi (Vorstudienlehrgang)'), check: true, key: 'german' },
-      dl: { v: 'check', t: T('Обычно до 1–5 сентября (осенний набор) и до начала февраля (весенний)', 'Usually by 1–5 September (autumn) and early February (spring)', 'Odatda 1–5-sentabrgacha (kuz) va fevral boshigacha (bahor)') } },
+      exam: { id: 'de', t: T('Немецкий: B2–C1 для программ на немецком; подготовительный курс (Vorstudienlehrgang) для аттестата Узбекистана', 'German: B2–C1 for German-taught programmes; preparatory course (Vorstudienlehrgang) for the Uzbek certificate', 'Nemis tili: nemis tilidagi dasturlar uçun B2–C1; Özbekiston attestati uçun tayyorlov kursi (Vorstudienlehrgang)'), check: true, key: 'german' },
+      dl: { v: 'check', t: T('Обычно до 1–5 сентября (осенний набор) и до начала февраля (весенний)', 'Usually by 1–5 September (autumn) and early February (spring)', 'Odatda 1–5-sentabrgaça (kuz) va fevral boşigaça (bahor)') } },
     CH: { docs: [...EU_BASE, 'essay'], src: 'https://ethz.ch/en/studies/bachelor.html', year: 2026,
-      dl: { v: 'check', t: T('ETH Zürich: до 30 апреля; у остальных вузов свои сроки', 'ETH Zürich: by 30 April; other universities differ', 'ETH Zürich: 30-apreldan oldin; boshqa oliygohlarda boshqacha') } },
+      dl: { v: 'check', t: T('ETH Zürich: до 30 апреля; у остальных вузов свои сроки', 'ETH Zürich: by 30 April; other universities differ', 'ETH Zürich: 30-apreldan oldin; boşqa oliygohlarda boşqaça') } },
     NL: { docs: [...EU_BASE, 'essay'], src: 'https://www.studyinholland.nl', year: 2026,
-      dl: { v: 'check', t: T('Studielink: для студентов не из ЕС — обычно до 1 мая; медицина и ограниченные программы — до 15 января', 'Studielink: non-EU usually by 1 May; medicine and capped programmes by 15 January', 'Studielink: YeI dan tashqari — odatda 1-maygacha; tibbiyot va cheklangan dasturlar — 15-yanvargacha') } },
+      dl: { v: 'check', t: T('Studielink: для студентов не из ЕС — обычно до 1 мая; медицина и ограниченные программы — до 15 января', 'Studielink: non-EU usually by 1 May; medicine and capped programmes by 15 January', 'Studielink: YeI dan taşqari — odatda 1-maygaça; tibbiyot va çeklangan dasturlar — 15-yanvargaça') } },
     BE: { docs: EU_BASE, src: 'https://www.studyinflanders.be', year: 2026,
-      dl: { v: 'check', t: T('Обычно до 1 марта (для студентов не из ЕС)', 'Usually by 1 March (non-EU)', 'Odatda 1-martgacha (YeI dan tashqari)') } },
+      dl: { v: 'check', t: T('Обычно до 1 марта (для студентов не из ЕС)', 'Usually by 1 March (non-EU)', 'Odatda 1-martgaça (YeI dan taşqari)') } },
     SE: { docs: EU_BASE, src: 'https://www.universityadmissions.se', year: 2026,
-      dl: { v: 'check', t: T('universityadmissions.se: середина января на осенний набор', 'universityadmissions.se: mid-January for autumn intake', 'universityadmissions.se: kuzgi qabul uchun yanvar oʻrtalari') } },
+      dl: { v: 'check', t: T('universityadmissions.se: середина января на осенний набор', 'universityadmissions.se: mid-January for autumn intake', 'universityadmissions.se: kuzgi qabul uçun yanvar örtalari') } },
     FI: { docs: EU_BASE, src: 'https://studyinfinland.fi', year: 2026,
-      dl: { v: 'check', t: T('Совместная подача (Studyinfo): январь', 'Joint application (Studyinfo): January', 'Birgalikda topshirish (Studyinfo): yanvar') } },
+      dl: { v: 'check', t: T('Совместная подача (Studyinfo): январь', 'Joint application (Studyinfo): January', 'Birgalikda topşiriş (Studyinfo): yanvar') } },
     FR: { docs: [...EU_BASE, 'essay'], src: 'https://www.campusfrance.org', year: 2026,
-      exam: { id: 'fr', t: T('Французский B2 (DELF/TCF) для программ на французском', 'French B2 (DELF/TCF) for French-taught programmes', 'Frantsuz tili B2 (DELF/TCF) — frantsuz tilidagi dasturlar uchun'), check: true, key: null },
+      exam: { id: 'fr', t: T('Французский B2 (DELF/TCF) для программ на французском', 'French B2 (DELF/TCF) for French-taught programmes', 'Frantsuz tili B2 (DELF/TCF) — frantsuz tilidagi dasturlar uçun'), check: true, key: null },
       dl: { v: 'check', t: T('Campus France / «Études en France»: ноябрь–январь', 'Campus France / “Études en France”: November–January', 'Campus France / «Études en France»: noyabr–yanvar') } },
     IT: { docs: EU_BASE, src: 'https://www.universitaly.it', year: 2026,
-      exam: { id: 'it', t: T('Вступительный тест вуза (например TOLC) и итальянский B2 для программ на итальянском', 'University entrance test (e.g. TOLC) and Italian B2 for Italian-taught programmes', 'Oliygoh kirish testi (masalan TOLC) va italyan tili B2 — italyan tilidagi dasturlar uchun'), check: true, key: null },
-      dl: { v: 'check', t: T('Предзапись на Universitaly: примерно февраль–апрель', 'Pre-enrolment on Universitaly: roughly February–April', 'Universitaly orqali dastlabki roʻyxat: taxminan fevral–aprel') } },
+      exam: { id: 'it', t: T('Вступительный тест вуза (например TOLC) и итальянский B2 для программ на итальянском', 'University entrance test (e.g. TOLC) and Italian B2 for Italian-taught programmes', 'Oliygoh kiriş testi (masalan TOLC) va italyan tili B2 — italyan tilidagi dasturlar uçun'), check: true, key: null },
+      dl: { v: 'check', t: T('Предзапись на Universitaly: примерно февраль–апрель', 'Pre-enrolment on Universitaly: roughly February–April', 'Universitaly orqali dastlabki röyxat: taxminan fevral–aprel') } },
     ES: { docs: EU_BASE, src: 'https://www.universidades.gob.es', year: 2026,
-      exam: { id: 'es', t: T('Испанский B2 для программ на испанском; допуск через UNEDasiss — уточнить', 'Spanish B2 for Spanish-taught programmes; admission via UNEDasiss — to confirm', 'Ispan tili B2 — ispan tilidagi dasturlar uchun; UNEDasiss orqali qabul — aniqlashtirish kerak'), check: true, key: null },
+      exam: { id: 'es', t: T('Испанский B2 для программ на испанском; допуск через UNEDasiss — уточнить', 'Spanish B2 for Spanish-taught programmes; admission via UNEDasiss — to confirm', 'Ispan tili B2 — ispan tilidagi dasturlar uçun; UNEDasiss orqali qabul — aniqlaştiriş kerak'), check: true, key: null },
       dl: { v: 'check', t: T('Обычно май–июль', 'Usually May–July', 'Odatda may–iyul') } },
     HU: { docs: [...EU_BASE, 'essay', 'recs', 'medical'], src: 'https://stipendiumhungaricum.hu', year: 2026,
-      exam: { id: 'hu', t: T('Вступительные экзамены/собеседование вуза — уточнить у каждого вуза', 'University entrance exams/interview — check with each university', 'Oliygohning kirish imtihonlari/suhbat — har bir oliygohdan aniqlang'), check: true, key: null },
-      dl: { v: 'check', t: T('Грант Stipendium Hungaricum: ожидается 15 января 2027 (набор 2026/27 закрылся 15 января 2026; официальный набор 2027/28 ещё не объявлен); сами вузы — февраль–апрель', 'Stipendium Hungaricum: expected 15 January 2027 (2026/27 closed 15 January 2026; the official 2027/28 call is not out yet); universities themselves — February–April', 'Stipendium Hungaricum: 2027-yil 15-yanvar kutilmoqda (2026/27 — 2026-yil 15-yanvarda yopilgan; 2027/28 rasmiy eʼlon qilinmagan); oliygohlarning oʻzida — fevral–aprel') } },
+      exam: { id: 'hu', t: T('Вступительные экзамены/собеседование вуза — уточнить у каждого вуза', 'University entrance exams/interview — check with each university', 'Oliygohning kiriş imtihonlari/suhbat — har bir oliygohdan aniqlang'), check: true, key: null },
+      dl: { v: 'check', t: T('Грант Stipendium Hungaricum: ожидается 15 января 2027 (набор 2026/27 закрылся 15 января 2026; официальный набор 2027/28 ещё не объявлен); сами вузы — февраль–апрель', 'Stipendium Hungaricum: expected 15 January 2027 (2026/27 closed 15 January 2026; the official 2027/28 call is not out yet); universities themselves — February–April', 'Stipendium Hungaricum: 2027-yil 15-yanvar kutilmoqda (2026/27 — 2026-yil 15-yanvarda yopilgan; 2027/28 rasmiy eʼlon qilinmagan); oliygohlarning özida — fevral–aprel') } },
     PL: { docs: EU_BASE, src: 'https://study.gov.pl', year: 2026,
-      dl: { v: 'check', t: T('Обычно июнь–июль (у многих вузов до 31 июля)', 'Usually June–July (many universities until 31 July)', 'Odatda iyun–iyul (koʻp oliygohlarda 31-iyulgacha)') } },
+      dl: { v: 'check', t: T('Обычно июнь–июль (у многих вузов до 31 июля)', 'Usually June–July (many universities until 31 July)', 'Odatda iyun–iyul (köp oliygohlarda 31-iyulgaça)') } },
     CZ: { docs: [...EU_BASE, 'medical'], src: 'https://www.studyin.cz', year: 2026,
-      exam: { id: 'cz', t: T('Вступительные экзамены вуза (математика/профильные) — уточнить', 'University entrance exams (maths/subject) — to confirm', 'Oliygoh kirish imtihonlari (matematika/profil) — aniqlashtirish kerak'), check: true, key: null },
+      exam: { id: 'cz', t: T('Вступительные экзамены вуза (математика/профильные) — уточнить', 'University entrance exams (maths/subject) — to confirm', 'Oliygoh kiriş imtihonlari (matematika/profil) — aniqlaştiriş kerak'), check: true, key: null },
       dl: { v: 'check', t: T('Обычно февраль–апрель', 'Usually February–April', 'Odatda fevral–aprel') } },
     KR: { docs: [...BASE, 'apostille', 'essay', 'recs', 'finance', 'medical'], src: 'https://www.studyinkorea.go.kr', year: 2026,
-      exam: { id: 'kr', t: T('TOPIK 3–4 для программ на корейском (для программ на английском достаточно IELTS)', 'TOPIK 3–4 for Korean-taught programmes (IELTS is enough for English-taught)', 'Koreys tilidagi dasturlar uchun TOPIK 3–4 (inglizcha dasturlar uchun IELTS yetarli)'), check: true, key: 'topik' },
+      exam: { id: 'kr', t: T('TOPIK 3–4 для программ на корейском (для программ на английском достаточно IELTS)', 'TOPIK 3–4 for Korean-taught programmes (IELTS is enough for English-taught)', 'Koreys tilidagi dasturlar uçun TOPIK 3–4 (inglizça dasturlar uçun IELTS yetarli)'), check: true, key: 'topik' },
       dl: { v: 'check', t: T('Осенний набор — март–июнь, весенний — сентябрь–ноябрь; GKS — смотри календарь и сайт', 'Autumn intake March–June, spring September–November; GKS — see the calendar and website', 'Kuzgi qabul — mart–iyun, bahorgi — sentabr–noyabr; GKS — taqvim va saytga qarang') } },
     JP: { docs: [...BASE, 'essay', 'recs', 'finance'], src: 'https://www.studyinjapan.go.jp', year: 2026,
-      exam: { id: 'jp', t: T('EJU или JLPT N2 для программ на японском (для программ на английском — IELTS/TOEFL)', 'EJU or JLPT N2 for Japanese-taught programmes (IELTS/TOEFL for English-taught)', 'Yapon tilidagi dasturlar uchun EJU yoki JLPT N2 (inglizcha dasturlar uchun IELTS/TOEFL)'), check: true, key: 'japanese' },
+      exam: { id: 'jp', t: T('EJU или JLPT N2 для программ на японском (для программ на английском — IELTS/TOEFL)', 'EJU or JLPT N2 for Japanese-taught programmes (IELTS/TOEFL for English-taught)', 'Yapon tilidagi dasturlar uçun EJU yoki JLPT N2 (inglizça dasturlar uçun IELTS/TOEFL)'), check: true, key: 'japanese' },
       dl: { v: 'check', t: T('Набор в апреле: подача обычно с октября по январь', 'April intake: applications usually October–January', 'Aprel qabuli: ariza odatda oktabr–yanvar') } },
     CN: { docs: [...BASE, 'apostille', 'essay', 'recs', 'finance', 'medical'], src: 'https://www.campuschina.org', year: 2026,
-      exam: { id: 'cn', t: T('HSK 4–5 для программ на китайском (для программ на английском — IELTS/TOEFL)', 'HSK 4–5 for Chinese-taught programmes (IELTS/TOEFL for English-taught)', 'Xitoy tilidagi dasturlar uchun HSK 4–5 (inglizcha dasturlar uchun IELTS/TOEFL)'), check: true, key: 'hsk' },
+      exam: { id: 'cn', t: T('HSK 4–5 для программ на китайском (для программ на английском — IELTS/TOEFL)', 'HSK 4–5 for Chinese-taught programmes (IELTS/TOEFL for English-taught)', 'Xitoy tilidagi dasturlar uçun HSK 4–5 (inglizça dasturlar uçun IELTS/TOEFL)'), check: true, key: 'hsk' },
       dl: { v: 'check', t: T('Набор в сентябре: подача январь–июнь; стипендия CSC — обычно январь–апрель', 'September intake: applications January–June; CSC scholarship usually January–April', 'Sentabr qabuli: ariza yanvar–iyun; CSC stipendiyasi odatda yanvar–aprel') } },
     HK: { docs: [...BASE, 'essay', 'finance'], src: 'https://www.hku.hk', year: 2026,
-      dl: { v: 'check', t: T('Обычно с осени до января–февраля', 'Usually autumn to January–February', 'Odatda kuzdan yanvar–fevralgacha') } },
+      dl: { v: 'check', t: T('Обычно с осени до января–февраля', 'Usually autumn to January–February', 'Odatda kuzdan yanvar–fevralgaça') } },
     SG: { docs: [...BASE, 'essay', 'recs', 'finance'], src: 'https://www.nus.edu.sg/oam', year: 2026,
       dl: { v: 'check', t: T('Обычно октябрь–февраль', 'Usually October–February', 'Odatda oktabr–fevral') } },
     MY: { docs: [...BASE, 'finance', 'medical'], src: 'https://educationmalaysia.gov.my', year: 2026,
-      dl: { v: 'check', t: T('Набор несколько раз в год (январь, май, сентябрь) — уточнить', 'Several intakes a year (January, May, September) — to confirm', 'Yilda bir necha qabul (yanvar, may, sentabr) — aniqlashtirish kerak') } },
+      dl: { v: 'check', t: T('Набор несколько раз в год (январь, май, сентябрь) — уточнить', 'Several intakes a year (January, May, September) — to confirm', 'Yilda bir neça qabul (yanvar, may, sentabr) — aniqlaştiriş kerak') } },
     TR: { docs: [...EU_BASE, 'medical'], src: 'https://www.turkiyeburslari.gov.tr', year: 2026,
-      exam: { id: 'tr', t: T('Вузы Турции принимают SAT или свой экзамен (YÖS) — уточнить у вуза', 'Turkish universities accept SAT or their own exam (YÖS) — check with the university', 'Turkiya oliygohlari SAT yoki oʻz imtihonini (YÖS) qabul qiladi — oliygohdan aniqlang'), check: true, key: null },
-      dl: { v: 'check', t: T('Вузы: апрель–июль; стипендия Türkiye Bursları — до 20 февраля', 'Universities April–July; Türkiye Bursları scholarship — by 20 February', 'Oliygohlar: aprel–iyul; Türkiye Bursları stipendiyasi — 20-fevralgacha') } },
+      exam: { id: 'tr', t: T('Вузы Турции принимают SAT или свой экзамен (YÖS) — уточнить у вуза', 'Turkish universities accept SAT or their own exam (YÖS) — check with the university', 'Turkiya oliygohlari SAT yoki öz imtihonini (YÖS) qabul qiladi — oliygohdan aniqlang'), check: true, key: null },
+      dl: { v: 'check', t: T('Вузы: апрель–июль; стипендия Türkiye Bursları — до 20 февраля', 'Universities April–July; Türkiye Bursları scholarship — by 20 February', 'Oliygohlar: aprel–iyul; Türkiye Bursları stipendiyasi — 20-fevralgaça') } },
     AE: { docs: [...BASE, 'apostille', 'finance', 'medical'], src: 'https://www.ku.ac.ae', year: 2026,
-      dl: { v: 'check', t: T('Обычно январь–июнь (у каждого вуза свои)', 'Usually January–June (varies by university)', 'Odatda yanvar–iyun (har bir oliygohda boshqacha)') } },
+      dl: { v: 'check', t: T('Обычно январь–июнь (у каждого вуза свои)', 'Usually January–June (varies by university)', 'Odatda yanvar–iyun (har bir oliygohda boşqaça)') } },
     QA: { docs: [...BASE, 'apostille', 'finance', 'medical'], src: 'https://www.qu.edu.qa', year: 2026,
-      dl: { v: 'check', t: T('Обычно весна–лето — уточнить', 'Usually spring–summer — to confirm', 'Odatda bahor–yoz — aniqlashtirish kerak') } },
+      dl: { v: 'check', t: T('Обычно весна–лето — уточнить', 'Usually spring–summer — to confirm', 'Odatda bahor–yoz — aniqlaştiriş kerak') } },
     SA: { docs: [...BASE, 'apostille', 'finance', 'medical'], src: 'https://www.kaust.edu.sa', year: 2026,
-      dl: { v: 'check', t: T('Зависит от вуза — уточнить', 'Depends on the university — to confirm', 'Oliygohga bogʻliq — aniqlashtirish kerak') } },
+      dl: { v: 'check', t: T('Зависит от вуза — уточнить', 'Depends on the university — to confirm', 'Oliygohga boğliq — aniqlaştiriş kerak') } },
     AU: { docs: [...BASE, 'essay', 'finance'], src: 'https://www.studyaustralia.gov.au', year: 2026,
       dl: { v: 'check', t: T('Семестр в феврале — подача ноябрь–декабрь; семестр в июле — апрель–май', 'February start — apply November–December; July start — April–May', 'Fevral semestri — noyabr–dekabr; iyul semestri — aprel–may') } },
     NZ: { docs: [...BASE, 'essay', 'finance'], src: 'https://www.studywithnewzealand.govt.nz', year: 2026,
-      dl: { v: 'check', t: T('Старт в феврале — подача ноябрь–декабрь', 'February start — apply November–December', 'Fevral boshlanishi — noyabr–dekabr') } },
+      dl: { v: 'check', t: T('Старт в феврале — подача ноябрь–декабрь', 'February start — apply November–December', 'Fevral boşlanişi — noyabr–dekabr') } },
     RU: { docs: [...BASE, 'apostille', 'medical'], src: 'https://education-in-russia.com', year: 2026,
-      exam: { id: 'ru', t: T('Русский язык (ТРКИ B1–B2) и вступительные испытания вуза (математика/профильный предмет, у МФТИ, МГУ, ИТМО — свои экзамены)', 'Russian language (TORFL B1–B2) and the university entrance exams (maths/subject; MIPT, MSU, ITMO have their own)', 'Rus tili (TRKI B1–B2) va oliygohning kirish sinovlari (matematika/profil fan; MFTI, MDU, ITMOʼda oʻz imtihonlari)'), check: true, key: 'russian' },
-      dl: { v: 'check', t: T('Квота «Образование в России»: набор 2026/27 был до 15 января 2026; на 2027/28 — подача с сентября 2026, срок уточнить на education-in-russia.com; сами вузы — до конца июля', 'Education in Russia quota: 2026/27 closed 15 January 2026; for 2027/28 applications open from September 2026, check the deadline on education-in-russia.com; universities themselves — until end of July', 'Education in Russia kvotasi: 2026/27 — 2026-yil 15-yanvarda yopilgan; 2027/28 uchun 2026-yil sentabrdan, muddatini education-in-russia.com saytida aniqlang; oliygohlarning oʻzida — iyul oxirigacha') } },
+      exam: { id: 'ru', t: T('Русский язык (ТРКИ B1–B2) и вступительные испытания вуза (математика/профильный предмет, у МФТИ, МГУ, ИТМО — свои экзамены)', 'Russian language (TORFL B1–B2) and the university entrance exams (maths/subject; MIPT, MSU, ITMO have their own)', 'Rus tili (TRKI B1–B2) va oliygohning kiriş sinovlari (matematika/profil fan; MFTI, MDU, ITMOʼda öz imtihonlari)'), check: true, key: 'russian' },
+      dl: { v: 'check', t: T('Квота «Образование в России»: набор 2026/27 был до 15 января 2026; на 2027/28 — подача с сентября 2026, срок уточнить на education-in-russia.com; сами вузы — до конца июля', 'Education in Russia quota: 2026/27 closed 15 January 2026; for 2027/28 applications open from September 2026, check the deadline on education-in-russia.com; universities themselves — until end of July', 'Education in Russia kvotasi: 2026/27 — 2026-yil 15-yanvarda yopilgan; 2027/28 uçun 2026-yil sentabrdan, muddatini education-in-russia.com saytida aniqlang; oliygohlarning özida — iyul oxirigaça') } },
     KZ: { docs: [...BASE, 'apostille', 'medical'], src: 'https://www.gov.kz', year: 2026,
-      exam: { id: 'kz', t: T('Вступительное тестирование вуза и русский/казахский язык — уточнить', 'University entrance testing and Russian/Kazakh language — to confirm', 'Oliygoh kirish testi va rus/qozoq tili — aniqlashtirish kerak'), check: true, key: 'russian' },
+      exam: { id: 'kz', t: T('Вступительное тестирование вуза и русский/казахский язык — уточнить', 'University entrance testing and Russian/Kazakh language — to confirm', 'Oliygoh kiriş testi va rus/qozoq tili — aniqlaştiriş kerak'), check: true, key: 'russian' },
       dl: { v: 'check', t: T('Обычно июнь–август', 'Usually June–August', 'Odatda iyun–avgust') } },
     UZ: { docs: ['cert'], src: 'https://uzbmb.uz', year: 2026,
-      dl: { v: 'check', t: T('Государственные вузы: регистрация на тест uzbmb — лето; международные вузы Ташкента — приём до августа', 'State universities: uzbmb test registration in summer; international universities in Tashkent — admission until August', 'Davlat oliygohlari: uzbmb testiga yozilish — yozda; Toshkentdagi xalqaro oliygohlar — avgustgacha qabul') } },
+      dl: { v: 'check', t: T('Государственные вузы: регистрация на тест uzbmb — лето; международные вузы Ташкента — приём до августа', 'State universities: uzbmb test registration in summer; international universities in Tashkent — admission until August', 'Davlat oliygohlari: uzbmb testiga yoziliş — yozda; Toşkentdagi xalqaro oliygohlar — avgustgaça qabul') } },
   };
 
   // ---------- вспомогательное ----------
@@ -146,7 +146,7 @@
   const summaryT = u => {
     const r = reqOf(u), ru = [], en = [], uz = [];
     if (r.ielts) { ru.push(`IELTS ${r.ielts}`); en.push(`IELTS ${r.ielts}`); uz.push(`IELTS ${r.ielts}`); }
-    else { ru.push('вступительный тест'); en.push('entrance test'); uz.push('kirish testi'); }
+    else { ru.push('вступительный тест'); en.push('entrance test'); uz.push('kiriş testi'); }
     if (r.satRequired && r.sat) { ru.push(`SAT ${r.sat}`); en.push(`SAT ${r.sat}`); uz.push(`SAT ${r.sat}`); }
     if (r.foundation) { ru.push('нужен Foundation'); en.push('Foundation needed'); uz.push('Foundation kerak'); }
     if (r.studienkolleg) { ru.push('нужен Studienkolleg'); en.push('Studienkolleg needed'); uz.push('Studienkolleg kerak'); }
@@ -190,7 +190,7 @@
       note: profileCount < 3 && pick.length ? T(
         'В этой стране мало вузов, сильных именно в этом направлении. Остальные взяты по рейтингу страны — направление у них не профильное.',
         'This country has few universities strong in this exact field. The rest are the best-ranked in the country — the field is not their specialty.',
-        'Bu davlatda aynan shu yoʻnalishda kuchli oliygohlar kam. Qolganlari davlat reytingi boʻyicha olingan — yoʻnalish ular uchun profil emas.') : null,
+        'Bu davlatda aynan şu yönalişda kuçli oliygohlar kam. Qolganlari davlat reytingi böyiça olingan — yönaliş ular uçun profil emas.') : null,
     };
   }
 
@@ -198,10 +198,10 @@
   // Для бизнеса и трейдинга вуз не обязателен — подходят экономика и менеджмент; для авиации нужна лётная школа и медкомиссия.
   // Тексты общие и осторожные: точные требования школ и стран — уточнить (check:true).
   const NO_DEGREE = {
-    title: T('Для этой профессии вуз не обязателен, но экономика или менеджмент дают базу', 'A university is not required for this career, but economics or management gives a solid base', 'Bu kasb uchun oliygoh shart emas, lekin iqtisodiyot yoki menejment asos beradi'),
+    title: T('Для этой профессии вуз не обязателен, но экономика или менеджмент дают базу', 'A university is not required for this career, but economics or management gives a solid base', 'Bu kasb uçun oliygoh şart emas, lekin iqtisodiyot yoki menejment asos beradi'),
     text: T('Многие начинают с практики и курсов. Если хотите вуз — подходят бизнес, экономика, финансы; требования выше — для рекомендованных вузов. Лицензии и правила (например, для брокера) зависят от страны — уточнить.',
       'Many start with practice and courses. If you want a degree, business, economics or finance fit; the requirements above apply to the recommended universities. Licences and rules (for example for brokers) depend on the country — check.',
-      'Koʻpchilik amaliyot va kurslardan boshlaydi. Oliygoh xohlasangiz — biznes, iqtisodiyot, moliya mos keladi; yuqoridagi talablar tavsiya etilgan oliygohlar uchun. Litsenziya va qoidalar (masalan, broker uchun) davlatga bogʻliq — aniqlang.'),
+      'Köpçilik amaliyot va kurslardan boşlaydi. Oliygoh xohlasangiz — biznes, iqtisodiyot, moliya mos keladi; yuqoridagi talablar tavsiya etilgan oliygohlar uçun. Litsenziya va qoidalar (masalan, broker uçun) davlatga boğliq — aniqlang.'),
   };
   const FIELD_NOTES = {
     trade: { ...NO_DEGREE, courseKeys: ['trading', 'business'] },
@@ -212,10 +212,10 @@
     realestate: { ...NO_DEGREE, courseKeys: ['business'] },
     agribiz: { ...NO_DEGREE, courseKeys: ['business'] },
     aviation: {
-      title: T('Пилоту нужны лётная школа, лётная медкомиссия и английский для авиации', 'Pilots need a flight school, a flight medical and aviation English', 'Uchuvchiga uchuvchilik maktabi, uchish tibbiy komissiyasi va aviatsiya ingliz tili kerak'),
+      title: T('Пилоту нужны лётная школа, лётная медкомиссия и английский для авиации', 'Pilots need a flight school, a flight medical and aviation English', 'Uçuvçiga uçuvçilik maktabi, uçiş tibbiy komissiyasi va aviatsiya ingliz tili kerak'),
       text: T('Вуз нужен не всем ролям: пилоты учатся в лётных школах (сроки и цена у каждой школы свои), бортпроводники — на курсах, диспетчеры и инженеры — в профильных вузах. Для лётных профессий обязательна медкомиссия; английский для авиации (шкала ICAO) — обычно не ниже уровня 4. Точные требования школы и страны — уточнить.',
         'A degree is not needed for every role: pilots train at flight schools (duration and cost differ), cabin crew on courses, controllers and engineers at specialised universities. Flight roles require a medical; aviation English (ICAO scale) is usually at least level 4. Exact requirements of the school and country — check.',
-        'Barcha rollar uchun oliygoh shart emas: uchuvchilar uchuvchilik maktablarida oʻqiydi (muddat va narx har xil), styuardlar kurslarda, dispetcher va muhandislar profil oliygohlarda. Uchish kasblari uchun tibbiy komissiya majburiy; aviatsiya ingliz tili (ICAO shkalasi) odatda kamida 4-daraja. Maktab va davlatning aniq talablari — aniqlang.'),
+        'Barça rollar uçun oliygoh şart emas: uçuvçilar uçuvçilik maktablarida öqiydi (muddat va narx har xil), styuardlar kurslarda, dispetçer va muhandislar profil oliygohlarda. Uçiş kasblari uçun tibbiy komissiya majburiy; aviatsiya ingliz tili (ICAO şkalasi) odatda kamida 4-daraja. Maktab va davlatning aniq talablari — aniqlang.'),
       courseKeys: ['aviaeng'],
     },
   };
@@ -241,7 +241,7 @@
         title: T(`Английский: IELTS Academic, ориентир ${mx}`, `English: IELTS Academic, benchmark ${mx}`, `Ingliz tili: IELTS Academic, mezon ${mx}`),
         text: T(`Это ориентир (обычно требуемый или рекомендуемый балл), а не гарантия: точный официальный минимум у каждого вуза свой — уточнить.${U.length > 1 ? ' Берём самый высокий балл из ваших вузов.' : ''} Вместо IELTS многие вузы принимают TOEFL iBT (примерно ${toefl(mx) || '—'} баллов) или Duolingo — уточнить у вуза.`,
           `This is a benchmark (usually required or recommended score), not a guarantee: each university sets its own official minimum — check it.${U.length > 1 ? ' We take the highest score among your universities.' : ''} Many accept TOEFL iBT (about ${toefl(mx) || '—'}) or Duolingo instead — check with the university.`,
-          `Bu mezon (odatda talab qilinadigan yoki tavsiya etiladigan ball), kafolat emas: rasmiy minimum har bir oliygohda alohida — aniqlang.${U.length > 1 ? ' Oliygohlaringiz ichida eng yuqori ball olinadi.' : ''} Koʻpchilik IELTS oʻrniga TOEFL iBT (taxminan ${toefl(mx) || '—'}) yoki Duolingo qabul qiladi — oliygohdan aniqlang.`),
+          `Bu mezon (odatda talab qilinadigan yoki tavsiya etiladigan ball), kafolat emas: rasmiy minimum har bir oliygohda alohida — aniqlang.${U.length > 1 ? ' Oliygohlaringiz içida eng yuqori ball olinadi.' : ''} Köpçilik IELTS örniga TOEFL iBT (taxminan ${toefl(mx) || '—'}) yoki Duolingo qabul qiladi — oliygohdan aniqlang.`),
         unis: en.map(u => u[0]), perUni: per(u => u[2], u => u[2]), courseKeys: ['ielts', 'toefl', 'english'] });
     }
     // экзамены: SAT
@@ -249,9 +249,9 @@
     if (satReq.length) {
       const mx = maxBy(satReq, u => u[3])[3];
       items.push({ id: 'sat', group: 'exam', value: mx, check: true,
-        title: T(`SAT: ориентир ${mx} из 1600 (средний балл поступивших)`, `SAT: benchmark ${mx} out of 1600 (typical admitted score)`, `SAT: mezon ${mx} (1600 dan, qabul qilinganlarning oʻrtacha bali)`),
-        text: U.length > 1 ? T('Сдавать SAT нужно, но официального минимального балла у этих вузов нет: цифра — ориентир (средний балл поступивших). Берём самый высокий ориентир из списка; правило этого года — уточнить.', 'SAT is required, but these universities set no official minimum score: the number is a benchmark (typical admitted score). We take the highest in the list; this year’s policy — check.', 'SAT topshirish kerak, ammo bu oliygohlarda rasmiy minimal ball yoʻq: raqam — mezon (qabul qilinganlarning oʻrtacha bali). Roʻyxatdagi eng yuqorisi olinadi; joriy yil qoidasi — aniqlang.')
-          : T('Сдавать SAT нужно, но официального минимального балла обычно нет: цифра — ориентир (средний балл поступивших). Правило этого года — уточнить на сайте вуза.', 'SAT is required, but there is usually no official minimum: the number is a benchmark (typical admitted score). Check this year’s policy on the university website.', 'SAT topshirish kerak, ammo odatda rasmiy minimal ball yoʻq: raqam — mezon (qabul qilinganlarning oʻrtacha bali). Joriy yil qoidasini oliygoh saytida aniqlang.'),
+        title: T(`SAT: ориентир ${mx} из 1600 (средний балл поступивших)`, `SAT: benchmark ${mx} out of 1600 (typical admitted score)`, `SAT: mezon ${mx} (1600 dan, qabul qilinganlarning örtaça bali)`),
+        text: U.length > 1 ? T('Сдавать SAT нужно, но официального минимального балла у этих вузов нет: цифра — ориентир (средний балл поступивших). Берём самый высокий ориентир из списка; правило этого года — уточнить.', 'SAT is required, but these universities set no official minimum score: the number is a benchmark (typical admitted score). We take the highest in the list; this year’s policy — check.', 'SAT topşiriş kerak, ammo bu oliygohlarda rasmiy minimal ball yöq: raqam — mezon (qabul qilinganlarning örtaça bali). Röyxatdagi eng yuqorisi olinadi; joriy yil qoidasi — aniqlang.')
+          : T('Сдавать SAT нужно, но официального минимального балла обычно нет: цифра — ориентир (средний балл поступивших). Правило этого года — уточнить на сайте вуза.', 'SAT is required, but there is usually no official minimum: the number is a benchmark (typical admitted score). Check this year’s policy on the university website.', 'SAT topşiriş kerak, ammo odatda rasmiy minimal ball yöq: raqam — mezon (qabul qilinganlarning örtaça bali). Joriy yil qoidasini oliygoh saytida aniqlang.'),
         unis: satReq.map(u => u[0]), perUni: per(u => u[6].split(' ').includes('sat') && u[3], u => u[3]), courseKeys: ['sat'] });
     }
     const satOpt = U.filter(u => u[3] && !u[6].split(' ').includes('sat'));
@@ -259,7 +259,7 @@
       const mx = maxBy(satOpt, u => u[3])[3];
       items.push({ id: 'sat_optional', group: 'exam', value: mx, check: true,
         title: T(`SAT по желанию: ориентир ${mx}`, `SAT optional: benchmark ${mx}`, `SAT ixtiyoriy: mezon ${mx}`),
-        text: T('Эти вузы не требуют SAT обязательно, но сильный балл усиливает заявку. Правило на этот год — уточнить на сайте вуза.', 'These universities do not strictly require SAT, but a strong score helps. This year’s policy — check the university website.', 'Bu oliygohlar SAT ni majburiy talab qilmaydi, ammo yuqori ball arizani kuchaytiradi. Joriy yil qoidasi — oliygoh saytida aniqlang.'),
+        text: T('Эти вузы не требуют SAT обязательно, но сильный балл усиливает заявку. Правило на этот год — уточнить на сайте вуза.', 'These universities do not strictly require SAT, but a strong score helps. This year’s policy — check the university website.', 'Bu oliygohlar SAT ni majburiy talab qilmaydi, ammo yuqori ball arizani kuçaytiradi. Joriy yil qoidasi — oliygoh saytida aniqlang.'),
         unis: satOpt.map(u => u[0]), perUni: per(u => u[3] && !u[6].split(' ').includes('sat'), u => u[3]), courseKeys: ['sat'] });
     }
     // местные экзамены/языки по странам
@@ -269,34 +269,34 @@
       let us2 = U.filter(u => u[1] === cc);
       if (r && r.exam) {
         items.push({ id: 'exam_' + r.exam.id, group: 'exam', value: null, check: !!r.exam.check, title: r.exam.t,
-          text: T('Нужен для вузов этой страны. ' + (r.exam.check ? 'Точные баллы — уточнить на сайте вуза.' : ''), 'Needed for universities in this country. ' + (r.exam.check ? 'Exact scores — check the university website.' : ''), 'Bu davlat oliygohlari uchun kerak. ' + (r.exam.check ? 'Aniq ballarni oliygoh saytida aniqlang.' : '')),
+          text: T('Нужен для вузов этой страны. ' + (r.exam.check ? 'Точные баллы — уточнить на сайте вуза.' : ''), 'Needed for universities in this country. ' + (r.exam.check ? 'Exact scores — check the university website.' : ''), 'Bu davlat oliygohlari uçun kerak. ' + (r.exam.check ? 'Aniq ballarni oliygoh saytida aniqlang.' : '')),
           unis: us2.map(u => u[0]), perUni: {}, courseKeys: r.exam.key ? [r.exam.key] : [], src: r.src, year: r.year });
       }
       const st = us2.filter(u => u[2] == null);
       if (cc === 'UZ' && st.length) {
         items.push({ id: 'exam_uzbmb', group: 'exam', value: null, check: true,
-          title: T('Тест uzbmb (государственный вступительный) по профильным предметам', 'uzbmb state entrance test in the subject exams', 'Profil fanlardan uzbmb davlat kirish testi'),
-          text: T('Для государственных вузов Узбекистана. Проходной балл и предметы зависят от направления — уточнить на uzbmb.uz.', 'For Uzbek state universities. Passing score and subjects depend on the programme — check uzbmb.uz.', 'Oʻzbekiston davlat oliygohlari uchun. Oʻtish bali va fanlar yoʻnalishga bogʻliq — uzbmb.uz da aniqlang.'),
+          title: T('Тест uzbmb (государственный вступительный) по профильным предметам', 'uzbmb state entrance test in the subject exams', 'Profil fanlardan uzbmb davlat kiriş testi'),
+          text: T('Для государственных вузов Узбекистана. Проходной балл и предметы зависят от направления — уточнить на uzbmb.uz.', 'For Uzbek state universities. Passing score and subjects depend on the programme — check uzbmb.uz.', 'Özbekiston davlat oliygohlari uçun. Ötiş bali va fanlar yönalişga boğliq — uzbmb.uz da aniqlang.'),
           unis: st.map(u => u[0]), perUni: {}, courseKeys: ['uzbmb'], src: 'https://uzbmb.uz', year: 2026 });
       }
     });
     if (opts.fieldId && ['med', 'dent'].includes(opts.fieldId)) {
       const gb = U.filter(u => u[1] === 'GB');
       if (gb.length) items.push({ id: 'exam_ucat', group: 'exam', value: null, check: true,
-        title: T('UCAT — тест для медицины и стоматологии в Великобритании', 'UCAT — admissions test for medicine and dentistry in the UK', 'UCAT — Buyuk Britaniyada tibbiyot va stomatologiya uchun test'),
-        text: T('Нужен почти всем британским вузам на медицине; запись открывается летом. Уточнить для каждого вуза.', 'Needed by almost all UK medical schools; registration opens in summer. Check each university.', 'Deyarli barcha Britaniya tibbiyot oliygohlari uchun kerak; roʻyxatdan oʻtish yozda ochiladi. Har bir oliygohdan aniqlang.'),
+        title: T('UCAT — тест для медицины и стоматологии в Великобритании', 'UCAT — admissions test for medicine and dentistry in the UK', 'UCAT — Buyuk Britaniyada tibbiyot va stomatologiya uçun test'),
+        text: T('Нужен почти всем британским вузам на медицине; запись открывается летом. Уточнить для каждого вуза.', 'Needed by almost all UK medical schools; registration opens in summer. Check each university.', 'Deyarli barça Britaniya tibbiyot oliygohlari uçun kerak; röyxatdan ötiş yozda oçiladi. Har bir oliygohdan aniqlang.'),
         unis: gb.map(u => u[0]), perUni: {}, courseKeys: ['ucat'], src: 'https://www.ucat.ac.uk', year: 2026 });
     }
     // подготовка: Foundation / Studienkolleg
     const fd = U.filter(u => u[6].split(' ').includes('f'));
     if (fd.length) items.push({ id: 'foundation', group: 'prep', value: null, check: true,
       title: T('Foundation или 1-й курс вуза: после 11 классов обычно не берут сразу на бакалавриат — уточнить у вуза', 'Foundation year (or a first year at a local university): after grade 11 universities usually do not admit straight to a bachelor — check with the university', '11-sinfdan keyin odatda bakalavriatga bevosita qabul qilinmaydi — Foundation yoki mahalliy oliygohda 1-kurs; oliygohdan aniqlang'),
-      text: T('Обычно 1 год: академический английский, математика, навыки учёбы. Стоимость и программы — у вуза; в результате вы поступаете на 1-й курс.', 'Usually 1 year: academic English, maths, study skills. Cost and programmes depend on the university; afterwards you enter year 1.', 'Odatda 1 yil: akademik ingliz tili, matematika, oʻqish koʻnikmalari. Narx va dasturlar oliygohga bogʻliq; keyin 1-kursga kirasiz.'),
+      text: T('Обычно 1 год: академический английский, математика, навыки учёбы. Стоимость и программы — у вуза; в результате вы поступаете на 1-й курс.', 'Usually 1 year: academic English, maths, study skills. Cost and programmes depend on the university; afterwards you enter year 1.', 'Odatda 1 yil: akademik ingliz tili, matematika, öqiş könikmalari. Narx va dasturlar oliygohga boğliq; keyin 1-kursga kirasiz.'),
       unis: fd.map(u => u[0]), perUni: {}, courseKeys: ['foundation'] });
     const sk = U.filter(u => u[6].split(' ').includes('s'));
     if (sk.length) items.push({ id: 'studienkolleg', group: 'prep', value: null, check: true,
       title: T('Studienkolleg (подготовительный год в Германии/Австрии) и немецкий минимум B1', 'Studienkolleg (preparatory year in Germany/Austria) and German at least B1', 'Studienkolleg (Germaniya/Avstriyadagi tayyorlov yili) va nemis tili kamida B1'),
-      text: T('Аттестат Узбекистана обычно не даёт прямого доступа; учёба в Studienkolleg заканчивается экзаменом Feststellungsprüfung. Статус своего аттестата проверить в базе anabin.', 'The Uzbek certificate usually does not give direct access; Studienkolleg ends with the Feststellungsprüfung exam. Check your certificate in the anabin database.', 'Oʻzbekiston attestati odatda toʻgʻridan-toʻgʻri kirish huquqini bermaydi; Studienkolleg Feststellungsprüfung imtihoni bilan tugaydi. Attestat holatini anabin bazasida tekshiring.'),
+      text: T('Аттестат Узбекистана обычно не даёт прямого доступа; учёба в Studienkolleg заканчивается экзаменом Feststellungsprüfung. Статус своего аттестата проверить в базе anabin.', 'The Uzbek certificate usually does not give direct access; Studienkolleg ends with the Feststellungsprüfung exam. Check your certificate in the anabin database.', 'Özbekiston attestati odatda töğridan-töğri kiriş huquqini bermaydi; Studienkolleg Feststellungsprüfung imtihoni bilan tugaydi. Attestat holatini anabin bazasida tekşiring.'),
       unis: sk.map(u => u[0]), perUni: {}, courseKeys: ['german'], src: 'https://anabin.kmk.org', year: 2026 });
     // особые направления (бизнес, трейдинг, авиация): вуз не обязателен или нужна лётная школа — честная пометка (добавлено для новых id)
     const fnote = opts.fieldId && FIELD_NOTES[opts.fieldId];
@@ -305,9 +305,9 @@
     // средний балл
     const mxg =maxBy(U, u => u[4]);
     items.push({ id: 'gpa', group: 'grades', value: mxg[4], check: true,
-      title: T(`Средний балл аттестата: ориентир ${mxg[4]} из 5`, `School certificate average: benchmark ${mxg[4]} out of 5`, `Attestat oʻrtacha bali: mezon ${mxg[4]} (5 dan)`),
-      text: U.length > 1 ? T('Ориентир по самому требовательному вузу из списка; точные пороги у вузов свои.', 'A benchmark from the most selective university on the list; exact thresholds differ.', 'Roʻyxatdagi eng talabchan oliygoh boʻyicha mezon; aniq chegaralar har xil.')
-        : T('Ориентир, а не официальный порог: точные требования — на сайте вуза.', 'A benchmark, not an official threshold: exact requirements are on the university website.', 'Mezon, rasmiy chegara emas: aniq talablar — oliygoh saytida.'),
+      title: T(`Средний балл аттестата: ориентир ${mxg[4]} из 5`, `School certificate average: benchmark ${mxg[4]} out of 5`, `Attestat örtaça bali: mezon ${mxg[4]} (5 dan)`),
+      text: U.length > 1 ? T('Ориентир по самому требовательному вузу из списка; точные пороги у вузов свои.', 'A benchmark from the most selective university on the list; exact thresholds differ.', 'Röyxatdagi eng talabçan oliygoh böyiça mezon; aniq çegaralar har xil.')
+        : T('Ориентир, а не официальный порог: точные требования — на сайте вуза.', 'A benchmark, not an official threshold: exact requirements are on the university website.', 'Mezon, rasmiy çegara emas: aniq talablar — oliygoh saytida.'),
       unis: U.map(u => u[0]), perUni: per(() => true, u => u[4]), courseKeys: [] });
     // документы — без повторов
     const needDocs = {};
@@ -316,13 +316,13 @@
     if (artsF) needDocs.portfolio = U.map(u => u[0]);
     DOC_ORDER.filter(d => needDocs[d]).forEach(d => {
       items.push({ id: 'doc_' + d, group: 'docs', value: null, check: ['recs', 'medical', 'portfolio'].includes(d), title: DOCS[d].t,
-        text: T(d === 'apostille' ? 'Делается заранее: на оформление и перевод уходит несколько недель.' : '', d === 'apostille' ? 'Do it in advance: it takes several weeks with translation.' : '', d === 'apostille' ? 'Oldindan qiling: tarjima bilan bir necha hafta ketadi.' : ''),
+        text: T(d === 'apostille' ? 'Делается заранее: на оформление и перевод уходит несколько недель.' : '', d === 'apostille' ? 'Do it in advance: it takes several weeks with translation.' : '', d === 'apostille' ? 'Oldindan qiling: tarjima bilan bir neça hafta ketadi.' : ''),
         unis: needDocs[d], perUni: {}, courseKeys: d === 'essay' ? ['motivation'] : d === 'portfolio' ? ['portfolio'] : d === 'apostille' ? ['docs'] : [] });
     });
     // сроки по странам
     const deadlines = cs.map(cc => {
       const r = START_RULES[cc];
-      return { cc, country: NAMES[cc], text: r ? r.dl.t : T('уточнить', 'to confirm', 'aniqlashtirish kerak'), check: r ? r.dl.v !== 'ok' : true,
+      return { cc, country: NAMES[cc], text: r ? r.dl.t : T('уточнить', 'to confirm', 'aniqlaştiriş kerak'), check: r ? r.dl.v !== 'ok' : true,
         src: r ? r.src : null, year: r ? r.year : null, unis: names(u => u[1] === cc) };
     });
     // стоимость
@@ -336,7 +336,7 @@
     const cost = { tuitionUsd: { min: tmin, max: tmax }, perUni: tu, livingUsdYear: living, check: true,
       text: T(`Обучение в год: от $${money(tmin)} до $${money(tmax)}${living ? `; жизнь — ещё примерно $${money(living.min)}–${money(living.max)} в год` : ''}. Цены без грантов и скидок.`,
         `Tuition per year: $${money(tmin)} to $${money(tmax)}${living ? `; living costs add about $${money(living.min)}–${money(living.max)} a year` : ''}. Prices before grants and discounts.`,
-        `Yillik oʻqish: $${money(tmin)} dan $${money(tmax)} gacha${living ? `; yashash xarajati yana taxminan $${money(living.min)}–${money(living.max)} yiliga` : ''}. Narxlar grant va chegirmalarsiz.`) };
+        `Yillik öqiş: $${money(tmin)} dan $${money(tmax)} gaça${living ? `; yaşaş xarajati yana taxminan $${money(living.min)}–${money(living.max)} yiliga` : ''}. Narxlar grant va çegirmalarsiz.`) };
     items.push({ id: 'cost', group: 'cost', value: tmax, check: true, title: T('Примерная стоимость', 'Approximate cost', 'Taxminiy narx'), text: cost.text, unis: U.map(u => u[0]), perUni: Object.fromEntries(tu.map(x => [x.name, x.tuitionUsd])), courseKeys: [] });
     return { unis: tu, countries: cs.map(cc => ({ cc, name: NAMES[cc] })), items, deadlines, cost, fieldId: opts.fieldId || null };
   }
@@ -348,41 +348,41 @@
   //   priceUzs — только опубликованная цена (нижняя), иначе null; priceUzsMax — верхняя, если дан диапазон; pricePer: 'month' | 'course' | null (за что цена);
   //   priceNote (T) — пояснение к цене; format (offline/online/hybrid или null, если не указан), formatLabel, target (IELTS/SAT) или level (немецкий).
   // Пометок demo нет. Пустое поле = в открытых источниках не найдено.
-  const TAS = T('Ташкент', 'Tashkent', 'Toshkent');
+  const TAS = T('Ташкент', 'Tashkent', 'Toşkent');
   const C = (id, name, o) => ({ id, name: T(name, name, name), city: TAS, address: o.address || null, phones: o.phones || [], phone: (o.phones || [])[0] || '',
     phoneNote: o.phoneNote || null, instagram: o.instagram || '', telegram: o.telegram || '', website: o.website || '', src: o.src, srcType: o.srcType || 'official', checked: '2026-11', ...(o.leadForm === true ? { leadForm: true } : {}) });
   const CENTERS = [
-    C('c01', "King's Academy", { address: T('Юнусабад, Кашгар C-4 (у метро Абдулла Кодирий); ул. Буюк Ипак Йули, 77; Юнусабад-19, дом 44 (у базара Сайрам)', 'Yunusabad, Kashgar C-4 (near Abdulla Qodiriy metro); Buyuk Ipak Yuli St 77; Yunusabad-19, bldg 44 (near Sayram bazaar)', 'Yunusobod, Qashgʻar C-4 (Abdulla Qodiriy metrosi yonida); Buyuk Ipak Yoʻli 77; Yunusobod-19, 44-uy (Sayram bozori yonida)'),
+    C('c01', "King's Academy", { address: T('Юнусабад, Кашгар C-4 (у метро Абдулла Кодирий); ул. Буюк Ипак Йули, 77; Юнусабад-19, дом 44 (у базара Сайрам)', 'Yunusabad, Kashgar C-4 (near Abdulla Qodiriy metro); Buyuk Ipak Yuli St 77; Yunusabad-19, bldg 44 (near Sayram bazaar)', 'Yunusobod, Qaşğar C-4 (Abdulla Qodiriy metrosi yonida); Buyuk Ipak Yöli 77; Yunusobod-19, 44-uy (Sayram bozori yonida)'),
       phones: ['+998 90 900 79 66', '+998 94 413 09 00', '+998 99 225 88 88'], instagram: 'https://www.instagram.com/kingsacademy_uz_official_/', telegram: 'https://t.me/kings_channel', website: 'https://kings.uz', src: 'https://kings.uz/en/' }),
-    C('c02', 'IELTS House', { address: T('ул. Паркентская, 11 (напротив рынка); у метро Абдулла Кодирий, рядом с рынком Алай', 'Parkentskaya St 11 (opposite the market); near Abdulla Qodiriy metro, by Alay market', 'Parkent koʻchasi, 11 (bozor roʻparasi); Abdulla Qodiriy metrosi yonida, Alay bozori yaqinida'),
+    C('c02', 'IELTS House', { address: T('ул. Паркентская, 11 (напротив рынка); у метро Абдулла Кодирий, рядом с рынком Алай', 'Parkentskaya St 11 (opposite the market); near Abdulla Qodiriy metro, by Alay market', 'Parkent köçasi, 11 (bozor röparasi); Abdulla Qodiriy metrosi yonida, Alay bozori yaqinida'),
       phones: ['+998 71 267 49 82', '+998 90 959 67 58', '+998 71 209 11 57', '+998 94 604 34 43'], instagram: 'https://instagram.com/ieltshouse.uz', website: 'https://ielts-house.uz', src: 'https://ielts-house.uz/' }),
     C('c04', 'Profi Blackwater', { phones: ['+998 71 266 30 66'], instagram: 'https://www.instagram.com/profiblackwater/', website: 'https://profiblackwater.uz', src: 'https://profiblackwater.uz/ielts' }),
-    C('c05', 'SATashkent', { address: T('Филиалы в Ташкенте: Шахристан (Юнусабад); Дружба (ул. Фурката); Чиланзар. Полные адреса — на сайте', 'Tashkent branches: Shakhriston (Yunusabad); Druzhba (Furqat St); Chilanzar. Full addresses on the website', 'Toshkent filiallari: Shahriston (Yunusobod); Druzhba (Furqat koʻchasi); Chilonzor. Toʻliq manzillar saytda'),
+    C('c05', 'SATashkent', { address: T('Филиалы в Ташкенте: Шахристан (Юнусабад); Дружба (ул. Фурката); Чиланзар. Полные адреса — на сайте', 'Tashkent branches: Shakhriston (Yunusabad); Druzhba (Furqat St); Chilanzar. Full addresses on the website', 'Toşkent filiallari: Şahriston (Yunusobod); Druzhba (Furqat köçasi); Çilonzor. Töliq manzillar saytda'),
       phones: ['+998 78 555 65 75'], instagram: 'https://www.instagram.com/satashkent/', telegram: 'https://t.me/satashkent', website: 'https://satashkent.uz', src: 'https://satashkent.uz' }),
-    C('c06', 'Fiveplus (5plus Study Center)', { address: T('ул. Ойбека, 16, МСГ Лолазор, Мирабадский район (напротив Фармацевтического института)', 'Oybek St 16, Lolazor, Mirabad district (opposite the Pharmaceutical Institute)', 'Oybek koʻchasi, 16, Lolazor MFY, Mirobod tumani (Farmatsevtika instituti roʻparasi)'),
+    C('c06', 'Fiveplus (5plus Study Center)', { address: T('ул. Ойбека, 16, МСГ Лолазор, Мирабадский район (напротив Фармацевтического института)', 'Oybek St 16, Lolazor, Mirabad district (opposite the Pharmaceutical Institute)', 'Oybek köçasi, 16, Lolazor MFY, Mirobod tumani (Farmatsevtika instituti röparasi)'),
       phones: ['+998 78 777 03 50'], instagram: 'https://www.instagram.com/5plus_studycenter/', website: 'https://5plus.uz', src: 'https://5plus.uz/en/courses/sat' }),
-    C('c07', 'Cambridge Learning Centre', { address: T('Несколько филиалов в Ташкенте (Сергели, Чиланзар, Дружба, Дархан, Тинчлик, Юнусабад, Новза и др.), в том числе ул. Буюк Ипак Йули, 105А; Чиланзар, ул. Сугаллиота, 27-А. Полный список — на сайте', 'Several Tashkent branches (Sergeli, Chilanzar, Druzhba, Darkhan, Tinchlik, Yunusabad, Novza and others); e.g. Buyuk Ipak Yuli St 105A; Chilanzar, Sugalliota St 27-A. Full list on the website', 'Toshkentda bir nechta filial (Sergeli, Chilonzor, Druzhba, Darxon, Tinchlik, Yunusobod, Novza va b.); masalan: Buyuk Ipak Yoʻli, 105A; Chilonzor, Sugalliota koʻchasi, 27-A. Toʻliq roʻyxat saytda'),
+    C('c07', 'Cambridge Learning Centre', { address: T('Несколько филиалов в Ташкенте (Сергели, Чиланзар, Дружба, Дархан, Тинчлик, Юнусабад, Новза и др.), в том числе ул. Буюк Ипак Йули, 105А; Чиланзар, ул. Сугаллиота, 27-А. Полный список — на сайте', 'Several Tashkent branches (Sergeli, Chilanzar, Druzhba, Darkhan, Tinchlik, Yunusabad, Novza and others); e.g. Buyuk Ipak Yuli St 105A; Chilanzar, Sugalliota St 27-A. Full list on the website', 'Toşkentda bir neçta filial (Sergeli, Çilonzor, Druzhba, Darxon, Tinçlik, Yunusobod, Novza va b.); masalan: Buyuk Ipak Yöli, 105A; Çilonzor, Sugalliota köçasi, 27-A. Töliq röyxat saytda'),
       phones: ['+998 78 777 77 74'], instagram: 'https://www.instagram.com/cambridge_learning_center', website: 'https://cambridgeonline.uz', src: 'https://cambridgeonline.uz (сайт центра: телефон, Instagram, филиалы, курсы; проверено 2026-11)' }),
-    C('c08', 'TEAM University', { address: T('ул. Темура Малика, 146', 'Temur Malik St 146', 'Temur Malik koʻchasi, 146'),
+    C('c08', 'TEAM University', { address: T('ул. Темура Малика, 146', 'Temur Malik St 146', 'Temur Malik köçasi, 146'),
       phones: ['+998 71 200 20 60'], instagram: 'https://instagram.com/teamuni_uz', website: 'https://teamuni.uz', src: 'https://teamuni.uz/ru/foundation' }),
-    C('c09', 'Westminster International University in Tashkent (WIUT)', { address: T('ул. Истикбол, 12', 'Istiqbol St 12', 'Istiqbol koʻchasi, 12'),
+    C('c09', 'Westminster International University in Tashkent (WIUT)', { address: T('ул. Истикбол, 12', 'Istiqbol St 12', 'Istiqbol köçasi, 12'),
       phones: ['+998 71 238 74 00', '+998 71 238 74 44'], instagram: 'https://www.instagram.com/wiutuni/', website: 'https://wiut.uz', src: 'https://wiut.uz/apply (телефоны, Instagram); адрес — whed.net/institutions/IAU-016800' }),
-    C('c10', 'Goethe-Institut Taschkent', { address: T('ул. Амира Темура, 42', 'Amir Temur St 42', 'Amir Temur koʻchasi, 42'),
+    C('c10', 'Goethe-Institut Taschkent', { address: T('ул. Амира Темура, 42', 'Amir Temur St 42', 'Amir Temur köçasi, 42'),
       phones: ['+998 78 140 14 70'], website: 'https://www.goethe.de/ins/uz/ru/', src: 'https://goethe.de/ins/uz/de/spr/kur/kui.html (контакты); https://www.goethe.de/ins/uz/ru/spr/kur.html (курсы)' }),
-    C('c11', 'King Sejong Institute при Inha University в Ташкенте', { address: T('ул. Зиёлилар, 9, Мирзо-Улугбекский район', 'Ziyolilar St 9, Mirzo Ulugbek district', 'Ziyolilar koʻchasi, 9, Mirzo Ulugʻbek tumani'),
+    C('c11', 'King Sejong Institute при Inha University в Ташкенте', { address: T('ул. Зиёлилар, 9, Мирзо-Улугбекский район', 'Ziyolilar St 9, Mirzo Ulugbek district', 'Ziyolilar köçasi, 9, Mirzo Uluğbek tumani'),
       phones: ['+998 71 289 99 99'], phoneNote: T('общий номер университета', 'general university number', 'universitetning umumiy raqami'), instagram: 'https://www.instagram.com/inha_tashkent/', website: 'https://inha.uz', src: 'https://inha.uz/events/the-opening-ceremony-of-the-king-sejong-institute-under-inha-university-in-tashkent/ (КСИ при Inha); телефон, адрес и Instagram — https://inha.uz/courses/13702/' }),
-    C('c12', 'TOPIK Academy', { address: T('Чиланзар, квартал 5, пр. Бунёдкор, 3', 'Chilanzar, block 5, Bunyodkor Ave 3', 'Chilonzor, 5-kvartal, Bunyodkor shoh koʻchasi, 3'),
+    C('c12', 'TOPIK Academy', { address: T('Чиланзар, квартал 5, пр. Бунёдкор, 3', 'Chilanzar, block 5, Bunyodkor Ave 3', 'Çilonzor, 5-kvartal, Bunyodkor şoh köçasi, 3'),
       phones: ['+998 33 306 00 98', '+998 77 372 00 06'], src: 'https://www.goldenpages.uz/en/company/?Id=115493 (в справочнике есть ссылки на Telegram и Instagram, названия аккаунтов не видны — уточнить)', srcType: 'directory' }),
-    C('c13', 'Confucius Institute при ТГУВ (TSUOS)', { address: T('ул. Амира Темура, 20 (адрес университета ТГУВ; адрес института — уточнить)', 'Amir Temur St 20 (university address; institute address to confirm)', 'Amir Temur koʻchasi, 20 (universitet manzili; institut manzilini aniqlang)'),
-      phones: ['+998 71 233 34 24', '+998 71 233 52 24'], phoneNote: T('телефон университета ТГУВ', 'TSUOS university phone', 'TDShU universiteti telefoni'), website: 'https://confucius-tashkent.uz', src: 'https://tsuos.uz/en/endi-hsk-imtihonini-tdshu-konfutsiy-institutida-topshirish-mumkin/ (телефоны — университета; сайт института указан там же, не открывали)' }),
-    C('c14', 'Touran Study Abroad', { address: T('ул. Амира Темура, 95А', 'Amir Temur St 95A', 'Amir Temur koʻchasi, 95A'),
+    C('c13', 'Confucius Institute при ТГУВ (TSUOS)', { address: T('ул. Амира Темура, 20 (адрес университета ТГУВ; адрес института — уточнить)', 'Amir Temur St 20 (university address; institute address to confirm)', 'Amir Temur köçasi, 20 (universitet manzili; institut manzilini aniqlang)'),
+      phones: ['+998 71 233 34 24', '+998 71 233 52 24'], phoneNote: T('телефон университета ТГУВ', 'TSUOS university phone', 'TDŞU universiteti telefoni'), website: 'https://confucius-tashkent.uz', src: 'https://tsuos.uz/en/endi-hsk-imtihonini-tdshu-konfutsiy-institutida-topshirish-mumkin/ (телефоны — университета; сайт института указан там же, не открывали)' }),
+    C('c14', 'Touran Study Abroad', { address: T('ул. Амира Темура, 95А', 'Amir Temur St 95A', 'Amir Temur köçasi, 95A'),
       phones: ['+998 78 148 40 80'], instagram: 'https://www.instagram.com/touranstudy/', telegram: 'https://t.me/touranstudy', website: 'https://touranstudy.uz', src: 'https://touranstudy.uz/' }),
-    C('c15', 'International Study Consulting (ISC)', { address: T('ул. Сайрам, дом 1, офис 29 (у метро Буюк Ипак Йули)', 'Sayram St 1, office 29 (near Buyuk Ipak Yuli metro)', 'Sayram koʻchasi, 1-uy, 29-ofis (Buyuk Ipak Yoʻli metrosi yonida)'),
+    C('c15', 'International Study Consulting (ISC)', { address: T('ул. Сайрам, дом 1, офис 29 (у метро Буюк Ипак Йули)', 'Sayram St 1, office 29 (near Buyuk Ipak Yuli metro)', 'Sayram köçasi, 1-uy, 29-ofis (Buyuk Ipak Yöli metrosi yonida)'),
       phones: ['+998 71 267 58 59', '+998 90 176 58 76', '+998 94 693 93 68'], website: 'https://isc.uz', src: 'https://isc.uz/about/' }),
     C('c16', 'EVERSTUDY Consulting', { phones: ['+998 99 150 00 20'], website: 'https://www.everstudy.uz', src: 'https://www.everstudy.uz (телефон); адрес по Yandex Maps: Мирзо-Улугбекский район, Ирригатор дахаси, 2 — не подтверждён, не включён', srcType: 'official' }),
-    C('c17', 'Globstudy', { address: T('ул. Осиё, 17, 5 этаж', 'Osiyo St 17, 5th floor', 'Osiyo koʻchasi, 17, 5-qavat'),
+    C('c17', 'Globstudy', { address: T('ул. Осиё, 17, 5 этаж', 'Osiyo St 17, 5th floor', 'Osiyo köçasi, 17, 5-qavat'),
       phones: ['+998 99 557 89 33', '+998 99 558 89 33'], telegram: 'https://t.me/globstudy', website: 'https://www.globstudy.org', src: 'https://t.me/s/globstudy' }),
-    C('c18', 'EducationUSA Uzbekistan (American Councils)', { address: T('ул. Шота Руставели, 12, Grand Business Center, офис 307, Яккасарайский район', 'Shota Rustaveli St 12, Grand Business Center, office 307, Yakkasaray district', 'Shota Rustaveli koʻchasi, 12, Grand Business Center, 307-ofis, Yakkasaroy tumani'),
+    C('c18', 'EducationUSA Uzbekistan (American Councils)', { address: T('ул. Шота Руставели, 12, Grand Business Center, офис 307, Яккасарайский район', 'Shota Rustaveli St 12, Grand Business Center, office 307, Yakkasaray district', 'Şota Rustaveli köçasi, 12, Grand Business Center, 307-ofis, Yakkasaroy tumani'),
       phones: ['+998 78 150 71 50'], website: 'https://uzbekistan.americancouncils.org', src: 'https://uzbekistan.americancouncils.org/about (адрес, телефон); консультационный центр EducationUSA в Ташкенте — educationusa.state.gov, уточнить часы приёма' }),
   ];
   const FORMAT = { offline: T('очно', 'in person', 'oflayn'), online: T('онлайн', 'online', 'onlayn'), hybrid: T('очно + онлайн', 'in person + online', 'oflayn + onlayn') };
@@ -395,18 +395,18 @@
     // IELTS
     course('k01', 'c01', 'ielts', T('IELTS: подготовка (цель 5.5–6.5)', 'IELTS preparation (goal 5.5–6.5)', 'IELTS tayyorlov (maqsad 5.5–6.5)'), { duration: months(3, 4), price: 900000, priceMax: 1000000, per: 'month', target: 6.5 }),
     course('k02', 'c01', 'ielts', T('IELTS 7.0+ интенсив (только филиал Алайский)', 'IELTS 7.0+ intensive (Alayskiy branch only)', 'IELTS 7.0+ intensiv (faqat Alayskiy filiali)'), { duration: months(2), price: 1600000, per: 'month', format: 'offline', target: 7.0 }),
-    course('k03', 'c02', 'ielts', T('IELTS (группа 3 раза в неделю по 1,5 часа)', 'IELTS (group, 3 times a week, 1.5 h)', 'IELTS (guruh, haftada 3 marta, 1,5 soat)'), { price: 750000, per: 'month', note: T('За 3 месяца 2 025 000 сум (скидка 10%)', '3 months: 2,025,000 UZS (10% discount)', '3 oy uchun 2 025 000 soʻm (10% chegirma)') }),
-    course('k05', 'c04', 'ielts', T('IELTS Introduction: до 5.5 (3 месяца)', 'IELTS Introduction: to 5.5 (3 months)', 'IELTS Introduction: 5.5 gacha (3 oy)'), { duration: months(3), target: 5.5 }),
+    course('k03', 'c02', 'ielts', T('IELTS (группа 3 раза в неделю по 1,5 часа)', 'IELTS (group, 3 times a week, 1.5 h)', 'IELTS (guruh, haftada 3 marta, 1,5 soat)'), { price: 750000, per: 'month', note: T('За 3 месяца 2 025 000 сум (скидка 10%)', '3 months: 2,025,000 UZS (10% discount)', '3 oy uçun 2 025 000 söm (10% çegirma)') }),
+    course('k05', 'c04', 'ielts', T('IELTS Introduction: до 5.5 (3 месяца)', 'IELTS Introduction: to 5.5 (3 months)', 'IELTS Introduction: 5.5 gaça (3 oy)'), { duration: months(3), target: 5.5 }),
     course('k06', 'c04', 'ielts', T('IELTS Foundation: до 6.5 и выше (3 месяца)', 'IELTS Foundation: 6.5 and higher (3 months)', 'IELTS Foundation: 6.5 va undan yuqori (3 oy)'), { duration: months(3), target: 6.5 }),
     course('k07', 'c04', 'ielts', T('IELTS Graduation: от 7.5 (3 месяца)', 'IELTS Graduation: from 7.5 (3 months)', 'IELTS Graduation: 7.5 dan (3 oy)'), { duration: months(3), target: 7.5 }),
     course('k08', 'c07', 'ielts', T('IELTS 6+ (3 занятия в неделю по 80 минут)', 'IELTS 6+ (3 lessons a week, 80 min)', 'IELTS 6+ (haftada 3 dars, 80 daqiqa)'), { target: 6.0 }),
     course('k29', 'c07', 'ielts', T('IELTS 7+ интенсив (3 занятия в неделю по 80 минут)', 'IELTS 7+ intensive (3 lessons a week, 80 min)', 'IELTS 7+ intensiv (haftada 3 dars, 80 daqiqa)'), { target: 7.0 }),
     // SAT
     course('k09', 'c05', 'sat', T('SAT + Admissions (6 занятий в неделю по 2 часа)', 'SAT + Admissions (6 lessons a week, 2 h each)', 'SAT + Admissions (haftada 6 dars, 2 soatdan)'), { price: 1300000, format: 'hybrid',
-      note: T('Очно: 1,3 млн сум за 1 предмет, 2,2 млн за 2 предмета; онлайн (Zoom): 1,1 млн / 1,8 млн. За какой срок цена — уточнить', 'In person: 1.3M UZS for 1 subject, 2.2M for 2; online (Zoom): 1.1M / 1.8M. Billing period — to confirm', 'Oflayn: 1 fan 1,3 mln, 2 fan 2,2 mln soʻm; onlayn (Zoom): 1,1 / 1,8 mln. Qaysi muddat uchun — aniqlang') }),
-    course('k10', 'c05', 'sat', T('Pre-SAT: математика, английский (3 занятия в неделю)', 'Pre-SAT: maths, English (3 sessions a week)', 'Pre-SAT: matematika, ingliz tili (haftada 3 mashgʻulot)'), { price: 1300000, format: 'hybrid', note: T('Онлайн (Zoom) — 1,1 млн сум', 'Online (Zoom) — 1.1M UZS', 'Onlayn (Zoom) — 1,1 mln soʻm') }),
-    course('k11', 'c01', 'sat', T('SAT (математика и чтение/письмо)', 'SAT (maths and reading/writing)', 'SAT (matematika va oʻqish/yozish)'), { price: 1000000, priceMax: 1200000, per: 'month' }),
-    course('k12', 'c06', 'sat', T('SAT (также GRE и GMAT)', 'SAT (also GRE and GMAT)', 'SAT (shuningdek GRE va GMAT)')),
+      note: T('Очно: 1,3 млн сум за 1 предмет, 2,2 млн за 2 предмета; онлайн (Zoom): 1,1 млн / 1,8 млн. За какой срок цена — уточнить', 'In person: 1.3M UZS for 1 subject, 2.2M for 2; online (Zoom): 1.1M / 1.8M. Billing period — to confirm', 'Oflayn: 1 fan 1,3 mln, 2 fan 2,2 mln söm; onlayn (Zoom): 1,1 / 1,8 mln. Qaysi muddat uçun — aniqlang') }),
+    course('k10', 'c05', 'sat', T('Pre-SAT: математика, английский (3 занятия в неделю)', 'Pre-SAT: maths, English (3 sessions a week)', 'Pre-SAT: matematika, ingliz tili (haftada 3 maşğulot)'), { price: 1300000, format: 'hybrid', note: T('Онлайн (Zoom) — 1,1 млн сум', 'Online (Zoom) — 1.1M UZS', 'Onlayn (Zoom) — 1,1 mln söm') }),
+    course('k11', 'c01', 'sat', T('SAT (математика и чтение/письмо)', 'SAT (maths and reading/writing)', 'SAT (matematika va öqiş/yoziş)'), { price: 1000000, priceMax: 1200000, per: 'month' }),
+    course('k12', 'c06', 'sat', T('SAT (также GRE и GMAT)', 'SAT (also GRE and GMAT)', 'SAT (şuningdek GRE va GMAT)')),
     // немецкий
     course('k13', 'c10', 'german', T('Немецкий A1–C2: стандартные, интенсивные и суперинтенсивные курсы', 'German A1–C2: standard, intensive and super-intensive courses', 'Nemis tili A1–C2: standart, intensiv va superintensiv kurslar'), { format: 'hybrid' }),
     course('k14', 'c10', 'german', T('Подготовка к экзаменам Goethe-Zertifikat', 'Goethe-Zertifikat exam preparation', 'Goethe-Zertifikat imtihonlariga tayyorlov')),
@@ -414,20 +414,20 @@
     // Foundation
     course('k16', 'c08', 'foundation', T('Pre-Foundation (6 месяцев; для 11 класса / 2 курса лицея, английский от B1)', 'Pre-Foundation (6 months; grade 11 / 2nd-year lyceum, English B1+)', 'Pre-Foundation (6 oy; 11-sinf / litsey 2-kurs, ingliz tili B1 dan)'), { duration: months(6), price: 5400000, per: 'course' }),
     course('k17', 'c09', 'foundation', T('International Foundation Year (WIUT)', 'International Foundation Year (WIUT)', 'International Foundation Year (WIUT)')),
-    course('k18', 'c15', 'foundation', T('Консультация: подбор Foundation и других программ за рубежом (услуга агентства, не курс)', 'Consulting: choosing Foundation and other programmes abroad (agency service, not a course)', 'Maslahat: Foundation va boshqa dasturlarni tanlash (agentlik xizmati, kurs emas)')),
+    course('k18', 'c15', 'foundation', T('Консультация: подбор Foundation и других программ за рубежом (услуга агентства, не курс)', 'Consulting: choosing Foundation and other programmes abroad (agency service, not a course)', 'Maslahat: Foundation va boşqa dasturlarni tanlaş (agentlik xizmati, kurs emas)')),
     // корейский и китайский
     course('k19', 'c11', 'topik', T('Корейский язык (King Sejong Institute)', 'Korean language (King Sejong Institute)', 'Koreys tili (King Sejong Institute)')),
     course('k20', 'c12', 'topik', T('Курсы корейского языка', 'Korean language courses', 'Koreys tili kurslari')),
     course('k21', 'c13', 'hsk', T('Китайский язык и подготовка к HSK (2 раза в неделю по 2 часа; экзамен HSK — в институте)', 'Chinese and HSK preparation (twice a week, 2 h; HSK exam held at the institute)', 'Xitoy tili va HSK ga tayyorlov (haftada 2 marta 2 soat; HSK imtihoni institutda)')),
     // консалтинг: поступление и документы
-    course('k22', 'c14', 'docs', T('Консультация и сопровождение поступления (Великобритания, США, Австралия, Ирландия, Нидерланды, ОАЭ, Канада)', 'Admission consulting and support (UK, USA, Australia, Ireland, Netherlands, UAE, Canada)', 'Qabul boʻyicha maslahat va hamrohlik (Buyuk Britaniya, AQSH, Avstraliya, Irlandiya, Niderlandiya, BAA, Kanada)')),
-    course('k23', 'c15', 'docs', T('Подбор вуза, документы, виза', 'University selection, documents, visa', 'Oliygoh tanlash, hujjatlar, viza')),
-    course('k24', 'c16', 'docs', T('Подбор вуза, сбор и отправка документов, помощь с визой (Великобритания, Канада, Новая Зеландия, Ирландия, США, Австралия)', 'University selection, documents, visa help (UK, Canada, New Zealand, Ireland, USA, Australia)', 'Oliygoh tanlash, hujjatlar, viza yordami (Buyuk Britaniya, Kanada, Yangi Zelandiya, Irlandiya, AQSH, Avstraliya)')),
-    course('k25', 'c17', 'docs', T('Поступление и визовая поддержка (США, Китай, Европа, Германия, Южная Корея и др.)', 'Admission and visa support (USA, China, Europe, Germany, South Korea, etc.)', 'Qabul va viza yordami (AQSH, Xitoy, Yevropa, Germaniya, Janubiy Koreya va b.)')),
-    course('k26', 'c18', 'docs', T('Консультации EducationUSA по поступлению в вузы США', 'EducationUSA advising on US university admission', 'AQSH oliygohlariga kirish boʻyicha EducationUSA maslahatlari')),
+    course('k22', 'c14', 'docs', T('Консультация и сопровождение поступления (Великобритания, США, Австралия, Ирландия, Нидерланды, ОАЭ, Канада)', 'Admission consulting and support (UK, USA, Australia, Ireland, Netherlands, UAE, Canada)', 'Qabul böyiça maslahat va hamrohlik (Buyuk Britaniya, AQŞ, Avstraliya, Irlandiya, Niderlandiya, BAA, Kanada)')),
+    course('k23', 'c15', 'docs', T('Подбор вуза, документы, виза', 'University selection, documents, visa', 'Oliygoh tanlaş, hujjatlar, viza')),
+    course('k24', 'c16', 'docs', T('Подбор вуза, сбор и отправка документов, помощь с визой (Великобритания, Канада, Новая Зеландия, Ирландия, США, Австралия)', 'University selection, documents, visa help (UK, Canada, New Zealand, Ireland, USA, Australia)', 'Oliygoh tanlaş, hujjatlar, viza yordami (Buyuk Britaniya, Kanada, Yangi Zelandiya, Irlandiya, AQŞ, Avstraliya)')),
+    course('k25', 'c17', 'docs', T('Поступление и визовая поддержка (США, Китай, Европа, Германия, Южная Корея и др.)', 'Admission and visa support (USA, China, Europe, Germany, South Korea, etc.)', 'Qabul va viza yordami (AQŞ, Xitoy, Yevropa, Germaniya, Janubiy Koreya va b.)')),
+    course('k26', 'c18', 'docs', T('Консультации EducationUSA по поступлению в вузы США', 'EducationUSA advising on US university admission', 'AQŞ oliygohlariga kiriş böyiça EducationUSA maslahatlari')),
     // английский общий (key 'english' — в courseKeys пункта IELTS, блок «Общий английский»)
     course('k27', 'c01', 'english', T('General English A1–B2', 'General English A1–B2', 'General English A1–B2'), { price: 700000, priceMax: 900000, per: 'month' }),
-    course('k28', 'c02', 'english', T('Общий английский: от Beginner до Upper-Intermediate (группа 3 раза в неделю по 1,5 часа)', 'General English: Beginner to Upper-Intermediate (group, 3 times a week, 1.5 h)', 'Umumiy ingliz tili: Beginner dan Upper-Intermediate gacha (guruh, haftada 3 marta 1,5 soat)'), { price: 600000, priceMax: 650000, per: 'month' }),
+    course('k28', 'c02', 'english', T('Общий английский: от Beginner до Upper-Intermediate (группа 3 раза в неделю по 1,5 часа)', 'General English: Beginner to Upper-Intermediate (group, 3 times a week, 1.5 h)', 'Umumiy ingliz tili: Beginner dan Upper-Intermediate gaça (guruh, haftada 3 marta 1,5 soat)'), { price: 600000, priceMax: 650000, per: 'month' }),
   ];
 
   // coursesFor(template) → [{ itemId, itemTitle, courses:[{...course, center}] }]; пункты без курсов не возвращаются

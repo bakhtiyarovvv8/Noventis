@@ -198,7 +198,7 @@ if (fs.existsSync(path.join(__dirname, '..', 'public', 'js', 'adaptive-parent.js
   const P = A.PARENT;
   const RU_BAD = /(^|[^а-яё])(ты|тебе|тебя|твой|твоя|твоё|твои|твоих|тобой|я|мне|меня|мой|моя|моё|мои|моим|моей|моего|моих|сын|дочь|сына|дочери|он|она)(?=[^а-яё]|$)/i;
   const EN_BAD = /\b(I|me|my|myself|I’d|I’m|son|daughter|he|she|his|her)\b/;
-  const UZ_BAD = /(^|[^a-zʻʼ])(men|mening|menga|meni|oʻzim|sen|seni|sening|senga|oʻgʻlingiz|qizingiz)(?=[^a-zʻʼ]|$)/i;
+  const UZ_BAD = /(^|[^a-zʼöğşç])(men|mening|menga|meni|özim|sen|seni|sening|senga|öğlingiz|qizingiz)(?=[^a-zʼöğşç]|$)/i;
   const checkP = (t, where) => {
     txt(t, where);
     if (!t) return;

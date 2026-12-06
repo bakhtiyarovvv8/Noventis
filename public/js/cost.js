@@ -34,9 +34,9 @@ function fillForm() {
   $('field').innerHTML = fieldOptions($('field').value || params.get('field') || '', T3('Не выбрано', 'Not selected', 'Tanlanmagan'));
   $('uniBox').innerHTML = UNI
     ? `<span class="chip gold">${escapeHtml(nm(UNI[0]))} · ${money(uniTuition(UNI))} ${T3('в год', 'per year', 'yiliga')}<button type="button" id="uniClear" aria-label="${t('delete')}">×</button></span>
-       <button type="button" class="btn btn-ghost" id="uniPick">${T3('Другой вуз', 'Another university', 'Boshqa oliygoh')}</button>`
-    : `<button type="button" class="btn btn-ghost" id="uniPick">+ ${T3('Выбрать вуз', 'Choose a university', 'Oliygoh tanlash')}</button>
-       <span class="note" style="margin:0">${T3('необязательно: без вуза считаем по средним ценам страны', 'optional: without one we use the country’s average prices', 'ixtiyoriy: oliygohsiz mamlakat oʻrtacha narxlari olinadi')}</span>`;
+       <button type="button" class="btn btn-ghost" id="uniPick">${T3('Другой вуз', 'Another university', 'Boşqa oliygoh')}</button>`
+    : `<button type="button" class="btn btn-ghost" id="uniPick">+ ${T3('Выбрать вуз', 'Choose a university', 'Oliygoh tanlaş')}</button>
+       <span class="note" style="margin:0">${T3('необязательно: без вуза считаем по средним ценам страны', 'optional: without one we use the country’s average prices', 'ixtiyoriy: oliygohsiz mamlakat örtaça narxlari olinadi')}</span>`;
 }
 
 // Окно выбора вуза: поиск по названию, по направлению и стране из формы
@@ -91,7 +91,7 @@ function render() {
   });
   const fid = $('field').value;
   const fieldNote = fid && UNI && !uniFits(UNI, fid)
-    ? `<div class="alert">${T3(`«${tx(FIELDS[fid].name)}» — не самая сильная сторона этого вуза. Посмотри другие в «Избранных вузах» по фильтру.`, `“${tx(FIELDS[fid].name)}” isn’t this university’s strongest area. Check others in “Saved universities”.`, `«${tx(FIELDS[fid].name)}» bu oliygohning eng kuchli tomoni emas. «Saralangan oliygohlar»da boshqalarini koʻring.`)}</div>` : '';
+    ? `<div class="alert">${T3(`«${tx(FIELDS[fid].name)}» — не самая сильная сторона этого вуза. Посмотри другие в «Избранных вузах» по фильтру.`, `“${tx(FIELDS[fid].name)}” isn’t this university’s strongest area. Check others in “Saved universities”.`, `«${tx(FIELDS[fid].name)}» bu oliygohning eng kuçli tomoni emas. «Saralangan oliygohlar»da boşqalarini köring.`)}</div>` : '';
 
   last = { cc: c.cc, uni: UNI ? UNI[0] : '', field: fid, type: UNI ? '' : $('type').value, years, style, yearMin: yMin, yearMax: yMax, totalMin: yMin * years, totalMax: yMax * years };
   $('out').innerHTML = fieldNote + `
@@ -105,7 +105,7 @@ function render() {
         ${cell(`${t('co_total')} · ${years}`, range(yMin * years, yMax * years), rangeUzs(yMin * years, yMax * years), true)}
       </div>
       ${RATE.rate ? `<p class="note">${t('co_rate')}: 1 $ = ${RATE.rate.toLocaleString(locale())} ${t('sum')} · ${RATE.date}</p>` : ''}
-      <div class="more-row" style="justify-content:flex-start"><button class="btn btn-gold" id="save">${T3('Сохранить расчёт в кабинет', 'Save to dashboard', 'Hisobni kabinetga saqlash')}</button>
+      <div class="more-row" style="justify-content:flex-start"><button class="btn btn-gold" id="save">${T3('Сохранить расчёт в кабинет', 'Save to dashboard', 'Hisobni kabinetga saqlaş')}</button>
         ${UNI ? `<a class="btn btn-ghost" href="/chances?name=${encodeURIComponent(UNI[0])}&cc=${UNI[1]}${fid ? '&field=' + fid : ''}">${t('ch_title')} →</a>` : ''}</div>
     </article>
     <article class="card">
@@ -130,7 +130,7 @@ document.addEventListener('click', async e => {
   if (e.target.closest('#uniClear')) { UNI = null; fillForm(); return render(); }
   if (!e.target.closest('#save')) return;
   await whenMe();
-  if (!ME) { toast(T3('Войди, чтобы сохранять расчёты', 'Log in to save calculations', 'Hisoblarni saqlash uchun kiring')); setTimeout(() => location.href = '/auth?next=' + encodeURIComponent(location.pathname + location.search), 900); return; }
+  if (!ME) { toast(T3('Войди, чтобы сохранять расчёты', 'Log in to save calculations', 'Hisoblarni saqlaş uçun kiring')); setTimeout(() => location.href = '/auth?next=' + encodeURIComponent(location.pathname + location.search), 900); return; }
   const r = await api('/api/calcs', { method: 'POST', body: { kind: 'cost', data: last } });
   toast(r.ok ? T3('Расчёт сохранён в кабинете', 'Saved to your dashboard', 'Hisob kabinetda saqlandi') : t(r.data.error === 'too_many' ? 'err_too_many' : 'err_server'));
 });

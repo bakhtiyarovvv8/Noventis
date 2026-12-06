@@ -44,7 +44,7 @@ function testsBlock() {
 function calcTitle(c) {
   const d = c.data;
   if (c.kind === 'chances') {
-    const f = d.field && FIELDS[d.field] ? tx(FIELDS[d.field].name) : T3('любое направление', 'any field', 'istalgan yoʻnalish');
+    const f = d.field && FIELDS[d.field] ? tx(FIELDS[d.field].name) : T3('любое направление', 'any field', 'istalgan yönaliş');
     return { head: `${t('ch_title')} · ${f}`, sub: `${t('ch_safe')} ${d.safe} · ${t('ch_match')} ${d.match} · ${t('ch_reach')} ${d.reach}${d.ielts ? ' · IELTS ' + d.ielts : ''}` };
   }
   const place = [d.uni ? nm(d.uni) : '', placeName(d.cc)].filter(Boolean).join(' · ');
@@ -52,7 +52,7 @@ function calcTitle(c) {
   return { head: `${t('co_title')} · ${place}`, sub: `${t('co_year')}: ${range(d.yearMin, d.yearMax)} · ${t('co_total')} (${d.years}): ${range(d.totalMin, d.totalMax)}` };
 }
 function calcsBlock() {
-  if (!CALCS.length) return `<div class="empty">${T3('Здесь появятся расчёты, которые ты сохранишь в калькуляторах шансов и стоимости.', 'Calculations you save in the chances and cost calculators will appear here.', 'Imkoniyat va narx kalkulyatorlarida saqlagan hisoblaringiz shu yerda paydo boʻladi.')}
+  if (!CALCS.length) return `<div class="empty">${T3('Здесь появятся расчёты, которые ты сохранишь в калькуляторах шансов и стоимости.', 'Calculations you save in the chances and cost calculators will appear here.', 'Imkoniyat va narx kalkulyatorlarida saqlagan hisoblaringiz şu yerda paydo böladi.')}
     <div class="more-row more-wrap"><a class="btn btn-ghost" href="/chances">${t('ch_title')}</a><a class="btn btn-ghost" href="/cost">${t('co_title')}</a></div></div>`;
   return `<div class="res-list">${CALCS.map(c => {
     const x = calcTitle(c);
@@ -76,8 +76,8 @@ function leadName(list, id, fallback) {
   return t ? tx(t) : (fallback || '');
 }
 function leadsBlock() {
-  if (!LEADS.length) return `<div class="empty">${T3('Заявок пока нет. Выбери курс на странице «С чего начать».', 'No requests yet. Pick a course on the “Where to start” page.', 'Hozircha arizalar yoʻq. «Nimadan boshlash» sahifasida kursni tanlang.')}
-    <div class="more-row"><a class="btn btn-gold" href="/start">${T3('С чего начать', 'Where to start', 'Nimadan boshlash')} →</a></div></div>`;
+  if (!LEADS.length) return `<div class="empty">${T3('Заявок пока нет. Выбери курс на странице «С чего начать».', 'No requests yet. Pick a course on the “Where to start” page.', 'Hozirça arizalar yöq. «Nimadan boşlaş» sahifasida kursni tanlang.')}
+    <div class="more-row"><a class="btn btn-gold" href="/start">${T3('С чего начать', 'Where to start', 'Nimadan boşlaş')} →</a></div></div>`;
   return `<div class="res-list">${LEADS.map(l => `<div class="res-item"><div class="glyph">✉</div>
     <div class="meta"><b>${escapeHtml(leadName('COURSES', l.course_id, l.course_title))}</b><span>${escapeHtml(leadName('CENTERS', l.center_id, l.center_name))} ·${when(l.created_at)}</span></div>
     <div class="actions"><span class="chip gold">${(LEAD_STATUS[l.status] || (() => escapeHtml(l.status || '')))()}</span></div></div>`).join('')}</div>`;
@@ -87,11 +87,11 @@ function leadsBlock() {
 function mapsBlock() {
   const price = ROADMAP_PRICE ? '$' + ROADMAP_PRICE.usd : '$5';
   const btn = `<div class="more-row cab-maps-new" style="justify-content:flex-start"><a class="btn btn-gold" href="/roadmap">${T3('Новая карта', 'New map', 'Yangi xarita')} — ${price}</a></div>`;
-  if (!MAPS.length) return `<div class="empty">${T3('Карт пока нет. Дорожная карта — личный план поступления: требования, гранты, что подтянуть, этапы по неделям.', 'No maps yet. A roadmap is a personal admission plan: requirements, grants, what to improve, week-by-week stages.', 'Hozircha xaritalar yoʻq. Yoʻl xaritasi — shaxsiy qabul rejasi: talablar, grantlar, nimani yaxshilash, haftalik bosqichlar.')}
+  if (!MAPS.length) return `<div class="empty">${T3('Карт пока нет. Дорожная карта — личный план поступления: требования, гранты, что подтянуть, этапы по неделям.', 'No maps yet. A roadmap is a personal admission plan: requirements, grants, what to improve, week-by-week stages.', 'Hozirça xaritalar yöq. Yöl xaritasi — şaxsiy qabul rejasi: talablar, grantlar, nimani yaxşilaş, haftalik bosqiçlar.')}
     ${btn}</div>`;
   return `<div class="res-list">${MAPS.map(m => {
     const cs = (m.countries || []).filter(c => typeof c === 'string').map(c => placeName(c)).join(', ');
-    const title = [m.field && FIELDS[m.field] ? tx(FIELDS[m.field].name) : '', m.degree === 'master' ? T3('Магистратура', 'Master’s', 'Magistratura') : m.degree === 'bachelor' ? T3('Бакалавриат', 'Bachelor’s', 'Bakalavriat') : ''].filter(Boolean).join(' · ') || T3('Дорожная карта', 'Roadmap', 'Yoʻl xaritasi');
+    const title = [m.field && FIELDS[m.field] ? tx(FIELDS[m.field].name) : '', m.degree === 'master' ? T3('Магистратура', 'Master’s', 'Magistratura') : m.degree === 'bachelor' ? T3('Бакалавриат', 'Bachelor’s', 'Bakalavriat') : ''].filter(Boolean).join(' · ') || T3('Дорожная карта', 'Roadmap', 'Yöl xaritasi');
     return `<div class="res-item"><div class="glyph">№${m.id}</div>
       <div class="meta"><b>${escapeHtml(title)}</b><span>${escapeHtml([cs, when(m.created_at), m.refunded ? T3('возврат', 'refunded', 'qaytarilgan') : ''].filter(Boolean).join(' · '))}</span></div>
       <div class="actions"><a class="btn btn-gold" href="/roadmap?map=${Number(m.id)}">${t('open')}</a></div></div>`;
@@ -99,8 +99,8 @@ function mapsBlock() {
 }
 
 function planBlock() {
-  if (!PLAN) return `<div class="empty">${T3('Плана пока нет. Выбери вуз, направление и дедлайн — сайт разложит подготовку по неделям.', 'No plan yet. Pick a university, field and deadline — we’ll spread your prep over the weeks.', 'Hozircha reja yoʻq. Oliygoh, yoʻnalish va muddatni tanlang — sayt tayyorgarlikni haftalarga taqsimlaydi.')}
-    <div class="more-row"><a class="btn btn-gold" href="/plan">${T3('Составить план', 'Build my plan', 'Reja tuzish')} →</a></div></div>`;
+  if (!PLAN) return `<div class="empty">${T3('Плана пока нет. Выбери вуз, направление и дедлайн — сайт разложит подготовку по неделям.', 'No plan yet. Pick a university, field and deadline — we’ll spread your prep over the weeks.', 'Hozirça reja yöq. Oliygoh, yönaliş va muddatni tanlang — sayt tayyorgarlikni haftalarga taqsimlaydi.')}
+    <div class="more-row"><a class="btn btn-gold" href="/plan">${T3('Составить план', 'Build my plan', 'Reja tuziş')} →</a></div></div>`;
   const total = PLAN.weeks.reduce((n, w) => n + w.tasks.length, 0);
   const done = PLAN.weeks.reduce((n, w) => n + w.tasks.filter(x => x.done).length, 0);
   const pct = total ? Math.round(done / total * 100) : 0;
@@ -144,12 +144,12 @@ function render(animate) {
       <div class="big-avatar">${escapeHtml(ME.name[0]).toUpperCase()}</div>
       <div><h1>${t('hello')}, ${escapeHtml(ME.name)}</h1><p>${escapeHtml(ME.email)} · ${t('member_since')} ${since}</p></div>
     </div>
-    <nav class="cab-nav">${[['tests', t('my_results')], ['calcs', T3('Мои расчёты', 'My calculations', 'Hisoblarim')], ['leads', T3('Мои заявки', 'My requests', 'Arizalarim')], ['maps', T3('Мои дорожные карты', 'My roadmaps', 'Mening yoʻl xaritalarim')], ['plan', t('pl_title')], ['events', t('dl_soon')], ['favorites', t('fav_title')]]
+    <nav class="cab-nav">${[['tests', t('my_results')], ['calcs', T3('Мои расчёты', 'My calculations', 'Hisoblarim')], ['leads', T3('Мои заявки', 'My requests', 'Arizalarim')], ['maps', T3('Мои дорожные карты', 'My roadmaps', 'Mening yöl xaritalarim')], ['plan', t('pl_title')], ['events', t('dl_soon')], ['favorites', t('fav_title')]]
       .filter(([id]) => !isHidden(id === 'events' ? 'deadlines' : id === 'maps' ? 'roadmap' : id)).map(([id, n]) => `<a href="#${id}">${n}</a>`).join('')}</nav>
     ${section('tests', t('my_results'), testsBlock())}
     ${section('calcs', T3('Мои расчёты', 'My calculations', 'Hisoblarim'), calcsBlock())}
     ${section('leads', T3('Мои заявки', 'My requests', 'Arizalarim'), leadsBlock())}
-    ${isHidden('roadmap') ? '' : section('maps', T3('Мои дорожные карты', 'My roadmaps', 'Mening yoʻl xaritalarim'), mapsBlock())}
+    ${isHidden('roadmap') ? '' : section('maps', T3('Мои дорожные карты', 'My roadmaps', 'Mening yöl xaritalarim'), mapsBlock())}
     ${isHidden('plan') ? '' : section('plan', t('pl_title'), planBlock())}
     ${isHidden('deadlines') ? '' : section('events', t('dl_soon'), eventsBlock(), all('/deadlines', t('dl_open').replace(' →', '')))}
     ${section('favorites', t('fav_title'), favBlock(), all('/favorites', t('fav_find')))}
@@ -160,7 +160,7 @@ function render(animate) {
 app.addEventListener('click', async e => {
   const delRes = e.target.closest('.del-res'), delCalc = e.target.closest('.del-calc'), openCalc = e.target.closest('.open-calc');
   if (delRes || delCalc) {
-    const v = await ask(T3('Удалить?', 'Delete?', 'Oʻchirilsinmi?'), T3('Это действие нельзя отменить.', 'This can’t be undone.', 'Buni qaytarib boʻlmaydi.'), [{ v: 'yes', label: t('delete'), gold: true }, { v: null, label: t('cancel') }]);
+    const v = await ask(T3('Удалить?', 'Delete?', 'Öçirilsinmi?'), T3('Это действие нельзя отменить.', 'This can’t be undone.', 'Buni qaytarib bölmaydi.'), [{ v: 'yes', label: t('delete'), gold: true }, { v: null, label: t('cancel') }]);
     if (!v) return;
     const item = (delRes || delCalc).closest('.res-item');
     if (delRes) { await api('/api/results/' + item.dataset.id, { method: 'DELETE' }); RESULTS = RESULTS.filter(r => r.id !== +item.dataset.id); }
