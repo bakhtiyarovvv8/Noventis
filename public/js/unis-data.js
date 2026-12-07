@@ -95,20 +95,20 @@ const UNIS = [
   ['University of Galway', 'IE', 6.5, null, 3.9, 4, 'f', 20, 'health eng'],
   // Германия, Австрия, Швейцария
   ['TU München', 'DE', 6.5, null, 4.6, 2, 's', 5.5, 'eng ict sci agro'],
-  ['LMU München', 'DE', 6.5, null, 4.5, 2, 's', 0.35, 'sci health soc hum'],
+  ['LMU München', 'DE', 6.5, null, 4.5, 2, 's', 0.22, 'sci health soc hum'],
   ['Heidelberg University', 'DE', 6.5, null, 4.5, 2, 's', 3.3, 'health sci hum'],
   ['RWTH Aachen', 'DE', 6.5, null, 4.4, 2, 's', 0.7, 'eng ict sci'],
   ['Karlsruhe Institute of Technology', 'DE', 6.5, null, 4.4, 2, 's', 3.3, 'eng ict sci'],
-  ['Humboldt University of Berlin', 'DE', 6.5, null, 4.4, 2, 's', 0.7, 'hum soc sci'],
-  ['TU Berlin', 'DE', 6.5, null, 4.2, 3, 's', 0.7, 'eng ict arts'],
-  ['University of Hamburg', 'DE', 6.5, null, 4.2, 3, 's', 0.7, 'soc hum sci biz'],
-  ['Free University of Berlin', 'DE', 6.5, null, 4.3, 3, 's', 0.7, 'soc hum sci'],
+  ['Humboldt University of Berlin', 'DE', 6.5, null, 4.4, 2, 's', 0.86, 'hum soc sci'],
+  ['TU Berlin', 'DE', 6.5, null, 4.2, 3, 's', 0.85, 'eng ict arts'],
+  ['University of Hamburg', 'DE', 6.5, null, 4.2, 3, 's', 0.88, 'soc hum sci biz'],
+  ['Free University of Berlin', 'DE', 6.5, null, 4.3, 3, 's', 0.83, 'soc hum sci'],
   ['University of Freiburg', 'DE', 6.5, null, 4.3, 3, 's', 3.3, 'sci health hum'],
-  ['TU Dresden', 'DE', 6.0, null, 4.1, 3, 's', 0.6, 'eng sci ict'],
+  ['TU Dresden', 'DE', 6.0, null, 4.1, 3, 's', 0.81, 'eng sci ict'],
   ['University of Stuttgart', 'DE', 6.0, null, 4.1, 3, 's', 3.3, 'eng ict'],
-  ['Goethe University Frankfurt', 'DE', 6.0, null, 4.1, 3, 's', 0.8, 'biz soc health'],
+  ['Goethe University Frankfurt', 'DE', 6.0, null, 4.1, 3, 's', 0.92, 'biz soc health'],
   ['University of Bonn', 'DE', 6.0, null, 4.2, 3, 's', 0.65, 'sci agro soc'],
-  ['University of Göttingen', 'DE', 6.0, null, 4.1, 3, 's', 0.9, 'agro sci hum'],
+  ['University of Göttingen', 'DE', 6.0, null, 4.1, 3, 's', 1.07, 'agro sci hum'],
   ['Constructor University', 'DE', 6.0, null, 4.0, 3, '', 22, 'ict sci biz'],
   ['University of Vienna', 'AT', 6.0, null, 4.1, 3, 's', 1.6, 'hum soc sci'],
   ['TU Wien', 'AT', 6.0, null, 4.2, 3, 's', 1.6, 'eng ict'],
@@ -374,6 +374,11 @@ const UNIS = [
 // ---------- помощники ----------
 const uniKey = u => u[1] + '|' + u[0];
 const uniTuition = u => Math.round(u[7] * 1000);
+// Госвузы Германии без платы за бакалавриат (и для студентов не из ЕС): сумма в базе — обязательный семестровый взнос за год.
+// Сверка 2026-12 по сайтам вузов, 1 EUR = 1.12 USD. Не здесь: TU München и Баден-Вюртемберг (Heidelberg, KIT, Freiburg, Stuttgart) берут плату, Constructor — частный.
+const FEE_ONLY = new Set(['LMU München', 'RWTH Aachen', 'Humboldt University of Berlin', 'TU Berlin', 'University of Hamburg', 'Free University of Berlin',
+  'TU Dresden', 'Goethe University Frankfurt', 'University of Bonn', 'University of Göttingen']);
+const uniFeeOnly = u => u[1] === 'DE' && FEE_ONLY.has(u[0]);
 const uniAreas = u => u[8].split(' ');
 // области направления (одно направление может входить в две области, например психология)
 const fieldAreas = fid => Object.keys(AREAS).filter(a => AREAS[a].f.includes(fid));

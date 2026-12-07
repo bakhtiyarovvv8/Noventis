@@ -98,7 +98,7 @@ function render() {
     <article class="card">
       <h3 style="margin-bottom:18px">${UNI ? escapeHtml(nm(UNI[0])) + ' · ' : ''}${escapeHtml(placeName(c.cc))}</h3>
       <div class="cost-grid">
-        ${cell(t('co_tuition'), range(tMin, tMax), rangeUzs(tMin, tMax))}
+        ${cell(UNI && uniFeeOnly(UNI) ? T3('Взнос в год, обучение бесплатно', 'Fee per year, tuition is free', 'Yillik badal, oʻqish bepul') : t('co_tuition'), range(tMin, tMax), rangeUzs(tMin, tMax))}
         ${cell(t('co_living'), usd(living), `${usd(month)} ${t('co_month')}${RATE.rate ? ' · ' + uzs(month) : ''}`)}
         ${cell(t('co_once'), usd(c.once), uzs(c.once))}
         ${cell(t('co_year'), range(yMin, yMax), rangeUzs(yMin, yMax), true)}

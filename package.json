@@ -5,8 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/api.test.js",
-    "gen:unis": "node scripts/gen-unis.js"
+    "test": "node --test test/api.test.js test/mcp.test.mjs",
+    "gen:unis": "node scripts/gen-unis.js && node scripts/build-mcp.js",
+    "gen:mcp": "node scripts/build-mcp.js"
   },
   "engines": {
     "node": ">=22.13"

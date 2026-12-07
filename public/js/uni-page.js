@@ -40,7 +40,8 @@
       ['SAT', u[3] ? (flags.includes('sat') ? T3(`обязателен, ориентир ${u[3]}`, `required, benchmark ${u[3]}`, `majburiy, mezon ${u[3]}`) : T3(`по желанию, ориентир ${u[3]}`, `optional, benchmark ${u[3]}`, `ixtiyoriy, mezon ${u[3]}`)) : T3('не нужен', 'not needed', 'kerak emas')],
       [T3('Средний балл аттестата', 'School average', 'Attestat oʻrtacha bali'), T3(`ориентир ${u[4]} из 5`, `benchmark ${u[4]} out of 5`, `mezon ${u[4]} (5 dan)`)],
       [T3('Конкурс', 'Competition', 'Tanlov'), TIER[u[5]] ? TIER[u[5]]() : '—'],
-      [T3('Обучение в год', 'Tuition per year', 'Yillik oʻqish'), u[7] ? money(u[7] * 1000) : u[1] === 'SA' ? T3('бесплатно по стипендии', 'free with a scholarship', 'grant boʻyicha bepul') : T3('бесплатно или почти бесплатно', 'free or nearly free', 'bepul yoki deyarli bepul')],
+      [T3('Обучение в год', 'Tuition per year', 'Yillik oʻqish'), uniFeeOnly(u) ? T3(`бесплатно, только семестровый взнос — около ${money(u[7] * 1000)} в год`, `free, only the semester contribution — about ${money(u[7] * 1000)} a year`, `bepul, faqat semestr badali — yiliga taxminan ${money(u[7] * 1000)}`)
+        : u[7] ? money(u[7] * 1000) : u[1] === 'SA' ? T3('бесплатно по стипендии', 'free with a scholarship', 'grant boʻyicha bepul') : T3('бесплатно или почти бесплатно', 'free or nearly free', 'bepul yoki deyarli bepul')],
     ];
     const items = tpl.items.filter(i => i.id !== 'cost');
     return `<div class="page-head">

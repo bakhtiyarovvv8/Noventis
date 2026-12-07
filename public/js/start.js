@@ -137,7 +137,7 @@ function uniCardHtml(u) {
     <div class="meta"><b>${(() => { const r = findUni(u.name, u.cc); return r && typeof uniSlug === 'function' ? `<a class="uni-link" href="/u/${uniSlug(r)}">${escapeHtml(nm(u.name))}</a>` : escapeHtml(nm(u.name)); })()}</b>
       <span>${escapeHtml(tx(u.summary))}</span>
       <div class="uni-tags"><em class="${u.profile ? 'st-ok' : 'st-warn'}">${fitTag}</em></div>${chanceHtml(u)}</div>
-    <div class="uni-price"><b>${usd(u.tuitionUsd)}</b><small>${X('обучение в год', 'tuition / year', 'yillik oʻqish')}</small></div>
+    <div class="uni-price"><b>${usd(u.tuitionUsd)}</b><small>${(r => r && uniFeeOnly(r))(findUni(u.name, u.cc)) ? X('взнос в год, обучение бесплатно', 'fee / year, tuition is free', 'yillik badal, oʻqish bepul') : X('обучение в год', 'tuition / year', 'yillik oʻqish')}</small></div>
     <div class="uni-acts"><a class="btn btn-ghost" href="/cost?${q}">${X('Стоимость', 'Cost', 'Narx')}</a>
       <a class="btn btn-ghost" href="/chances?${q}">${X('Шансы', 'Chances', 'Imkoniyat')}</a>
       <a class="btn btn-ghost" href="/path?${q}">${X('Конвейер', 'Pipeline', 'Konveyer')}</a>${heart(u.name, u.cc)}</div>
@@ -186,7 +186,7 @@ function reqBlock() {
       ${d.check ? `<span class="st-check">${X('уточнить на сайте вуза', 'check on the university website', 'oliygoh saytida aniqlang')}${d.src ? ` · <a href="${escapeHtml(d.src)}" target="_blank" rel="noopener noreferrer">${X('источник', 'source', 'manba')} ↗</a>` : ''}</span>` : ''}</div>`).join('')}</div>`;
   const c = TPL.cost;
   const cost = c ? `<div class="st-group"><h3>${X('Стоимость', 'Cost', 'Narx')}</h3><div class="st-item">
-    <b>${usd(c.tuitionUsd.min)} – ${usd(c.tuitionUsd.max)} <small>${X('обучение в год', 'tuition / year', 'yillik oʻqish')}</small></b><p>${escapeHtml(tx(c.text))}</p>
+    <b>${usd(c.tuitionUsd.min)} – ${usd(c.tuitionUsd.max)} <small>${c.feeOnly ? X('обучение или взнос в год', 'tuition or fee / year', 'yillik oʻqish yoki badal') : X('обучение в год', 'tuition / year', 'yillik oʻqish')}</small></b><p>${escapeHtml(tx(c.text))}</p>
     <span class="st-check">${X('уточнить на сайте вуза', 'check on the university website', 'oliygoh saytida aniqlang')}</span></div></div>` : '';
   return `<div class="st-block" id="st-req"><h2 class="st-h"><span class="st-n">4</span>${X('С чего начать: что нужно для твоих вузов', 'Where to start: what your universities need', 'Nimadan boshlash: oliygohlaringiz uchun nima kerak')}</h2>
     <p class="note" style="margin-top:0">${X('Один общий список на все показанные вузы: сначала самое важное и долгое.', 'One shared list for all shown universities: the most important and slowest items first.', 'Barcha koʻrsatilgan oliygohlar uchun bitta umumiy roʻyxat: avval eng muhim va uzoq davom etadigani.')}</p>

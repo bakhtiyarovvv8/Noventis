@@ -13,7 +13,7 @@ vm.createContext(ctx);
 const run = f => vm.runInContext(fs.readFileSync(path.join(JS, f), 'utf8'), ctx, { filename: f });
 vm.runInContext("var LANG = 'ru'; var window = this; var tx = v => (!v || typeof v !== 'object') ? (v ?? '') : (v.ru ?? '');", ctx);
 ['data.js', 'abroad.js', 'unis-data.js', 'start-data.js'].forEach(run);
-vm.runInContext(';this.UNIS = UNIS; this.START = window.START; this.AREAS = AREAS; this.findUni = findUni;', ctx);
+vm.runInContext(';this.UNIS = UNIS; this.START = window.START; this.AREAS = AREAS; this.findUni = findUni; this.uniFeeOnly = uniFeeOnly;', ctx);
 run('uni-page.js');
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -83,7 +83,7 @@ ${ctx.uniPageHtml(u)}
   urls.push(url);
 }
 // карта сайта: основные страницы + страницы вузов
-const pages = ['', 'test', 'tools', 'catalog', 'start', 'parent', 'centers', 'path', 'compare', 'grades', 'chances', 'cost'].map(p => `${SITE}/${p}`);
+const pages = ['', 'test', 'tools', 'catalog', 'start', 'parent', 'centers', 'path', 'compare', 'grades', 'chances', 'cost', 'privacy', 'terms', 'delete-data'].map(p => `${SITE}/${p}`);
 fs.writeFileSync(path.join(PUB, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${[...pages, ...urls].map(u => `  <url><loc>${u}</loc></url>`).join('\n')}

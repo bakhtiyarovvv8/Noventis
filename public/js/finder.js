@@ -50,7 +50,7 @@ function uniCard(u, i, st) {
     <div class="meta"><b>${escapeHtml(nm(name))}</b>
       <span>${escapeHtml(placeName(cc))} · ${tx(tierName)} · ${req}</span>
       <div class="uni-tags">${uniAreas(u).map(a => `<em>${tx(AREA_SHORT[a])}</em>`).join('')}</div></div>
-    <div class="uni-price"><b>${money(uniTuition(u))}</b><small>${tx({ ru: 'обучение в год', en: 'tuition / year', uz: 'yillik oʻqish' })}</small>
+    <div class="uni-price"><b>${money(uniTuition(u))}</b><small>${uniFeeOnly(u) ? tx({ ru: 'взнос в год, обучение бесплатно', en: 'fee / year, tuition is free', uz: 'yillik badal, oʻqish bepul' }) : tx({ ru: 'обучение в год', en: 'tuition / year', uz: 'yillik oʻqish' })}</small>
       ${st && st.life && COUNTRY(cc) ? `<small>${tx({ ru: 'с жизнью', en: 'with living', uz: 'yashash bilan' })}: ${money(uniYear(u, true))}</small>` : ''}</div>
     <div class="uni-acts"><a class="btn btn-ghost" href="/cost?${q}">${tx({ ru: 'Стоимость', en: 'Cost', uz: 'Narx' })}</a>
       <a class="btn btn-ghost" href="/chances?${q}">${tx({ ru: 'Шансы', en: 'Chances', uz: 'Imkoniyat' })}</a>

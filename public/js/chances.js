@@ -57,9 +57,9 @@ function conclusions(me, unis, groups) {
     items.push(T3(`Самый сильный реальный вариант — <b>${escapeHtml(nm(best[0]))}</b> (${escapeHtml(placeName(best[1]))}).`,
       `Strongest realistic option — <b>${escapeHtml(nm(best[0]))}</b> (${escapeHtml(placeName(best[1]))}).`,
       `Eng kuchli real variant — <b>${escapeHtml(nm(best[0]))}</b> (${escapeHtml(placeName(best[1]))}).`));
-    if (cheap !== best) items.push(T3(`Самый недорогой из реальных — <b>${escapeHtml(nm(cheap[0]))}</b>: ${money(uniTuition(cheap))} в год за обучение.`,
-      `Most affordable realistic one — <b>${escapeHtml(nm(cheap[0]))}</b>: ${money(uniTuition(cheap))} tuition per year.`,
-      `Realdan eng arzoni — <b>${escapeHtml(nm(cheap[0]))}</b>: yiliga ${money(uniTuition(cheap))} oʻqish.`));
+    if (cheap !== best) items.push(T3(`Самый недорогой из реальных — <b>${escapeHtml(nm(cheap[0]))}</b>: ${money(uniTuition(cheap))} ${uniFeeOnly(cheap) ? 'в год, это взнос, обучение бесплатно' : 'в год за обучение'}.`,
+      `Most affordable realistic one — <b>${escapeHtml(nm(cheap[0]))}</b>: ${money(uniTuition(cheap))} ${uniFeeOnly(cheap) ? 'per year, a fee: tuition is free' : 'tuition per year'}.`,
+      `Realdan eng arzoni — <b>${escapeHtml(nm(cheap[0]))}</b>: yiliga ${money(uniTuition(cheap))} ${uniFeeOnly(cheap) ? 'badal, oʻqish bepul' : 'oʻqish'}.`));
   } else {
     items.push(T3('Реальных вариантов пока нет — смотри, чего не хватает, ниже.', 'No realistic options yet — see what’s missing below.', 'Hozircha real variant yoʻq — pastda nima yetishmasligini koʻring.'));
   }
@@ -105,7 +105,7 @@ function render() {
     const q = `name=${encodeURIComponent(name)}&cc=${cc}${me.field ? '&field=' + me.field : ''}`;
     return `<div class="uni ch-uni ${open ? 'open' : ''}" data-key="${escapeHtml(key)}"><div class="meta"><b>${escapeHtml(nm(name))}</b><span>${escapeHtml(placeName(cc))} · ${req}</span>
       ${x.notes.length ? `<div class="ch-notes">${x.notes.map(n => `<em>${n}</em>`).join('')}</div>` : ''}
-      ${open ? `<div class="ch-more"><span>${T3('Обучение', 'Tuition', 'Oʻqish')}: <b>${money(uniTuition(x.u))}</b> ${T3('в год', 'per year', 'yiliga')}</span>
+      ${open ? `<div class="ch-more"><span>${uniFeeOnly(x.u) ? T3('Обучение бесплатно, семестровый взнос', 'Tuition is free, semester fee', 'Oʻqish bepul, semestr badali') : T3('Обучение', 'Tuition', 'Oʻqish')}: <b>${money(uniTuition(x.u))}</b> ${T3('в год', 'per year', 'yiliga')}</span>
         <div class="uni-tags">${uniAreas(x.u).map(a => `<em>${tx(AREA_SHORT[a])}</em>`).join('')}</div>
         <a class="btn btn-gold" href="/cost?${q}">${t('co_title')} →</a></div>` : ''}</div>${heart(name, cc)}</div>`;
   };

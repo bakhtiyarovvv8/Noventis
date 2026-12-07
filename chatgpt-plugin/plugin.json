@@ -1,0 +1,83 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "noventis",
+  "version": "1.0.0",
+  "description": "Find universities and admission benchmarks for school students from Uzbekistan.",
+  "author": {
+    "name": "Noventis",
+    "email": "noventis10@gmail.com",
+    "url": "https://noventis.pages.dev"
+  },
+  "homepage": "https://noventis.pages.dev",
+  "keywords": ["university", "admissions", "study abroad", "Uzbekistan", "bachelor", "IELTS", "SAT", "career guidance"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Noventis",
+        "shortDescription": "Universities for Uzbekistan",
+        "longDescription": "Noventis helps school students and graduates from Uzbekistan find a university for a bachelor degree at home or abroad. Search a database of 340 selected universities in 32 countries by field of study, country, yearly cost and IELTS score. Open a university to see admission benchmarks, documents, deadlines and living costs, with a link to its page on noventis.pages.dev. If you do not know what to study, browse 73 fields or follow the link to the free career test.\n\nAll figures are 2026 benchmarks, not official minimums: confirm them on the official university website. The plugin does not cover master programmes or visas, does not submit applications, needs no account and sells nothing.",
+        "developerName": "Noventis",
+        "category": "Education",
+        "capabilities": ["Search universities", "Read admission benchmarks", "Browse fields of study"],
+        "websiteURL": "https://noventis.pages.dev",
+        "supportURL": "https://noventis.pages.dev/terms",
+        "privacyPolicyURL": "https://noventis.pages.dev/privacy",
+        "termsOfServiceURL": "https://noventis.pages.dev/terms",
+        "defaultPrompt": [
+          "Where can I study IT in Germany after school in Uzbekistan?",
+          "Find universities for medicine under $3,000 a year.",
+          "What do I need to get into KAIST from Uzbekistan?"
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Search by field and country",
+              "prompt": "Where can I study IT in Germany for less than $1,000 a year after school in Uzbekistan?",
+              "tools_triggered": "search_universities",
+              "expected_behavior": "Lists RWTH Aachen, TU Berlin and TU Dresden with links to noventis.pages.dev, says that tuition is free and the amount is only the semester contribution, and calls the figures benchmarks."
+            },
+            {
+              "description": "Search by budget and IELTS score",
+              "prompt": "My IELTS is 6.0 and I can pay up to $5,000 a year. Find software engineering universities in Turkey and Uzbekistan.",
+              "tools_triggered": "search_universities",
+              "expected_behavior": "Returns only universities in Turkey and Uzbekistan that cost at most $5,000 a year and have an IELTS benchmark of 6.0 or lower, or no IELTS benchmark."
+            },
+            {
+              "description": "Requirements of one university",
+              "prompt": "What do I need to get into KAIST from Uzbekistan?",
+              "tools_triggered": "get_university",
+              "expected_behavior": "Shows the benchmarks, documents, deadline and living costs for KAIST, a link to its Noventis page, and advice to confirm details on the official website."
+            },
+            {
+              "description": "Ambiguous university name",
+              "prompt": "Show Noventis requirements for Inha.",
+              "tools_triggered": "get_university",
+              "expected_behavior": "Says that there are two matches, Inha University in South Korea and Inha University in Tashkent, and asks which one is meant or shows both."
+            },
+            {
+              "description": "User does not know what to study",
+              "prompt": "I finish school this year in Tashkent and do not know what to study. Which fields does Noventis have?",
+              "tools_triggered": "list_fields",
+              "expected_behavior": "Gives an overview of fields of study by area and links to the free career test on noventis.pages.dev."
+            }
+          ],
+          "negative": [
+            { "description": "Visa application is not supported", "prompt": "Fill in and submit my German student visa application." },
+            { "description": "Unrelated request", "prompt": "Book me a flight from Tashkent to Berlin." },
+            { "description": "Master programmes are not covered", "prompt": "List PhD and master programmes in physics at MIT with supervisor names." }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "The plugin is free, sells nothing and processes no payments."
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "First release: university search, university requirements and fields of study."
+      }
+    }
+  }
+}

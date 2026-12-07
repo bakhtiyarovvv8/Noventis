@@ -120,7 +120,7 @@ function rowsDef(ctx) {
       } },
 
     { sec: T3('Деньги в год', 'Money per year', 'Yillik xarajat') },
-    { label: T3('Обучение', 'Tuition', 'Oʻqish'), cell: u => money(money4(u).tuition), val: u => money4(u).tuition, best: 'min' },
+    { label: T3('Обучение', 'Tuition', 'Oʻqish'), cell: u => money(money4(u).tuition) + (uniFeeOnly(u) ? T3(' (только взнос)', ' (fee only)', ' (faqat badal)') : ''), val: u => money4(u).tuition, best: 'min' },
     { label: T3('Жизнь (среднее × 12)', 'Living (average × 12)', 'Yashash (oʻrtacha × 12)'), cell: u => { const v = money4(u).live; return v == null ? dash : money(v); }, val: u => money4(u).live, best: 'min' },
     { label: T3('Виза и перелёты', 'Visa and flights', 'Viza va parvozlar'), cell: u => { const v = money4(u).once; return v ? money(v) : dash; }, val: u => money4(u).once || null, best: 'min' },
     { label: T3('Итого в год', 'Total per year', 'Yillik jami'), cell: u => `<b>${money(money4(u).total)}</b>`, val: u => money4(u).total, best: 'min' },

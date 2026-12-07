@@ -333,10 +333,13 @@
       if (ls.length) living = { min: Math.min(...ls.map(c => c.live[0] * 12)), max: Math.max(...ls.map(c => c.live[1] * 12)) };
     }
     const tmin = Math.min(...tu.map(x => x.tuitionUsd)), tmax = Math.max(...tu.map(x => x.tuitionUsd));
-    const cost = { tuitionUsd: { min: tmin, max: tmax }, perUni: tu, livingUsdYear: living, check: true,
-      text: T(`Обучение в год: от $${money(tmin)} до $${money(tmax)}${living ? `; жизнь — ещё примерно $${money(living.min)}–${money(living.max)} в год` : ''}. Цены без грантов и скидок.`,
-        `Tuition per year: $${money(tmin)} to $${money(tmax)}${living ? `; living costs add about $${money(living.min)}–${money(living.max)} a year` : ''}. Prices before grants and discounts.`,
-        `Yillik oʻqish: $${money(tmin)} dan $${money(tmax)} gacha${living ? `; yashash xarajati yana taxminan $${money(living.min)}–${money(living.max)} yiliga` : ''}. Narxlar grant va chegirmalarsiz.`) };
+    // госвузы Германии: обучение бесплатное, в базе — семестровый взнос
+    const fee = U.filter(u => typeof uniFeeOnly === 'function' && uniFeeOnly(u)).map(u => u[0]).join(', ');
+    const feeText = fee ? [` Обучение бесплатно, указан только семестровый взнос: ${fee}.`, ` Tuition is free, the amount is only the semester fee: ${fee}.`, ` Oʻqish bepul, faqat semestr badali koʻrsatilgan: ${fee}.`] : ['', '', ''];
+    const cost = { tuitionUsd: { min: tmin, max: tmax }, perUni: tu, livingUsdYear: living, check: true, feeOnly: !!fee,
+      text: T(`Обучение в год: от $${money(tmin)} до $${money(tmax)}${living ? `; жизнь — ещё примерно $${money(living.min)}–${money(living.max)} в год` : ''}. Цены без грантов и скидок.${feeText[0]}`,
+        `Tuition per year: $${money(tmin)} to $${money(tmax)}${living ? `; living costs add about $${money(living.min)}–${money(living.max)} a year` : ''}. Prices before grants and discounts.${feeText[1]}`,
+        `Yillik oʻqish: $${money(tmin)} dan $${money(tmax)} gacha${living ? `; yashash xarajati yana taxminan $${money(living.min)}–${money(living.max)} yiliga` : ''}. Narxlar grant va chegirmalarsiz.${feeText[2]}`) };
     items.push({ id: 'cost', group: 'cost', value: tmax, check: true, title: T('Примерная стоимость', 'Approximate cost', 'Taxminiy narx'), text: cost.text, unis: U.map(u => u[0]), perUni: Object.fromEntries(tu.map(x => [x.name, x.tuitionUsd])), courseKeys: [] });
     return { unis: tu, countries: cs.map(cc => ({ cc, name: NAMES[cc] })), items, deadlines, cost, fieldId: opts.fieldId || null };
   }

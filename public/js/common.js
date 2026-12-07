@@ -59,7 +59,7 @@ const UI = {
   err_provider_unreachable: L('Не удалось связаться с сервисом входа. Попробуй позже или войди по паролю.', 'Could not reach the sign-in service. Try later or use a password.'),
   err_google_disabled: L('Вход через Google сейчас недоступен.', 'Google sign-in is unavailable right now.'),
   err_apple_disabled: L('Вход через Apple сейчас недоступен.', 'Apple sign-in is unavailable right now.'),
-  legal_privacy: L('Политика конфиденциальности', 'Privacy Policy'), legal_delete: L('Удаление данных', 'Data deletion'),
+  legal_privacy: L('Политика конфиденциальности', 'Privacy Policy'), legal_delete: L('Удаление данных', 'Data deletion'), legal_terms: L('Условия использования', 'Terms of Use'),
   // Вопросы и ответы на главной (видны людям, поисковикам и ИИ-ассистентам; тот же текст — в JSON-LD FAQPage через scripts/seo.js)
   faq_kicker: L('Вопросы и ответы', 'Questions & answers'),
   faq_title: L('Коротко о Noventis', 'Noventis in short'),
@@ -297,7 +297,7 @@ function loadMe() {
     VISIT_DONE = true;
     try {
       qs = '?vp=' + encodeURIComponent(location.pathname) + '&vid=' + encodeURIComponent(visitorId())
-        + '&vr=' + encodeURIComponent(document.referrer || '') + '&vl=' + encodeURIComponent(LANG);
+        + '&vr=' + encodeURIComponent(visitSource()) + '&vl=' + encodeURIComponent(LANG);
     } catch { qs = ''; }
   }
   ME_P = api('/api/me' + qs).then(r => {
@@ -453,11 +453,17 @@ function visitorId() {
     return v;
   } catch { return VID_MEM || (VID_MEM = gen()); }
 }
+// откуда пришёл: метка в ссылке (?from=ig, ?from=chatgpt, utm_source=chatgpt.com) важнее реферера — приложения его часто не передают
+const VISIT_FROM = { ig: 'https://instagram.com/', chatgpt: 'https://chatgpt.com/', 'chatgpt.com': 'https://chatgpt.com/' };
+function visitSource() {
+  const q = new URLSearchParams(location.search), k = q.get('from') || q.get('utm_source') || '';
+  return Object.prototype.hasOwnProperty.call(VISIT_FROM, k) ? VISIT_FROM[k] : document.referrer || '';
+}
 function sendVisit() {
   if (VISIT_DONE || isAdminPage()) return;   // уже ушёл вместе с /api/me; свои заходы в админку не пишем
   VISIT_DONE = true;
   try {
-    const body = JSON.stringify({ path: location.pathname, vid: visitorId(), ref: document.referrer || '', lang: LANG });
+    const body = JSON.stringify({ path: location.pathname, vid: visitorId(), ref: visitSource(), lang: LANG });
     if (!(navigator.sendBeacon && navigator.sendBeacon('/api/visit', body))) {
       fetch('/api/visit', { method: 'POST', body, headers: { 'Content-Type': 'text/plain' }, keepalive: true, credentials: 'same-origin' }).catch(() => {});
     }
@@ -521,7 +527,7 @@ function mountLegalFooter() {
   if (document.querySelector('footer') || document.querySelector('.auth') || isAdminPage()) return;
   const f = document.createElement('footer');
   f.className = 'legal-foot';
-  f.innerHTML = '<div class="container"><span class="legal-links"><a href="/privacy" data-i18n="legal_privacy"></a><a href="/delete-data" data-i18n="legal_delete"></a></span></div>';
+  f.innerHTML = '<div class="container"><span class="legal-links"><a href="/privacy" data-i18n="legal_privacy"></a><a href="/terms" data-i18n="legal_terms"></a><a href="/delete-data" data-i18n="legal_delete"></a></span></div>';
   document.body.appendChild(f);
 }
 

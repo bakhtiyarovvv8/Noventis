@@ -7,3 +7,6 @@ node_modules/
 # локальная тестовая база
 local.db
 local.db-*
+
+# локальный запуск Cloudflare
+.wrangler/
