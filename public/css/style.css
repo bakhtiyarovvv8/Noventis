@@ -242,6 +242,7 @@ footer .container { display: flex; justify-content: space-between; gap: 20px; fl
 .oauth-or::before, .oauth-or::after { content: ''; flex: 1; height: 1px; background: var(--line-2); }
 .oauth-g { display: flex; justify-content: center; min-height: 44px; }
 .oauth-apple { width: 100%; justify-content: center; gap: 10px; }
+.oauth[hidden], .oauth [hidden] { display: none; }
 .auth-card.busy { opacity: .6; pointer-events: none; }
 /* кабинет: вход, пароль, удаление */
 .acc-note { color: var(--ink-3); font-size: 14px; margin: 14px 0 0; max-width: 720px; line-height: 1.55; }
