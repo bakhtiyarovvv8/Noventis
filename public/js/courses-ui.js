@@ -73,8 +73,8 @@ function observeCourses(sel = '.st-course[data-cid]') {
 
 // Цена: нет опубликованной → «уточняйте в центре»; диапазон; за что цена; пояснение
 function priceHtml(c) {
-  if (c.priceUzs == null) return `<b class="st-price-na">${cuX('Цену уточняйте в центре', 'Ask the centre for the price', 'Narxni markazdan soʻrang')}</b>`;
-  const per = c.pricePer === 'month' ? ' / ' + cuX('мес.', 'month', 'oy') : c.pricePer === 'course' ? ' ' + cuX('за курс', 'per course', 'kurs uchun') : '';
+  if (c.priceUzs == null) return `<b class="st-price-na">${cuX('Цену уточняйте в центре', 'Ask the centre for the price', 'Narxni markazdan sörang')}</b>`;
+  const per = c.pricePer === 'month' ? ' / ' + cuX('мес.', 'month', 'oy') : c.pricePer === 'course' ? ' ' + cuX('за курс', 'per course', 'kurs uçun') : '';
   const sum = c.priceUzsMax && c.priceUzsMax > c.priceUzs ? `${cuNum(c.priceUzs)} – ${cuUzs(c.priceUzsMax)}` : cuUzs(c.priceUzs);
   return `<b>${sum}${per}</b>`;
 }
@@ -87,7 +87,7 @@ function contactsHtml(c) {
   const ce = c.center, d = `data-center="${escapeHtml(c.centerId)}" data-course-id="${escapeHtml(c.id)}"`;
   const phones = (Array.isArray(ce.phones) && ce.phones.length ? ce.phones : ce.phone ? [ce.phone] : []).filter(p => /^[\d\s()+-]{5,25}$/.test(p));
   const out = [];
-  if (phones.length) out.push(`<a class="btn btn-gold" href="${telHref(phones[0])}" data-track="phone" ${d}>${cuX('Позвонить', 'Call', 'Qoʻngʻiroq qilish')} ${escapeHtml(showPhone(phones[0]))}</a>`);
+  if (phones.length) out.push(`<a class="btn btn-gold" href="${telHref(phones[0])}" data-track="phone" ${d}>${cuX('Позвонить', 'Call', 'Qönğiroq qiliş')} ${escapeHtml(showPhone(phones[0]))}</a>`);
   const link = (ch, label) => { const h = safeUrl(ce[ch]); return h ? `<a class="btn btn-ghost" href="${escapeHtml(h)}" target="_blank" rel="noopener noreferrer" data-track="${ch}" ${d}>${label} ↗</a>` : ''; };
   out.push(link('instagram', 'Instagram'), link('telegram', 'Telegram'), link('website', cuX('Сайт', 'Website', 'Sayt')));
   const more = phones.slice(1).map(p => `<a href="${telHref(p)}" data-track="phone" ${d}>${escapeHtml(showPhone(p))}</a>`).join(' · ');
@@ -96,7 +96,7 @@ function contactsHtml(c) {
   // пометка к телефону (например, «общий номер университета») — только если номер показан
   const pnote = phones.length && ce.phoneNote ? `<small class="st-phones">${escapeHtml(tx(ce.phoneNote))}</small>` : '';
   return `<div class="st-contacts">${out.join('')}${none ? `<small>${cuX('Контакты центра уточняйте на его странице в соцсетях или 2GIS.', 'Look up the centre’s contacts on its social media page or 2GIS.', 'Markaz aloqa maʼlumotlarini uning ijtimoiy tarmoq sahifasi yoki 2GIS dan toping.')}</small>` : ''}</div>
-    ${pnote}${more ? `<small class="st-phones">${cuX('Другие номера', 'Other numbers', 'Boshqa raqamlar')}: ${more}</small>` : ''}${addr}`;
+    ${pnote}${more ? `<small class="st-phones">${cuX('Другие номера', 'Other numbers', 'Boşqa raqamlar')}: ${more}</small>` : ''}${addr}`;
 }
 function courseHtml(c, lead = false) {
   const ce = c.center;
@@ -105,10 +105,10 @@ function courseHtml(c, lead = false) {
     <div class="st-course-top"><b>${escapeHtml(tx(c.title))}</b></div>
     <span>${escapeHtml(tx(ce.name))} · ${escapeHtml(tx(ce.city))}</span>
     ${tags ? `<div class="uni-tags">${tags}</div>` : ''}
-    <div class="st-course-bot">${priceHtml(c)}${lead ? `<button type="button" class="btn btn-gold" data-course="${c.id}">${cuX('Записаться', 'Sign up', 'Yozilish')}</button>` : ''}</div>
+    <div class="st-course-bot">${priceHtml(c)}${lead ? `<button type="button" class="btn btn-gold" data-course="${c.id}">${cuX('Записаться', 'Sign up', 'Yoziliş')}</button>` : ''}</div>
     ${c.priceNote && tx(c.priceNote) ? `<small class="st-note">${escapeHtml(tx(c.priceNote))}</small>` : ''}
     ${contactsHtml(c)}
-    ${ce.srcType === 'directory' ? `<small class="st-note st-dir">${cuX('Данные из справочника — перед записью уточните у центра.', 'Data from a directory — confirm with the centre before signing up.', 'Maʼlumot maʼlumotnomadan olingan — yozilishdan oldin markazdan aniqlang.')}</small>` : ''}
+    ${ce.srcType === 'directory' ? `<small class="st-note st-dir">${cuX('Данные из справочника — перед записью уточните у центра.', 'Data from a directory — confirm with the centre before signing up.', 'Maʼlumot maʼlumotnomadan olingan — yozilişdan oldin markazdan aniqlang.')}</small>` : ''}
   </div>`;
 }
 
@@ -116,9 +116,9 @@ function courseHtml(c, lead = false) {
 // Только центры-партнёры: флаг leadForm у центра в каталоге или список leadForm из /api/catalog-overrides (сервер проверяет то же самое).
 const leadOn = c => !!c && !!c.center && (c.center.leadForm === true || !!(OVR && Array.isArray(OVR.leadForm) && OVR.leadForm.includes(c.centerId)));
 const LEAD_ERR = {
-  name_invalid: () => cuX('Введите имя (от 2 до 60 символов)', 'Enter your name (2 to 60 characters)', 'Ismingizni kiriting (2 dan 60 gacha belgi)'),
-  phone_invalid: () => cuX('Введите номер в формате +998 90 123 45 67', 'Enter a number like +998 90 123 45 67', 'Raqamni +998 90 123 45 67 koʻrinishida kiriting'),
-  city_invalid: () => cuX('Введите город (от 2 до 60 символов)', 'Enter your city (2 to 60 characters)', 'Shaharni kiriting (2 dan 60 gacha belgi)'),
+  name_invalid: () => cuX('Введите имя (от 2 до 60 символов)', 'Enter your name (2 to 60 characters)', 'Ismingizni kiriting (2 dan 60 gaça belgi)'),
+  phone_invalid: () => cuX('Введите номер в формате +998 90 123 45 67', 'Enter a number like +998 90 123 45 67', 'Raqamni +998 90 123 45 67 körinişida kiriting'),
+  city_invalid: () => cuX('Введите город (от 2 до 60 символов)', 'Enter your city (2 to 60 characters)', 'Şaharni kiriting (2 dan 60 gaça belgi)'),
 };
 const LEAD_FIELD_OF_ERR = { name_invalid: 'name', phone_invalid: 'phone', city_invalid: 'city' };
 
@@ -129,14 +129,14 @@ function openLeadForm(course, opts = {}) {
   const back = document.createElement('div');
   back.className = 'modal-back';
   const auto = [[X('Курс', 'Course', 'Kurs'), tx(course.title)], [X('Центр', 'Centre', 'Markaz'), tx(course.center.name)], ...(opts.auto || [])].filter(([, v]) => v);
-  back.innerHTML = `<div class="modal st-modal" role="dialog" aria-modal="true"><h3>${X('Запись на курс', 'Sign up for the course', 'Kursga yozilish')}</h3>
+  back.innerHTML = `<div class="modal st-modal" role="dialog" aria-modal="true"><h3>${X('Запись на курс', 'Sign up for the course', 'Kursga yoziliş')}</h3>
     <form id="st-form" novalidate>
       <label class="calc-field"><span>${X('Имя', 'Name', 'Ism')}</span><input class="input" name="name" autocomplete="name" maxlength="60" value="${escapeHtml(ME ? ME.name : '')}"><small class="st-err" data-e="name"></small></label>
       <label class="calc-field"><span>${X('Телефон', 'Phone', 'Telefon')}</span><input class="input" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" placeholder="+998 90 123 45 67" value="+998 "><small class="st-err" data-e="phone"></small></label>
-      <label class="calc-field"><span>${X('Город', 'City', 'Shahar')}</span><input class="input" name="city" autocomplete="address-level2" maxlength="60"><small class="st-err" data-e="city"></small></label>
+      <label class="calc-field"><span>${X('Город', 'City', 'Şahar')}</span><input class="input" name="city" autocomplete="address-level2" maxlength="60"><small class="st-err" data-e="city"></small></label>
       <dl class="st-auto">${auto.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(v)}</dd>`).join('')}</dl>
       <p class="st-err" id="st-gen" role="alert"></p>
-      <div class="row"><button type="submit" class="btn btn-gold" id="st-send">${X('Отправить заявку', 'Send request', 'Ariza yuborish')}</button><button type="button" class="btn btn-ghost" data-close>${t('cancel')}</button></div>
+      <div class="row"><button type="submit" class="btn btn-gold" id="st-send">${X('Отправить заявку', 'Send request', 'Ariza yuboriş')}</button><button type="button" class="btn btn-ghost" data-close>${t('cancel')}</button></div>
     </form></div>`;
   const close = () => { back.remove(); removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
@@ -158,7 +158,7 @@ function openLeadForm(course, opts = {}) {
     btn.textContent = btnText;
     if (r.ok) {
       back.querySelector('.modal').innerHTML = `<h3>${X('Заявка сохранена', 'Request saved', 'Ariza saqlandi')}</h3>
-        <p>${X('Заявка сохранена, мы передадим её центру.', 'Request saved, we will pass it to the centre.', 'Ariza saqlandi, uni markazga topshiramiz.')}</p>
+        <p>${X('Заявка сохранена, мы передадим её центру.', 'Request saved, we will pass it to the centre.', 'Ariza saqlandi, uni markazga topşiramiz.')}</p>
         <div class="row">${ME ? `<a class="btn btn-ghost" href="/profile#leads">${X('Мои заявки', 'My requests', 'Arizalarim')}</a>` : ''}<button type="button" class="btn btn-gold" data-close>${X('Готово', 'Done', 'Tayyor')}</button></div>`;
       return;
     }
@@ -166,7 +166,7 @@ function openLeadForm(course, opts = {}) {
     if (r.status === 429 && r.data.message) { back.querySelector('#st-gen').textContent = r.data.message; return; }
     if (LEAD_FIELD_OF_ERR[code]) { back.querySelector(`[data-e="${LEAD_FIELD_OF_ERR[code]}"]`).textContent = LEAD_ERR[code](); form[LEAD_FIELD_OF_ERR[code]].focus(); return; }
     back.querySelector('#st-gen').textContent = code === 'field_too_large'
-      ? X('Слишком много данных: выбери меньше стран.', 'Too much data: pick fewer countries.', 'Maʼlumot juda koʻp: kamroq davlat tanlang.')
+      ? X('Слишком много данных: выбери меньше стран.', 'Too much data: pick fewer countries.', 'Maʼlumot juda köp: kamroq davlat tanlang.')
       : code === 'course_invalid'
       ? X('Курс не найден, обновите страницу.', 'Course not found, please refresh the page.', 'Kurs topilmadi, sahifani yangilang.')
       : t(r.status === 429 ? 'err_too_many' : 'err_server');

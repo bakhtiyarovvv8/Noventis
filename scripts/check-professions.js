@@ -57,10 +57,10 @@ P.forEach(p => {
   }
   if (typeof p.office !== 'boolean') fail(p.id + ': office не true/false');
   if (!SALARY_OK(p.salaryUz) || !SALARY_OK(p.salaryWorld)) fail(p.id + ': зарплата без пометки «ориентир»');
-  // узбекский: латиница, без кириллицы; одинарная кавычка вместо oʻ/gʻ — подозрительно
+  // узбекский: латиница по алфавиту 2026 (ö, ğ, ş, ç), без кириллицы и без старых oʻ/gʻ
   ['name', 'short'].forEach(k => {
     if (p[k] && /[А-Яа-яЁё]/.test(p[k].uz || '')) fail(`${p.id}: кириллица в uz (${k})`);
-    if (p[k] && /[oOgG]['`´]/.test(p[k].uz || '')) fail(`${p.id}: o'/g' вместо oʻ/gʻ в uz (${k})`);
+    if (p[k] && /[oOgG](?:[ʻ‘]|['`´](?!s\b))/.test(p[k].uz || '')) fail(`${p.id}: старое oʻ/gʻ вместо ö/ğ в uz (${k})`);
     if (p[k] && /\|/.test(JSON.stringify(p[k]).replace(/\\\|/g, ''))) fail(`${p.id}: символ | в тексте (${k})`);
   });
 });

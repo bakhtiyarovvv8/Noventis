@@ -1,3 +1,14 @@
+/* Узбекский алфавит 2026: Ğ ğ Ş ş для заголовков — кусок Unbounded 4,6 КБ вместо набора latin-ext Google Fonts (~117 КБ).
+   Отдельное имя и первым в --display: тогда браузер не качает latin-ext Unbounded. Источник: Google Fonts, &text=ĞğŞş, OFL. */
+@font-face {
+  font-family: 'UnboundedUz';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url(/fonts/unbounded-uz.woff2) format('woff2');
+  unicode-range: U+011E-011F, U+015E-015F;
+}
+
 :root {
   --bg: #06070b;
   --bg-2: #0c0e15;
@@ -17,7 +28,7 @@
   --radius: 22px;
   --radius-sm: 14px;
   --ease: cubic-bezier(.2, .8, .2, 1);
-  --display: 'Unbounded', 'Manrope', system-ui, sans-serif;
+  --display: 'UnboundedUz', 'Unbounded', 'Manrope', system-ui, sans-serif;
   --body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: dark;
 }

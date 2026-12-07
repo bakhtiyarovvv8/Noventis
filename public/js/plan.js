@@ -46,10 +46,10 @@ function buildPlan(s) {
   const foreign = cc !== 'UZ';
   const engOk = s.eng === 'ielts' || (s.eng === 'c1' && (!reqI || reqI <= 7));
   const needEng = !!reqI && !engOk;
-  const [s1, s2] = s.field ? subjectsOf(s.field).map(tx) : [T3('Профильный предмет', 'Core subject', 'Profil fan'), T3('Второй предмет', 'Second subject', 'Ikkinchi fan')];
+  const [s1, s2] = s.field ? subjectsOf(s.field).map(tx) : [T3('Профильный предмет', 'Core subject', 'Profil fan'), T3('Второй предмет', 'Second subject', 'Ikkinçi fan')];
   const per = Math.max(1, Math.round(s.hours / 6));
-  const exams = [reqI && `IELTS ${reqI.toFixed(1)}`, needSat && `SAT${u[3] ? ' ' + u[3] : ''}`, uzState && 'uzbmb', ru && T3('экзамен вуза на русском', 'entrance exam in Russian', 'rus tilida kirish imtihoni')].filter(Boolean);
-  const examTxt = exams.join(' + ') || T3('экзамен вуза', 'entrance exam', 'kirish imtihoni');
+  const exams = [reqI && `IELTS ${reqI.toFixed(1)}`, needSat && `SAT${u[3] ? ' ' + u[3] : ''}`, uzState && 'uzbmb', ru && T3('экзамен вуза на русском', 'entrance exam in Russian', 'rus tilida kiriş imtihoni')].filter(Boolean);
+  const examTxt = exams.join(' + ') || T3('экзамен вуза', 'entrance exam', 'kiriş imtihoni');
 
   const weeks = [];
   let prev = '';
@@ -60,32 +60,32 @@ function buildPlan(s) {
     const tasks = [];
     const add = (...xs) => xs.forEach(x => x && tasks.push({ t: x, done: false }));
     if (st.k === 'diag') add(T3(`Пробный тест: ${examTxt}`, `Mock test: ${examTxt}`, `Sinov testi: ${examTxt}`),
-      T3('Записать баллы и разрыв до цели', 'Write down your scores and the gap to your target', 'Ballaringizni va maqsadgacha farqni yozib qoʻying'),
-      T3(`Изучить сайт ${uniName}: требования и документы`, `Study the ${uniName} website: requirements and documents`, `${uniName} saytini oʻrganish: talablar va hujjatlar`));
+      T3('Записать баллы и разрыв до цели', 'Write down your scores and the gap to your target', 'Ballaringizni va maqsadgaça farqni yozib qöying'),
+      T3(`Изучить сайт ${uniName}: требования и документы`, `Study the ${uniName} website: requirements and documents`, `${uniName} saytini örganiş: talablar va hujjatlar`));
     if (st.k === 'base') {
-      add(T3(`${s1}: 3 занятия по ${per} ч`, `${s1}: 3 sessions × ${per} h`, `${s1}: ${per} soatdan 3 ta mashgʻulot`),
-        T3(`${s2}: 2 занятия по ${per} ч`, `${s2}: 2 sessions × ${per} h`, `${s2}: ${per} soatdan 2 ta mashgʻulot`),
-        needEng ? T3('IELTS: 2 Reading + 2 Listening, 20 новых слов в день', 'IELTS: 2 Reading + 2 Listening, 20 new words a day', 'IELTS: 2 Reading + 2 Listening, kuniga 20 ta yangi soʻz')
-          : T3('Решить 30 задач из прошлых экзаменов', 'Solve 30 past-exam problems', 'Oʻtgan imtihonlardan 30 ta masala yechish'));
+      add(T3(`${s1}: 3 занятия по ${per} ч`, `${s1}: 3 sessions × ${per} h`, `${s1}: ${per} soatdan 3 ta maşğulot`),
+        T3(`${s2}: 2 занятия по ${per} ч`, `${s2}: 2 sessions × ${per} h`, `${s2}: ${per} soatdan 2 ta maşğulot`),
+        needEng ? T3('IELTS: 2 Reading + 2 Listening, 20 новых слов в день', 'IELTS: 2 Reading + 2 Listening, 20 new words a day', 'IELTS: 2 Reading + 2 Listening, kuniga 20 ta yangi söz')
+          : T3('Решить 30 задач из прошлых экзаменов', 'Solve 30 past-exam problems', 'Ötgan imtihonlardan 30 ta masala yeçiş'));
       if (needSat) add(T3('SAT Math: 1 модуль в Bluebook', 'SAT Math: 1 module in Bluebook', 'SAT Math: Bluebookda 1 modul'));
       if (w % 4 === 0) add(T3('Пробный тест и разбор ошибок', 'Mock test and error review', 'Sinov testi va xatolar tahlili'));
     }
     if (st.k === 'exams') {
-      if (first) add(T3(`Зарегистрироваться на экзамен: ${examTxt}`, `Register for the exam: ${examTxt}`, `Imtihonga roʻyxatdan oʻtish: ${examTxt}`));
-      add(T3('Полный пробный тест на время', 'Full timed mock test', 'Vaqtga qarab toʻliq sinov testi'),
-        T3('Тетрадь ошибок: разобрать все ошибки недели', 'Error log: review all of this week’s mistakes', 'Xatolar daftari: haftaning barcha xatolarini tahlil qilish'));
-      if (needEng) add(T3('Writing: 2 эссе, Speaking: 3 записи себя', 'Writing: 2 essays, Speaking: record yourself 3 times', 'Writing: 2 ta insho, Speaking: oʻzingizni 3 marta yozib oling'));
+      if (first) add(T3(`Зарегистрироваться на экзамен: ${examTxt}`, `Register for the exam: ${examTxt}`, `Imtihonga röyxatdan ötiş: ${examTxt}`));
+      add(T3('Полный пробный тест на время', 'Full timed mock test', 'Vaqtga qarab töliq sinov testi'),
+        T3('Тетрадь ошибок: разобрать все ошибки недели', 'Error log: review all of this week’s mistakes', 'Xatolar daftari: haftaning barça xatolarini tahlil qiliş'));
+      if (needEng) add(T3('Writing: 2 эссе, Speaking: 3 записи себя', 'Writing: 2 essays, Speaking: record yourself 3 times', 'Writing: 2 ta inşo, Speaking: özingizni 3 marta yozib oling'));
     }
     if (st.k === 'docs') {
       if (foreign) add(T3('Мотивационное письмо: черновик или правка', 'Motivation letter: draft or edit', 'Motivatsion xat: qoralama yoki tahrir'));
-      if (first) add(foreign ? T3('Попросить 2 рекомендации у учителей', 'Ask 2 teachers for recommendation letters', 'Oʻqituvchilardan 2 ta tavsiyanoma soʻrash') : T3('Регистрация на my.gov.uz', 'Register on my.gov.uz', 'my.gov.uz da roʻyxatdan oʻtish'),
+      if (first) add(foreign ? T3('Попросить 2 рекомендации у учителей', 'Ask 2 teachers for recommendation letters', 'Öqituvçilardan 2 ta tavsiyanoma söraş') : T3('Регистрация на my.gov.uz', 'Register on my.gov.uz', 'my.gov.uz da röyxatdan ötiş'),
         foreign && T3('Перевод и апостиль аттестата', 'Translate and apostille your diploma', 'Attestat tarjimasi va apostili'));
-      if (s.field && needsPortfolio(s.field)) add(T3('Портфолио: 2 новые работы', 'Portfolio: 2 new pieces', 'Portfolio: 2 ta yangi ish'));
+      if (s.field && needsPortfolio(s.field)) add(T3('Портфолио: 2 новые работы', 'Portfolio: 2 new pieces', 'Portfolio: 2 ta yangi iş'));
     }
     if (st.k === 'apply') {
-      add(T3(`Заполнить заявку в ${uniName}`, `Fill in the ${uniName} application`, `${uniName} arizasini toʻldirish`),
-        T3('Подать заявку на грант', 'Apply for a grant', 'Grantga ariza berish'));
-      if (w === W) add(T3('Проверить, что всё отправлено, и сохранить подтверждения', 'Check everything is submitted and save confirmations', 'Hammasi yuborilganini tekshirish va tasdiqlarni saqlash'));
+      add(T3(`Заполнить заявку в ${uniName}`, `Fill in the ${uniName} application`, `${uniName} arizasini töldiriş`),
+        T3('Подать заявку на грант', 'Apply for a grant', 'Grantga ariza beriş'));
+      if (w === W) add(T3('Проверить, что всё отправлено, и сохранить подтверждения', 'Check everything is submitted and save confirmations', 'Hammasi yuborilganini tekşiriş va tasdiqlarni saqlaş'));
     }
     weeks.push({ stage: st.k, tasks });
   }
@@ -96,13 +96,13 @@ function buildPlan(s) {
   const mark = (title, date, kind, note = '', url = '') => marks.push({ title, date, kind, note, url });
   mark(T3(`Пробный тест: ${examTxt}`, `Mock test: ${examTxt}`, `Sinov testi: ${examTxt}`), at(.02), 'task');
   if (exams.length) {
-    mark(T3(`Регистрация на экзамен: ${examTxt}`, `Exam registration: ${examTxt}`, `Imtihonga roʻyxatdan oʻtish: ${examTxt}`), at(.43), 'exam');
-    mark(T3(`Сдать экзамен: ${examTxt}`, `Take the exam: ${examTxt}`, `Imtihon topshirish: ${examTxt}`), at(.62), 'exam');
+    mark(T3(`Регистрация на экзамен: ${examTxt}`, `Exam registration: ${examTxt}`, `Imtihonga röyxatdan ötiş: ${examTxt}`), at(.43), 'exam');
+    mark(T3(`Сдать экзамен: ${examTxt}`, `Take the exam: ${examTxt}`, `Imtihon topşiriş: ${examTxt}`), at(.62), 'exam');
   }
-  if (u && planHasFlag(u, 'f')) mark(T3('Выбрать Foundation / подготовительный год', 'Choose a Foundation / prep year', 'Foundation / tayyorlov yilini tanlash'), at(.5), 'task', T3('После 11 классов вуз просит Foundation или 1 курс вуза', 'After 11-year school the university asks for Foundation or 1 year of university', '11 yillik maktabdan keyin oliygoh Foundation yoki 1-kursni soʻraydi'));
+  if (u && planHasFlag(u, 'f')) mark(T3('Выбрать Foundation / подготовительный год', 'Choose a Foundation / prep year', 'Foundation / tayyorlov yilini tanlaş'), at(.5), 'task', T3('После 11 классов вуз просит Foundation или 1 курс вуза', 'After 11-year school the university asks for Foundation or 1 year of university', '11 yillik maktabdan keyin oliygoh Foundation yoki 1-kursni söraydi'));
   if (u && planHasFlag(u, 's')) mark(T3('Заявка в Studienkolleg (uni-assist)', 'Studienkolleg application (uni-assist)', 'Studienkollegga ariza (uni-assist)'), at(.75), 'deadline', '', 'https://www.uni-assist.de');
   if (foreign) mark(T3('Мотивационное письмо и рекомендации готовы', 'Motivation letter and references ready', 'Motivatsion xat va tavsiyanomalar tayyor'), at(.85), 'task');
-  mark(T3(`Подача в ${uniName}`, `Apply to ${uniName}`, `${uniName}ga hujjat topshirish`), s.deadline, 'deadline', '', '');
+  mark(T3(`Подача в ${uniName}`, `Apply to ${uniName}`, `${uniName}ga hujjat topşiriş`), s.deadline, 'deadline', '', '');
   // гранты страны вуза на бакалавриат, срок которых попадает в план (магистерские не берём)
   const MASTER_ONLY = ['chevening', 'gks_g', 'daad', 'em', 'eyuf'];
   DEADLINES.filter(dl => dl.type === 'grant' && !MASTER_ONLY.includes(dl.id) && ccMatch(dl, cc)).forEach(dl => {
@@ -127,13 +127,13 @@ function renderSetup() {
       <h4 class="rank" style="margin:0 0 14px">1 · ${T3('Вуз', 'University', 'Oliygoh')}</h4>
       <div class="pick-uni" style="margin-top:0">${u
         ? `<span class="chip gold">${escapeHtml(nm(u[0]))} · ${escapeHtml(placeName(u[1]))}<button type="button" id="uniClear" aria-label="${t('delete')}">×</button></span>
-           <button type="button" class="btn btn-ghost" id="uniPick">${T3('Другой вуз', 'Another university', 'Boshqa oliygoh')}</button>`
-        : `<button type="button" class="btn btn-gold" id="uniPick">+ ${T3('Выбрать вуз', 'Choose a university', 'Oliygoh tanlash')}</button>`}</div>
+           <button type="button" class="btn btn-ghost" id="uniPick">${T3('Другой вуз', 'Another university', 'Boşqa oliygoh')}</button>`
+        : `<button type="button" class="btn btn-gold" id="uniPick">+ ${T3('Выбрать вуз', 'Choose a university', 'Oliygoh tanlaş')}</button>`}</div>
       ${!u && favs.length ? `<p class="note">${T3('Из избранного', 'From your saved', 'Saralanganlardan')}:</p><div class="chips-pick">${favs.slice(0, 8).map(f =>
         `<button type="button" class="chip-btn" data-fav="${escapeHtml(uniKey(f))}">${escapeHtml(nm(f[0]))}</button>`).join('')}</div>` : ''}
-      <h4 class="rank" style="margin:28px 0 14px">2 · ${T3('Направление', 'Field', 'Yoʻnalish')}</h4>
+      <h4 class="rank" style="margin:28px 0 14px">2 · ${T3('Направление', 'Field', 'Yönaliş')}</h4>
       <select class="select" id="field" style="max-width:420px">${fieldOptions(SETUP.field, T3('Ещё не выбрал(а)', 'Not chosen yet', 'Hali tanlanmagan'))}</select>
-      <h4 class="rank" style="margin:28px 0 14px">3 · ${T3('Дедлайн подачи', 'Application deadline', 'Topshirish muddati')}</h4>
+      <h4 class="rank" style="margin:28px 0 14px">3 · ${T3('Дедлайн подачи', 'Application deadline', 'Topşiriş muddati')}</h4>
       <input class="input" type="date" id="deadline" value="${SETUP.deadline}" min="${iso(addDays(today(), 14))}" style="max-width:240px">
       ${hints.length ? `<p class="note">${T3('Подсказка — сроки для этой страны', 'Suggested — deadlines for this country', 'Maslahat — bu mamlakat muddatlari')}:</p>
         <div class="chips-pick">${hints.map(h => `<button type="button" class="chip-btn ${iso(h.d) === SETUP.deadline ? 'on' : ''}" data-dl="${iso(h.d)}">${escapeHtml(tx(h.dl.n))} — ${fmt(h.d, true)}</button>`).join('')}</div>` : ''}
@@ -142,10 +142,10 @@ function renderSetup() {
         <label class="calc-field"><span>${T3('Часов в неделю', 'Hours per week', 'Haftasiga soat')}: <b id="hoursV">${SETUP.hours}</b></span><input type="range" id="hours" min="4" max="30" step="1" value="${SETUP.hours}"></label>
       </div>
       <div class="more-row" style="justify-content:flex-start;margin-top:26px">
-        <button class="btn btn-gold btn-lg" id="build">${T3('Составить план', 'Build my plan', 'Reja tuzish')} →</button>
-        ${PLAN ? `<button class="btn btn-ghost" id="toView">${T3('Вернуться к моему плану', 'Back to my plan', 'Rejamga qaytish')}</button>` : ''}
+        <button class="btn btn-gold btn-lg" id="build">${T3('Составить план', 'Build my plan', 'Reja tuziş')} →</button>
+        ${PLAN ? `<button class="btn btn-ghost" id="toView">${T3('Вернуться к моему плану', 'Back to my plan', 'Rejamga qaytiş')}</button>` : ''}
       </div>
-      <p class="note">${T3('Сайт сам распределит подготовку по неделям до дедлайна. Потом план можно поправить вручную.', 'We’ll spread your prep over the weeks until the deadline. You can edit the plan afterwards.', 'Sayt tayyorgarlikni muddatgacha haftalarga taqsimlaydi. Keyin rejani qoʻlda tahrirlash mumkin.')}</p>
+      <p class="note">${T3('Сайт сам распределит подготовку по неделям до дедлайна. Потом план можно поправить вручную.', 'We’ll spread your prep over the weeks until the deadline. You can edit the plan afterwards.', 'Sayt tayyorgarlikni muddatgaça haftalarga taqsimlaydi. Keyin rejani qölda tahrirlaş mumkin.')}</p>
     </article>`;
 }
 
@@ -153,8 +153,8 @@ function renderSetup() {
 function renderEdit() {
   const start = fromIso(PLAN.start);
   app.innerHTML = `
-    <div class="page-head"><span class="kicker">${t('pl_title')}</span><h1>${T3('Настрой план под себя', 'Make the plan yours', 'Rejani oʻzingizga moslang')}</h1>
-      <p>${T3('Это совет сайта. Измени задачи, удали лишнее, добавь своё. Ключевые даты ниже можно потом добавить в календарь.', 'This is our suggestion. Change tasks, remove what you don’t need, add your own. The key dates below can go to your calendar.', 'Bu saytning maslahati. Vazifalarni oʻzgartiring, keraksizini oʻchiring, oʻzingiznikini qoʻshing. Pastdagi asosiy sanalarni keyin taqvimga qoʻshish mumkin.')}</p></div>
+    <div class="page-head"><span class="kicker">${t('pl_title')}</span><h1>${T3('Настрой план под себя', 'Make the plan yours', 'Rejani özingizga moslang')}</h1>
+      <p>${T3('Это совет сайта. Измени задачи, удали лишнее, добавь своё. Ключевые даты ниже можно потом добавить в календарь.', 'This is our suggestion. Change tasks, remove what you don’t need, add your own. The key dates below can go to your calendar.', 'Bu saytning maslahati. Vazifalarni özgartiring, keraksizini öçiring, özingiznikini qöşing. Pastdagi asosiy sanalarni keyin taqvimga qöşiş mumkin.')}</p></div>
     <article class="card"><h4 class="rank" style="margin:0 0 16px">${T3('Ключевые даты', 'Key dates', 'Asosiy sanalar')}</h4>
       <div class="ed-marks">${PLAN.marks.map((m, i) => `<div class="ed-row" data-m="${i}">
         <input class="input" type="date" data-f="date" value="${m.date}"><input class="input" data-f="title" value="${escapeHtml(m.title)}" maxlength="200">
@@ -165,7 +165,7 @@ function renderEdit() {
       ${wk.tasks.map((task, i) => `<div class="ed-row" data-w="${w}" data-i="${i}"><input class="input" data-f="task" value="${escapeHtml(task.t)}" maxlength="200">
         <button type="button" class="ed-del" data-del-t="${w}:${i}" aria-label="${t('delete')}">×</button></div>`).join('')}
       <button type="button" class="btn btn-ghost ed-add" data-add="${w}">+ ${T3('Задача', 'Task', 'Vazifa')}</button></article>`).join('')}
-    <div class="ed-bar"><button class="btn btn-gold btn-lg" id="savePlan">${T3('Сохранить план', 'Save plan', 'Rejani saqlash')}</button>
+    <div class="ed-bar"><button class="btn btn-gold btn-lg" id="savePlan">${T3('Сохранить план', 'Save plan', 'Rejani saqlaş')}</button>
       <button class="btn btn-ghost" id="toSetup">← ${T3('Настройки', 'Settings', 'Sozlamalar')}</button></div>`;
 }
 
@@ -191,8 +191,8 @@ function renderView() {
         <div class="cost-cell big"><small>${t('pl_done')}</small><b>${pct}%</b><span>${done} / ${total}</span></div>
       </div>
       <div class="meter" style="margin:20px 0 0"><div class="bar"><span style="width:${pct}%"></span></div></div>
-      <div class="more-row" style="justify-content:flex-start"><button class="btn btn-ghost" id="toEdit">${T3('Изменить план', 'Edit plan', 'Rejani tahrirlash')}</button>
-        <button class="btn btn-ghost" id="toCal">${T3('Добавить в календарь', 'Add to calendar', 'Taqvimga qoʻshish')}</button>
+      <div class="more-row" style="justify-content:flex-start"><button class="btn btn-ghost" id="toEdit">${T3('Изменить план', 'Edit plan', 'Rejani tahrirlaş')}</button>
+        <button class="btn btn-ghost" id="toCal">${T3('Добавить в календарь', 'Add to calendar', 'Taqvimga qöşiş')}</button>
         <button class="btn btn-ghost" id="newPlan">${T3('Новый план', 'New plan', 'Yangi reja')}</button></div>
     </article>
     <article class="card"><h4 class="rank" style="margin:0 0 14px">${T3('Ключевые даты', 'Key dates', 'Asosiy sanalar')}</h4>
@@ -223,8 +223,8 @@ function pickUni() {
     <div class="pick-list"></div><div class="row"><button type="button" class="btn btn-ghost" data-close>${t('cancel')}</button></div></div>`;
   const $in = back.querySelector('input'), $list = back.querySelector('.pick-list');
   const draw = () => {
-    const q = $in.value.trim().toLowerCase();
-    $list.innerHTML = UNIS.filter(u => uniFits(u, SETUP.field) && (!q || u[0].toLowerCase().includes(q) || placeName(u[1]).toLowerCase().includes(q)))
+    const q = searchFold($in.value.trim());
+    $list.innerHTML = UNIS.filter(u => uniFits(u, SETUP.field) && (!q || searchFold(u[0]).includes(q) || searchFold(placeName(u[1])).includes(q)))
       .sort((a, b) => a[5] - b[5] || b[4] - a[4]).slice(0, 60)
       .map(u => `<button type="button" data-k="${escapeHtml(uniKey(u))}">${escapeHtml(nm(u[0]))}<span>${escapeHtml(placeName(u[1]))}</span></button>`).join('') || `<div class="empty">${t('cat_empty')}</div>`;
   };
@@ -255,9 +255,9 @@ async function savePlan() {
 
 // «Вставить план в календарь?» — да / нет / частично (выбрать даты)
 async function offerCalendar() {
-  const v = await ask(T3('Добавить план в календарь?', 'Add the plan to your calendar?', 'Rejani taqvimga qoʻshasizmi?'),
-    T3(`В календарь попадут ключевые даты плана (${PLAN.marks.length}). В календаре будет только то, что ты добавишь сам.`, `The plan’s key dates (${PLAN.marks.length}) will go to your calendar. Your calendar only shows what you add yourself.`, `Rejaning asosiy sanalari (${PLAN.marks.length}) taqvimga tushadi. Taqvimda faqat siz qoʻshgan narsalar boʻladi.`),
-    [{ v: 'all', label: T3('Да, всё', 'Yes, all', 'Ha, hammasi'), gold: true }, { v: 'some', label: T3('Частично', 'Some of it', 'Qisman') }, { v: null, label: T3('Нет', 'No', 'Yoʻq') }]);
+  const v = await ask(T3('Добавить план в календарь?', 'Add the plan to your calendar?', 'Rejani taqvimga qöşasizmi?'),
+    T3(`В календарь попадут ключевые даты плана (${PLAN.marks.length}). В календаре будет только то, что ты добавишь сам.`, `The plan’s key dates (${PLAN.marks.length}) will go to your calendar. Your calendar only shows what you add yourself.`, `Rejaning asosiy sanalari (${PLAN.marks.length}) taqvimga tuşadi. Taqvimda faqat siz qöşgan narsalar böladi.`),
+    [{ v: 'all', label: T3('Да, всё', 'Yes, all', 'Ha, hammasi'), gold: true }, { v: 'some', label: T3('Частично', 'Some of it', 'Qisman') }, { v: null, label: T3('Нет', 'No', 'Yöq') }]);
   if (!v) return;
   let items = PLAN.marks;
   if (v === 'some') {
@@ -268,7 +268,7 @@ async function offerCalendar() {
   if (!r.ok) return toast(t(r.data.error === 'too_many' ? 'err_too_many' : 'err_server'));
   await loadEvents();
   render();
-  toast(T3(`Добавлено в календарь: ${items.length}`, `Added to calendar: ${items.length}`, `Taqvimga qoʻshildi: ${items.length}`));
+  toast(T3(`Добавлено в календарь: ${items.length}`, `Added to calendar: ${items.length}`, `Taqvimga qöşildi: ${items.length}`));
 }
 
 // Окно с галочками: какие даты добавить
@@ -276,10 +276,10 @@ function pickMarks() {
   return new Promise(resolve => {
     const back = document.createElement('div');
     back.className = 'modal-back';
-    back.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><h3>${T3('Что добавить в календарь?', 'What to add to the calendar?', 'Taqvimga nimani qoʻshish kerak?')}</h3>
+    back.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><h3>${T3('Что добавить в календарь?', 'What to add to the calendar?', 'Taqvimga nimani qöşiş kerak?')}</h3>
       <div class="pick-marks">${PLAN.marks.map((m, i) => `<label class="plan-task"><input type="checkbox" value="${i}" ${inCal(m) ? 'disabled' : ''}>
-        <span><b>${fmt(fromIso(m.date), true)}</b> — ${escapeHtml(m.title)}${inCal(m) ? ` · ${T3('уже в календаре', 'already in calendar', 'allaqachon taqvimda')}` : ''}</span></label>`).join('')}</div>
-      <div class="row" style="margin-top:18px"><button type="button" class="btn btn-gold" data-ok>${T3('Добавить выбранное', 'Add selected', 'Tanlanganini qoʻshish')}</button>
+        <span><b>${fmt(fromIso(m.date), true)}</b> — ${escapeHtml(m.title)}${inCal(m) ? ` · ${T3('уже в календаре', 'already in calendar', 'allaqaçon taqvimda')}` : ''}</span></label>`).join('')}</div>
+      <div class="row" style="margin-top:18px"><button type="button" class="btn btn-gold" data-ok>${T3('Добавить выбранное', 'Add selected', 'Tanlanganini qöşiş')}</button>
         <button type="button" class="btn btn-ghost" data-close>${t('cancel')}</button></div></div>`;
     back.addEventListener('click', e => {
       if (e.target === back || e.target.closest('[data-close]')) { back.remove(); return resolve(null); }
@@ -335,7 +335,7 @@ app.addEventListener('click', async e => {
   if (el.id === 'toggle') { showAll = !showAll; return renderView(); }
   if (el.id === 'toCal') return offerCalendar();
   if (el.id === 'newPlan') {
-    const v = await ask(T3('Составить новый план?', 'Build a new plan?', 'Yangi reja tuzasizmi?'), T3('Текущий план заменится после сохранения нового. События в календаре останутся.', 'Your current plan is replaced once you save the new one. Calendar events stay.', 'Yangisini saqlaganingizda joriy reja almashtiriladi. Taqvimdagi voqealar qoladi.'),
+    const v = await ask(T3('Составить новый план?', 'Build a new plan?', 'Yangi reja tuzasizmi?'), T3('Текущий план заменится после сохранения нового. События в календаре останутся.', 'Your current plan is replaced once you save the new one. Calendar events stay.', 'Yangisini saqlaganingizda joriy reja almaştiriladi. Taqvimdagi voqealar qoladi.'),
       [{ v: 'yes', label: T3('Да', 'Yes', 'Ha'), gold: true }, { v: null, label: t('cancel') }]);
     if (v) { mode = 'setup'; render(); }
     return;

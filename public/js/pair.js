@@ -60,19 +60,19 @@ const PairKit = (() => {
   }
   async function copyLink(link) {
     const ok = await copy(link);
-    toast(ok ? UI('linkCopied') : T3('Не удалось скопировать — выдели ссылку и скопируй вручную', 'Could not copy — select the link and copy it by hand', 'Nusxalab boʻlmadi — havolani belgilab, qoʻlda nusxalang'));
+    toast(ok ? UI('linkCopied') : T3('Не удалось скопировать — выдели ссылку и скопируй вручную', 'Could not copy — select the link and copy it by hand', 'Nusxalab bölmadi — havolani belgilab, qölda nusxalang'));
   }
   async function shareLink(link, text) {
     if (navigator.share) { try { await navigator.share({ title: 'Noventis', text, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     return copyLink(link);
   }
-  const shareText = () => T3('Помоги мне с выбором направления: пройди короткий тест и ответь на вопросы обо мне.', 'Help me choose a field of study: take a short test and answer a few questions about me.', 'Yoʻnalish tanlashda menga yordam bering: qisqa testdan oʻting va men haqimda savollarga javob bering.');
+  const shareText = () => T3('Помоги мне с выбором направления: пройди короткий тест и ответь на вопросы обо мне.', 'Help me choose a field of study: take a short test and answer a few questions about me.', 'Yönaliş tanlaşda menga yordam bering: qisqa testdan öting va men haqimda savollarga javob bering.');
 
   // Блок со ссылкой (ребёнок): поле со ссылкой + «Поделиться» + «Скопировать»
   function linkBoxHtml(token) {
-    return `<div class="pc-link"><input class="input" readonly value="${escapeHtml(url(token))}" data-pair-link aria-label="${escapeHtml(T3('Ссылка для родителя', 'Link for a parent', 'Ota-ona uchun havola'))}">
-      <div class="pc-link-btns">${navigator.share ? `<button type="button" class="btn btn-gold" data-pair-share>${T3('Поделиться', 'Share', 'Ulashish')} ↗</button>` : ''}
-      <button type="button" class="btn ${navigator.share ? 'btn-ghost' : 'btn-gold'}" data-pair-copy>${T3('Скопировать ссылку', 'Copy link', 'Havolani nusxalash')}</button></div></div>`;
+    return `<div class="pc-link"><input class="input" readonly value="${escapeHtml(url(token))}" data-pair-link aria-label="${escapeHtml(T3('Ссылка для родителя', 'Link for a parent', 'Ota-ona uçun havola'))}">
+      <div class="pc-link-btns">${navigator.share ? `<button type="button" class="btn btn-gold" data-pair-share>${T3('Поделиться', 'Share', 'Ulaşiş')} ↗</button>` : ''}
+      <button type="button" class="btn ${navigator.share ? 'btn-ghost' : 'btn-gold'}" data-pair-copy>${T3('Скопировать ссылку', 'Copy link', 'Havolani nusxalaş')}</button></div></div>`;
   }
   // Подключить кнопки внутри контейнера
   function wire(box, token) {
@@ -137,7 +137,7 @@ const PairKit = (() => {
     if (!r.same.length) out.push(`<div class="alert">${UI('noMatch')}</div>`);
     const f = r.ct[0] || r.pt[0];
     out.push(`<article class="card"><h4 class="rank" style="margin:0 0 10px">${UI('discussTitle')}</h4><p>${UI('discussText')}</p>
-      ${f ? `<div class="more-row" style="justify-content:flex-start"><a class="btn btn-gold" href="/start?field=${encodeURIComponent(f)}${(r.same.length ? r.same : r.ct).filter(x => x !== f).slice(0, 2).length ? '&alt=' + (r.same.length ? r.same : r.ct).filter(x => x !== f).slice(0, 2).join(',') : ''}">${T3('Посмотреть вузы вместе', 'Look at universities together', 'Oliygohlarni birga koʻrish')} →</a></div>` : ''}</article>`);
+      ${f ? `<div class="more-row" style="justify-content:flex-start"><a class="btn btn-gold" href="/start?field=${encodeURIComponent(f)}${(r.same.length ? r.same : r.ct).filter(x => x !== f).slice(0, 2).length ? '&alt=' + (r.same.length ? r.same : r.ct).filter(x => x !== f).slice(0, 2).join(',') : ''}">${T3('Посмотреть вузы вместе', 'Look at universities together', 'Oliygohlarni birga köriş')} →</a></div>` : ''}</article>`);
     if (r.diffs.length) {
       out.push(`<article class="card"><h4 class="rank" style="margin:0 0 6px">${UI('answersDiffTitle')}</h4><p class="note" style="margin-top:0">${UI('answersDiffNote')}</p>
         ${r.diffs.map(d => `<div class="pc-q"><b>${escapeHtml(d.q)}</b><div class="pc-q-a"><span><small>${UI('childAnswer')}</small>${escapeHtml(d.c)}</span><span><small>${UI('parentAnswer')}</small>${escapeHtml(d.p)}</span></div></div>`).join('')}</article>`);

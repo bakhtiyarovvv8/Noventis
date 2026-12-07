@@ -349,7 +349,7 @@ const ORDER_STATUSES = ['pending', 'paid', 'cancelled', 'refunded'];
 const LEAD_MSG = {
   ru: { too_many_leads: 'Слишком много заявок с вашего адреса. Попробуйте позже.', duplicate_lead: 'Вы уже оставили заявку на этот курс. Она сохранена у нас.' },
   en: { too_many_leads: 'Too many requests from your address. Please try again later.', duplicate_lead: 'You have already applied for this course. Your request is saved with us.' },
-  uz: { too_many_leads: 'Manzilingizdan juda koʻp ariza yuborildi. Keyinroq urinib koʻring.', duplicate_lead: 'Siz bu kursga allaqachon ariza qoldirgansiz. Ariza bizda saqlangan.' },
+  uz: { too_many_leads: 'Manzilingizdan juda köp ariza yuborildi. Keyinroq urinib köring.', duplicate_lead: 'Siz bu kursga allaqaçon ariza qoldirgansiz. Ariza bizda saqlangan.' },
 };
 
 // Каталог курсов/центров и направления берём из public/js (как scripts/check-start-data.js); грузим один раз при первой заявке

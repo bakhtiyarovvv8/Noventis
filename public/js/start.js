@@ -58,10 +58,10 @@ function fieldBlock() {
   const ids = ST.field ? [ST.field, ...ST.alts] : [];
   const chips = ids.length ? `<div class="chips-pick st-chips" id="st-fields">${ids.map(id =>
     `<button type="button" class="chip-btn ${id === ST.field ? 'on' : ''}" data-field="${id}">${escapeHtml(fname(id))}</button>`).join('')}</div>` : '';
-  return `<div class="st-block"><h2 class="st-h"><span class="st-n">1</span>${X('Твоё направление', 'Your field', 'Sizning yoʻnalishingiz')}</h2>
-    ${ST.field ? `<p class="note" style="margin-top:0">${X('Нажми на запасное направление — вузы и требования пересчитаются.', 'Tap a backup field — universities and requirements will be recalculated.', 'Zaxira yoʻnalishni bosing — oliygohlar va talablar qayta hisoblanadi.')}</p>` : `<p class="note" style="margin-top:0">${X('Выбери направление, чтобы подобрать вузы. Лучше — сначала пройти тест.', 'Pick a field to find universities. Better still, take the test first.', 'Oliygohlarni tanlash uchun yoʻnalishni tanlang. Yaxshisi, avval testdan oʻting.')}</p>`}
+  return `<div class="st-block"><h2 class="st-h"><span class="st-n">1</span>${X('Твоё направление', 'Your field', 'Sizning yönalişingiz')}</h2>
+    ${ST.field ? `<p class="note" style="margin-top:0">${X('Нажми на запасное направление — вузы и требования пересчитаются.', 'Tap a backup field — universities and requirements will be recalculated.', 'Zaxira yönalişni bosing — oliygohlar va talablar qayta hisoblanadi.')}</p>` : `<p class="note" style="margin-top:0">${X('Выбери направление, чтобы подобрать вузы. Лучше — сначала пройти тест.', 'Pick a field to find universities. Better still, take the test first.', 'Oliygohlarni tanlaş uçun yönalişni tanlang. Yaxşisi, avval testdan öting.')}</p>`}
     ${chips}
-    <label class="calc-field st-pick"><span>${ST.field ? X('Другое направление', 'Another field', 'Boshqa yoʻnalish') : X('Направление', 'Field', 'Yoʻnalish')}</span>
+    <label class="calc-field st-pick"><span>${ST.field ? X('Другое направление', 'Another field', 'Boşqa yönaliş') : X('Направление', 'Field', 'Yönaliş')}</span>
       <select class="select" id="st-field-sel">${fieldOptions('', X('— выбрать —', '— choose —', '— tanlang —'))}</select></label>
     ${ST.field ? '' : `<div class="more-row" style="justify-content:flex-start"><a class="btn btn-gold" href="/test">${t('start')} →</a></div>`}</div>`;
 }
@@ -69,8 +69,8 @@ function fieldBlock() {
 function countriesBlock() {
   if (!ST.field) return '';
   const list = START.countries();
-  return `<div class="st-block"><h2 class="st-h"><span class="st-n">2</span>${X('В каких странах хочешь учиться?', 'Which countries do you want to study in?', 'Qaysi davlatlarda oʻqishni xohlaysiz?')}</h2>
-    <p class="note" style="margin-top:0">${X('Выбери одну или несколько стран. Рядом — сколько вузов у нас в базе.', 'Pick one or more countries. Next to each — how many universities we have.', 'Bir yoki bir nechta davlatni tanlang. Yonida — bazamizdagi oliygohlar soni.')}</p>
+  return `<div class="st-block"><h2 class="st-h"><span class="st-n">2</span>${X('В каких странах хочешь учиться?', 'Which countries do you want to study in?', 'Qaysi davlatlarda öqişni xohlaysiz?')}</h2>
+    <p class="note" style="margin-top:0">${X('Выбери одну или несколько стран. Рядом — сколько вузов у нас в базе.', 'Pick one or more countries. Next to each — how many universities we have.', 'Bir yoki bir neçta davlatni tanlang. Yonida — bazamizdagi oliygohlar soni.')}</p>
     <div class="chips-pick st-countries" id="st-ccs">${list.map(c =>
       `<button type="button" class="chip-btn ${ST.countries.includes(c.cc) ? 'on' : ''}" data-cc="${c.cc}" aria-pressed="${ST.countries.includes(c.cc)}">${flag(c.cc)} ${escapeHtml(tx(c.name))} <small>${c.count}</small></button>`).join('')}</div>
     ${ST.countries.length ? '' : `<p class="note">${X('Выбери хотя бы одну страну.', 'Pick at least one country.', 'Kamida bitta davlatni tanlang.')}</p>`}</div>`;
@@ -83,7 +83,7 @@ const gapText = (g, row) => ({
   ielts: 'IELTS' + (row[2] ? ' ' + row[2].toFixed(1) : ''),
   sat: 'SAT',
   ru: X('русский язык', 'Russian', 'rus tili'),
-  gpa: X('средний балл выше', 'a higher school average', 'yuqoriroq oʻrtacha baho'),
+  gpa: X('средний балл выше', 'a higher school average', 'yuqoriroq örtaça baho'),
 })[g] || g;
 
 function chanceHtml(u) {
@@ -94,7 +94,7 @@ function chanceHtml(u) {
     ? `<button type="button" class="st-gap" data-gapkey="${GAP_COURSE_KEY[g]}">${escapeHtml(gapText(g, row))} <span aria-hidden="true">→</span> ${X('курсы', 'courses', 'kurslar')}</button>`
     : `<span class="st-gap st-gap-plain">${escapeHtml(gapText(g, row))}</span>`).join('');
   return `<div class="st-chance st-ch-${j.cat}"><span class="st-ch-tag">${t('ch_' + j.cat)}</span>
-    <span class="st-ch-gaps">${gaps ? `<small>${X('Чего не хватает', 'What is missing', 'Nima yetishmaydi')}:</small> ${gaps}` : j.cat === 'reach'
+    <span class="st-ch-gaps">${gaps ? `<small>${X('Чего не хватает', 'What is missing', 'Nima yetişmaydi')}:</small> ${gaps}` : j.cat === 'reach'
       ? `<small>${escapeHtml(j.notes.join(' · ')) || X('Очень высокий конкурс', 'Very competitive', 'Tanlov juda yuqori')}</small>`
       : `<small>${X('Баллов хватает', 'Your scores are enough', 'Ballaringiz yetarli')}</small>`}</span></div>`;
 }
@@ -111,22 +111,22 @@ function scoresFormHtml() {
     </div>
     <label class="pick" style="margin-top:14px"><input type="checkbox" name="ru" ${s.ru ? 'checked' : ''}><span>${t('ch_ru')}</span></label>
     <p class="st-err" id="st-sc-err" role="alert">${escapeHtml(SC.err)}</p>
-    <div class="more-row" style="justify-content:flex-start;margin-top:12px"><button type="submit" class="btn btn-gold">${X('Показать шансы', 'Show my chances', 'Imkoniyatlarni koʻrsatish')}</button>${chancesHas(s) ? `<button type="button" class="btn btn-ghost" id="st-sc-cancel">${t('cancel')}</button>` : ''}</div>
+    <div class="more-row" style="justify-content:flex-start;margin-top:12px"><button type="submit" class="btn btn-gold">${X('Показать шансы', 'Show my chances', 'Imkoniyatlarni körsatiş')}</button>${chancesHas(s) ? `<button type="button" class="btn btn-ghost" id="st-sc-cancel">${t('cancel')}</button>` : ''}</div>
   </form>`;
 }
 
 function scoresBlockHtml() {
   const me = MY_SCORES();
   if (!me || SC.edit) {
-    return `<div class="st-scores"><h3>${X('Твой шанс поступления', 'Your admission chances', 'Oliygohga kirish imkoniyatingiz')}</h3>
-      <p class="note" style="margin-top:0">${X('Введи баллы один раз — у каждого вуза ниже появится метка шанса и подсказка, чего не хватает. Баллы хранятся только в этом браузере.', 'Enter your scores once — every university below gets a chance label and a hint of what is missing. Scores stay in this browser only.', 'Ballarni bir marta kiriting — quyidagi har bir oliygohda imkoniyat belgisi va nima yetishmasligi koʻrinadi. Ballar faqat shu brauzerda saqlanadi.')}</p>
+    return `<div class="st-scores"><h3>${X('Твой шанс поступления', 'Your admission chances', 'Oliygohga kiriş imkoniyatingiz')}</h3>
+      <p class="note" style="margin-top:0">${X('Введи баллы один раз — у каждого вуза ниже появится метка шанса и подсказка, чего не хватает. Баллы хранятся только в этом браузере.', 'Enter your scores once — every university below gets a chance label and a hint of what is missing. Scores stay in this browser only.', 'Ballarni bir marta kiriting — quyidagi har bir oliygohda imkoniyat belgisi va nima yetişmasligi körinadi. Ballar faqat şu brauzerda saqlanadi.')}</p>
       ${scoresFormHtml()}</div>`;
   }
-  const parts = [`${t('ch_ielts')}: <b>${me.ielts == null ? '—' : me.ielts.toFixed(1)}</b>`, `${X('Средний балл', 'GPA', 'Oʻrtacha baho')}: <b>${me.gpa.toFixed(1)}</b>`,
+  const parts = [`${t('ch_ielts')}: <b>${me.ielts == null ? '—' : me.ielts.toFixed(1)}</b>`, `${X('Средний балл', 'GPA', 'Örtaça baho')}: <b>${me.gpa.toFixed(1)}</b>`,
     me.sat ? `SAT: <b>${me.sat}</b>` : '', `${t('ch_olymp')}: <b>${t('ch_ol' + me.olymp)}</b>`, me.ru ? X('русский: да', 'Russian: yes', 'rus tili: ha') : ''].filter(Boolean);
   return `<div class="st-scores st-scores-sum"><span>${X('Твои баллы', 'Your scores', 'Sizning ballaringiz')}: ${parts.join(' · ')}</span>
-    <button type="button" class="chip-btn" id="st-sc-edit">${X('Изменить', 'Edit', 'Oʻzgartirish')}</button>
-    <a class="chip-btn" href="/chances?field=${ST.field}">${X('Полный калькулятор', 'Full calculator', 'Toʻliq kalkulyator')}</a></div>`;
+    <button type="button" class="chip-btn" id="st-sc-edit">${X('Изменить', 'Edit', 'Özgartiriş')}</button>
+    <a class="chip-btn" href="/chances?field=${ST.field}">${X('Полный калькулятор', 'Full calculator', 'Töliq kalkulyator')}</a></div>`;
 }
 
 function uniCardHtml(u) {
@@ -137,7 +137,7 @@ function uniCardHtml(u) {
     <div class="meta"><b>${(() => { const r = findUni(u.name, u.cc); return r && typeof uniSlug === 'function' ? `<a class="uni-link" href="/u/${uniSlug(r)}">${escapeHtml(nm(u.name))}</a>` : escapeHtml(nm(u.name)); })()}</b>
       <span>${escapeHtml(tx(u.summary))}</span>
       <div class="uni-tags"><em class="${u.profile ? 'st-ok' : 'st-warn'}">${fitTag}</em></div>${chanceHtml(u)}</div>
-    <div class="uni-price"><b>${usd(u.tuitionUsd)}</b><small>${(r => r && uniFeeOnly(r))(findUni(u.name, u.cc)) ? X('взнос в год, обучение бесплатно', 'fee / year, tuition is free', 'yillik badal, oʻqish bepul') : X('обучение в год', 'tuition / year', 'yillik oʻqish')}</small></div>
+    <div class="uni-price"><b>${usd(u.tuitionUsd)}</b><small>${(r => r && uniFeeOnly(r))(findUni(u.name, u.cc)) ? X('взнос в год, обучение бесплатно', 'fee / year, tuition is free', 'yillik badal, öqiş bepul') : X('обучение в год', 'tuition / year', 'yillik öqiş')}</small></div>
     <div class="uni-acts"><a class="btn btn-ghost" href="/cost?${q}">${X('Стоимость', 'Cost', 'Narx')}</a>
       <a class="btn btn-ghost" href="/chances?${q}">${X('Шансы', 'Chances', 'Imkoniyat')}</a>
       <a class="btn btn-ghost" href="/path?${q}">${X('Конвейер', 'Pipeline', 'Konveyer')}</a>${heart(u.name, u.cc)}</div>
@@ -146,13 +146,13 @@ function uniCardHtml(u) {
 
 function unisBlock() {
   if (!ST.field || !TOPS.length) return '';
-  return `<div class="st-block"><h2 class="st-h"><span class="st-n">3</span>${X('Топ-3 вуза в каждой стране', 'Top 3 universities in each country', 'Har bir davlatda 3 ta eng yaxshi oliygoh')}</h2>
+  return `<div class="st-block"><h2 class="st-h"><span class="st-n">3</span>${X('Топ-3 вуза в каждой стране', 'Top 3 universities in each country', 'Har bir davlatda 3 ta eng yaxşi oliygoh')}</h2>
     ${scoresBlockHtml()}
     ${TOPS.map(tp => `<div class="st-country"><h3>${flag(tp.cc)} ${escapeHtml(tx(tp.countryName))}</h3>
-      ${tp.unis.length ? `<div class="uni-list">${tp.unis.map(uniCardHtml).join('')}</div>` : `<div class="empty">${X('Для этой страны пока нет вузов в базе.', 'No universities in the database for this country yet.', 'Bu davlat uchun bazada hozircha oliygoh yoʻq.')}</div>`}
+      ${tp.unis.length ? `<div class="uni-list">${tp.unis.map(uniCardHtml).join('')}</div>` : `<div class="empty">${X('Для этой страны пока нет вузов в базе.', 'No universities in the database for this country yet.', 'Bu davlat uçun bazada hozirça oliygoh yöq.')}</div>`}
       ${tp.note ? `<p class="note st-warn-note">${escapeHtml(tx(tp.note))}</p>` : ''}</div>`).join('')}
-    <p class="note">${X('Цены и баллы — ориентир 2026, без грантов и скидок. Шанс — оценка по твоим баллам, не гарантия: вузы смотрят ещё эссе и достижения.', 'Prices and scores are 2026 benchmarks, before grants and discounts. The chance is an estimate from your scores, not a guarantee: universities also weigh essays and achievements.', 'Narx va ballar — 2026-yil mezoni, grant va chegirmalarsiz. Imkoniyat — ballaringiz boʻyicha baho, kafolat emas: oliygohlar esse va yutuqlarni ham koʻradi.')}</p>
-    <div class="more-row"><button type="button" class="btn btn-gold btn-lg" id="st-go">${X('С чего начать', 'Where to start', 'Nimadan boshlash kerak')} →</button></div></div>`;
+    <p class="note">${X('Цены и баллы — ориентир 2026, без грантов и скидок. Шанс — оценка по твоим баллам, не гарантия: вузы смотрят ещё эссе и достижения.', 'Prices and scores are 2026 benchmarks, before grants and discounts. The chance is an estimate from your scores, not a guarantee: universities also weigh essays and achievements.', 'Narx va ballar — 2026-yil mezoni, grant va çegirmalarsiz. Imkoniyat — ballaringiz böyiça baho, kafolat emas: oliygohlar esse va yutuqlarni ham köradi.')}</p>
+    <div class="more-row"><button type="button" class="btn btn-gold btn-lg" id="st-go">${X('С чего начать', 'Where to start', 'Nimadan boşlaş kerak')} →</button></div></div>`;
 }
 
 const groups = () => [
@@ -169,7 +169,7 @@ function itemHtml(it, total) {
   return `<div class="st-item"><b>${escapeHtml(tx(it.title))}</b>
     ${tx(it.text) ? `<p>${escapeHtml(tx(it.text))}</p>` : ''}
     ${per.length > 1 ? `<div class="uni-tags">${per.map(([n, v]) => `<em>${escapeHtml(nm(n))}: ${escapeHtml(String(v))}</em>`).join('')}</div>` : ''}
-    <div class="st-for">${all ? X('Нужно для всех показанных вузов', 'Needed for all shown universities', 'Barcha koʻrsatilgan oliygohlar uchun kerak')
+    <div class="st-for">${all ? X('Нужно для всех показанных вузов', 'Needed for all shown universities', 'Barça körsatilgan oliygohlar uçun kerak')
       : X('Нужно для', 'Needed for', 'Kerak') + ': ' + escapeHtml(it.unis.map(nm).join(', '))}</div>
     ${checkNote(it)}</div>`;
 }
@@ -181,35 +181,35 @@ function reqBlock() {
     const its = TPL.items.filter(i => i.group === g);
     return its.length ? `<div class="st-group"><h3>${title}</h3>${its.map(i => itemHtml(i, total)).join('')}</div>` : '';
   }).join('');
-  const dl = `<div class="st-group"><h3>${X('Сроки подачи по странам', 'Application deadlines by country', 'Davlatlar boʻyicha topshirish muddatlari')}</h3>
+  const dl = `<div class="st-group"><h3>${X('Сроки подачи по странам', 'Application deadlines by country', 'Davlatlar böyiça topşiriş muddatlari')}</h3>
     ${TPL.deadlines.map(d => `<div class="st-item"><b>${flag(d.cc)} ${escapeHtml(tx(d.country))}</b><p>${escapeHtml(tx(d.text))}</p>
       ${d.check ? `<span class="st-check">${X('уточнить на сайте вуза', 'check on the university website', 'oliygoh saytida aniqlang')}${d.src ? ` · <a href="${escapeHtml(d.src)}" target="_blank" rel="noopener noreferrer">${X('источник', 'source', 'manba')} ↗</a>` : ''}</span>` : ''}</div>`).join('')}</div>`;
   const c = TPL.cost;
   const cost = c ? `<div class="st-group"><h3>${X('Стоимость', 'Cost', 'Narx')}</h3><div class="st-item">
-    <b>${usd(c.tuitionUsd.min)} – ${usd(c.tuitionUsd.max)} <small>${c.feeOnly ? X('обучение или взнос в год', 'tuition or fee / year', 'yillik oʻqish yoki badal') : X('обучение в год', 'tuition / year', 'yillik oʻqish')}</small></b><p>${escapeHtml(tx(c.text))}</p>
+    <b>${usd(c.tuitionUsd.min)} – ${usd(c.tuitionUsd.max)} <small>${c.feeOnly ? X('обучение или взнос в год', 'tuition or fee / year', 'yillik öqiş yoki badal') : X('обучение в год', 'tuition / year', 'yillik öqiş')}</small></b><p>${escapeHtml(tx(c.text))}</p>
     <span class="st-check">${X('уточнить на сайте вуза', 'check on the university website', 'oliygoh saytida aniqlang')}</span></div></div>` : '';
-  return `<div class="st-block" id="st-req"><h2 class="st-h"><span class="st-n">4</span>${X('С чего начать: что нужно для твоих вузов', 'Where to start: what your universities need', 'Nimadan boshlash: oliygohlaringiz uchun nima kerak')}</h2>
-    <p class="note" style="margin-top:0">${X('Один общий список на все показанные вузы: сначала самое важное и долгое.', 'One shared list for all shown universities: the most important and slowest items first.', 'Barcha koʻrsatilgan oliygohlar uchun bitta umumiy roʻyxat: avval eng muhim va uzoq davom etadigani.')}</p>
+  return `<div class="st-block" id="st-req"><h2 class="st-h"><span class="st-n">4</span>${X('С чего начать: что нужно для твоих вузов', 'Where to start: what your universities need', 'Nimadan boşlaş: oliygohlaringiz uçun nima kerak')}</h2>
+    <p class="note" style="margin-top:0">${X('Один общий список на все показанные вузы: сначала самое важное и долгое.', 'One shared list for all shown universities: the most important and slowest items first.', 'Barça körsatilgan oliygohlar uçun bitta umumiy röyxat: avval eng muhim va uzoq davom etadigani.')}</p>
     ${body}${dl}${cost}</div>`;
 }
 
 function coursesBlock() {
   if (!TPL) return '';
-  if (!CRS.length) return `<div class="st-block"><h2 class="st-h"><span class="st-n">5</span>${X('Курсы', 'Courses', 'Kurslar')}</h2><div class="empty">${X('Для этих пунктов курсов пока нет.', 'No courses for these items yet.', 'Bu bandlar uchun kurslar hozircha yoʻq.')}</div></div>`;
+  if (!CRS.length) return `<div class="st-block"><h2 class="st-h"><span class="st-n">5</span>${X('Курсы', 'Courses', 'Kurslar')}</h2><div class="empty">${X('Для этих пунктов курсов пока нет.', 'No courses for these items yet.', 'Bu bandlar uçun kurslar hozirça yöq.')}</div></div>`;
   const seenKey = new Set();
-  return `<div class="st-block" id="st-courses"><h2 class="st-h"><span class="st-n">5</span>${X('Курсы учебных центров Ташкента', 'Courses from learning centres in Tashkent', 'Toshkent oʻquv markazlari kurslari')}</h2>
-    <p class="note" style="margin-top:0">${X('Реальные центры Ташкента: контакты — из открытых источников (сайты центров, справочники), цена — где центр её публикует. Позвони или напиши центру и уточни актуальную цену и расписание; у центров-партнёров можно записаться прямо здесь.', 'Real centres in Tashkent: contacts come from open sources (centre websites, directories), prices where the centre publishes them. Call or message the centre to confirm the current price and schedule; with partner centres you can sign up right here.', 'Toshkentdagi haqiqiy markazlar: aloqa — ochiq manbalardan (markaz saytlari, maʼlumotnomalar), narx — markaz uni eʼlon qilgan joyda. Joriy narx va jadvalni aniqlash uchun markazga qoʻngʻiroq qiling yoki yozing; hamkor markazlarga shu yerning oʻzida yozilish mumkin.')}</p>
+  return `<div class="st-block" id="st-courses"><h2 class="st-h"><span class="st-n">5</span>${X('Курсы учебных центров Ташкента', 'Courses from learning centres in Tashkent', 'Toşkent öquv markazlari kurslari')}</h2>
+    <p class="note" style="margin-top:0">${X('Реальные центры Ташкента: контакты — из открытых источников (сайты центров, справочники), цена — где центр её публикует. Позвони или напиши центру и уточни актуальную цену и расписание; у центров-партнёров можно записаться прямо здесь.', 'Real centres in Tashkent: contacts come from open sources (centre websites, directories), prices where the centre publishes them. Call or message the centre to confirm the current price and schedule; with partner centres you can sign up right here.', 'Toşkentdagi haqiqiy markazlar: aloqa — oçiq manbalardan (markaz saytlari, maʼlumotnomalar), narx — markaz uni eʼlon qilgan joyda. Joriy narx va jadvalni aniqlaş uçun markazga qönğiroq qiling yoki yozing; hamkor markazlarga şu yerning özida yoziliş mumkin.')}</p>
     ${CRS.map(g => { const id = g.courseKey && !seenKey.has(g.courseKey) ? (seenKey.add(g.courseKey), ` id="st-ck-${g.courseKey}"`) : '';
       return `<div class="st-group"${id}><h3>${escapeHtml(tx(g.itemTitle))}</h3><div class="st-courses">${g.courses.map(c => courseHtml(c, leadOn(c))).join('')}</div></div>`; }).join('')}</div>`;
 }
 
 function render() {
   compute();
-  app.innerHTML = `<div class="page-head"><span class="kicker">${X('Твой путь', 'Your path', 'Sizning yoʻlingiz')}</span>
-      <h1>${X('С чего начать', 'Where to start', 'Nimadan boshlash kerak')}</h1>
-      <p>${X('Выбери страны — получишь топ-3 вуза в каждой, общий список требований и курсы, которые помогут подготовиться.', 'Pick countries — get the top 3 universities in each, one shared requirements list and courses to help you prepare.', 'Davlatlarni tanlang — har birida 3 ta eng yaxshi oliygoh, umumiy talablar roʻyxati va tayyorlanishga yordam beruvchi kurslarni olasiz.')}</p></div>
+  app.innerHTML = `<div class="page-head"><span class="kicker">${X('Твой путь', 'Your path', 'Sizning yölingiz')}</span>
+      <h1>${X('С чего начать', 'Where to start', 'Nimadan boşlaş kerak')}</h1>
+      <p>${X('Выбери страны — получишь топ-3 вуза в каждой, общий список требований и курсы, которые помогут подготовиться.', 'Pick countries — get the top 3 universities in each, one shared requirements list and courses to help you prepare.', 'Davlatlarni tanlang — har birida 3 ta eng yaxşi oliygoh, umumiy talablar röyxati va tayyorlanişga yordam beruvçi kurslarni olasiz.')}</p></div>
     ${fieldBlock()}${countriesBlock()}${unisBlock()}${reqBlock()}${coursesBlock()}`;
-  document.title = 'Noventis — ' + X('с чего начать', 'where to start', 'nimadan boshlash');
+  document.title = 'Noventis — ' + X('с чего начать', 'where to start', 'nimadan boşlaş');
   const sel = document.getElementById('st-field-sel');
   if (sel) sel.value = '';
   saveUrl();
@@ -221,7 +221,7 @@ function gotoCourses(key) {
   if (!ST.started) { ST.started = true; render(); }
   const el = document.getElementById('st-ck-' + key);
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  else toast(X('Курсов по этому пункту пока нет', 'No courses for this item yet', 'Bu band boʻyicha kurslar hozircha yoʻq'));
+  else toast(X('Курсов по этому пункту пока нет', 'No courses for this item yet', 'Bu band böyiça kurslar hozirça yöq'));
 }
 
 // ---------- события ----------
@@ -240,7 +240,7 @@ app.addEventListener('click', e => {
   if (c) {
     const cc = c.dataset.cc, i = ST.countries.indexOf(cc);
     if (i >= 0) ST.countries.splice(i, 1);
-    else if (ST.countries.length >= 12) return toast(X('Не больше 12 стран', 'No more than 12 countries', '12 tadan ortiq davlat boʻlmaydi'));
+    else if (ST.countries.length >= 12) return toast(X('Не больше 12 стран', 'No more than 12 countries', '12 tadan ortiq davlat bölmaydi'));
     else ST.countries.push(cc);
     if (!ST.countries.length) ST.started = false;
     render();
@@ -267,7 +267,7 @@ app.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, gpa = Number(String(f.gpa.value).replace(',', '.'));
   if (!(gpa >= 3 && gpa <= 5)) {
-    SC.err = X('Введи средний балл от 3 до 5.', 'Enter a school average from 3 to 5.', '3 dan 5 gacha oʻrtacha bahoni kiriting.');
+    SC.err = X('Введи средний балл от 3 до 5.', 'Enter a school average from 3 to 5.', '3 dan 5 gaça örtaça bahoni kiriting.');
     const p = document.getElementById('st-sc-err'); if (p) p.textContent = SC.err;
     return;
   }
@@ -299,7 +299,7 @@ function openForm(course) {
   if (!course) return;
   openLeadForm(course, {
     auto: [
-      [X('Направление', 'Field', 'Yoʻnalish'), fname(ST.field)],
+      [X('Направление', 'Field', 'Yönaliş'), fname(ST.field)],
       [X('Страны', 'Countries', 'Davlatlar'), ST.countries.map(cname).join(', ')],
       [X('Вузы', 'Universities', 'Oliygohlar'), shownUnis().map(u => nm(u.name)).join(', ')],
     ],

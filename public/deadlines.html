@@ -83,14 +83,14 @@
       }
       document.getElementById('icsAll').disabled = !EVENTS.length;
       // своё событие: вручную или из списка известных сроков
-      $add.innerHTML = `<h4 class="rank" style="margin:0 0 14px">${T3('Добавить своё событие', 'Add your own event', 'Oʻz voqeangizni qoʻshish')}</h4>
+      $add.innerHTML = `<h4 class="rank" style="margin:0 0 14px">${T3('Добавить своё событие', 'Add your own event', 'Öz voqeangizni qöşiş')}</h4>
         <div class="calc-form">
           <label class="calc-field"><span>${T3('Из списка сроков (необязательно)', 'From known deadlines (optional)', 'Maʼlum muddatlardan (ixtiyoriy)')}</span>
             <select class="select" id="fromList"><option value="">—</option>${DEADLINES.slice().sort((a, b) => nextDate(a) - nextDate(b)).map(dl => `<option value="${dl.id}">${escapeHtml(tx(dl.n))} · ${nextDate(dl).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</option>`).join('')}</select></label>
           <label class="calc-field"><span>${T3('Название', 'Title', 'Nomi')}</span><input class="input" id="evTitle" maxlength="200"></label>
           <label class="calc-field"><span>${T3('Дата', 'Date', 'Sana')}</span><input class="input" id="evDate" type="date"></label>
         </div>
-        <div class="more-row" style="justify-content:flex-start"><button class="btn btn-gold" id="evAdd">+ ${T3('Добавить', 'Add', 'Qoʻshish')}</button></div>`;
+        <div class="more-row" style="justify-content:flex-start"><button class="btn btn-gold" id="evAdd">+ ${T3('Добавить', 'Add', 'Qöşiş')}</button></div>`;
     }
 
     async function load() {
@@ -115,19 +115,19 @@
       if (ics) { downloadIcs([EVENTS.find(x => String(x.id) === ics.dataset.id)], 'noventis-' + ics.dataset.id + '.ics'); toast(t('dl_ics_hint')); return; }
       const del = e.target.closest('.dl-del');
       if (del) {
-        const v = await ask(T3('Удалить событие из календаря?', 'Remove this event from the calendar?', 'Voqeani taqvimdan oʻchirasizmi?'), '', [{ v: 'yes', label: t('delete'), gold: true }, { v: null, label: t('cancel') }]);
+        const v = await ask(T3('Удалить событие из календаря?', 'Remove this event from the calendar?', 'Voqeani taqvimdan öçirasizmi?'), '', [{ v: 'yes', label: t('delete'), gold: true }, { v: null, label: t('cancel') }]);
         if (!v) return;
         await api('/api/events/' + del.dataset.id, { method: 'DELETE' });
         return load();
       }
       if (e.target.closest('#evAdd')) {
         const title = document.getElementById('evTitle').value.trim(), date = document.getElementById('evDate').value;
-        if (!title || !date) return toast(T3('Заполни название и дату', 'Fill in the title and date', 'Nomi va sanani toʻldiring'));
+        if (!title || !date) return toast(T3('Заполни название и дату', 'Fill in the title and date', 'Nomi va sanani töldiring'));
         const item = { title, date, kind: picked ? picked.type === 'exam' ? 'exam' : picked.type === 'grant' ? 'grant' : 'deadline' : 'task', note: picked ? tx(picked.note) : '', url: picked ? picked.url : '' };
         const r = await api('/api/events', { method: 'POST', body: { items: [item] } });
         if (!r.ok) return toast(t(r.data.error === 'too_many' ? 'err_too_many' : 'err_server'));
         picked = null;
-        toast(T3('Добавлено в календарь', 'Added to calendar', 'Taqvimga qoʻshildi'));
+        toast(T3('Добавлено в календарь', 'Added to calendar', 'Taqvimga qöşildi'));
         return load();
       }
     });

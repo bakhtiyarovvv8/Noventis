@@ -42,7 +42,7 @@ const AREA_SHORT = {
 // Карточка вуза из топа: цена, требования, сильные области, ♡, переход в калькуляторы
 function uniCard(u, i, st) {
   const [name, cc, ielts, sat, gpa, tier] = u;
-  const req = [ielts ? 'IELTS ' + ielts.toFixed(1) : tx({ ru: 'тест uzbmb / экзамен вуза', en: 'uzbmb / entrance exam', uz: 'uzbmb / kirish imtihoni' }), sat ? 'SAT ' + sat : ''].filter(Boolean).join(' · ');
+  const req = [ielts ? 'IELTS ' + ielts.toFixed(1) : tx({ ru: 'тест uzbmb / экзамен вуза', en: 'uzbmb / entrance exam', uz: 'uzbmb / kiriş imtihoni' }), sat ? 'SAT ' + sat : ''].filter(Boolean).join(' · ');
   const tierName = [, L('топ мира', 'world top'), L('очень сильный', 'very strong'), L('сильный', 'strong'), L('доступный', 'accessible')][tier];
   const q = `name=${encodeURIComponent(name)}&cc=${cc}${st && st.field ? '&field=' + st.field : ''}`;
   return `<div class="uni uni-top">
@@ -50,11 +50,11 @@ function uniCard(u, i, st) {
     <div class="meta"><b>${escapeHtml(nm(name))}</b>
       <span>${escapeHtml(placeName(cc))} · ${tx(tierName)} · ${req}</span>
       <div class="uni-tags">${uniAreas(u).map(a => `<em>${tx(AREA_SHORT[a])}</em>`).join('')}</div></div>
-    <div class="uni-price"><b>${money(uniTuition(u))}</b><small>${uniFeeOnly(u) ? tx({ ru: 'взнос в год, обучение бесплатно', en: 'fee / year, tuition is free', uz: 'yillik badal, oʻqish bepul' }) : tx({ ru: 'обучение в год', en: 'tuition / year', uz: 'yillik oʻqish' })}</small>
-      ${st && st.life && COUNTRY(cc) ? `<small>${tx({ ru: 'с жизнью', en: 'with living', uz: 'yashash bilan' })}: ${money(uniYear(u, true))}</small>` : ''}</div>
+    <div class="uni-price"><b>${money(uniTuition(u))}</b><small>${uniFeeOnly(u) ? tx({ ru: 'взнос в год, обучение бесплатно', en: 'fee / year, tuition is free', uz: 'yillik badal, öqiş bepul' }) : tx({ ru: 'обучение в год', en: 'tuition / year', uz: 'yillik öqiş' })}</small>
+      ${st && st.life && COUNTRY(cc) ? `<small>${tx({ ru: 'с жизнью', en: 'with living', uz: 'yaşaş bilan' })}: ${money(uniYear(u, true))}</small>` : ''}</div>
     <div class="uni-acts"><a class="btn btn-ghost" href="/cost?${q}">${tx({ ru: 'Стоимость', en: 'Cost', uz: 'Narx' })}</a>
       <a class="btn btn-ghost" href="/chances?${q}">${tx({ ru: 'Шансы', en: 'Chances', uz: 'Imkoniyat' })}</a>
-      <a class="btn btn-ghost" href="/compare?u=${encodeURIComponent(cc + '|' + name)}">${tx({ ru: 'Сравнить', en: 'Compare', uz: 'Taqqoslash' })}</a>${heart(name, cc)}</div>
+      <a class="btn btn-ghost" href="/compare?u=${encodeURIComponent(cc + '|' + name)}">${tx({ ru: 'Сравнить', en: 'Compare', uz: 'Taqqoslaş' })}</a>${heart(name, cc)}</div>
   </div>`;
 }
 
@@ -71,12 +71,12 @@ function mountFinder(box, { onChange, limit = 30 } = {}) {
         <option value="">${t('cat_all')} (${UNIS.length})</option>
         ${ccs.map(cc => [cc, placeName(cc)]).sort((a, b) => a[1].localeCompare(b[1], LANG)).map(([cc, n]) => `<option value="${cc}" ${cc === st.cc ? 'selected' : ''}>${escapeHtml(n)} (${counts[cc]})</option>`).join('')}
       </select></label>
-      <label class="calc-field"><span>${tx({ ru: 'Бюджет в год, до', en: 'Budget per year, up to', uz: 'Yillik byudjet, gacha' })}</span><select class="select" data-k="budget">
+      <label class="calc-field"><span>${tx({ ru: 'Бюджет в год, до', en: 'Budget per year, up to', uz: 'Yillik byudjet, gaça' })}</span><select class="select" data-k="budget">
         ${BUDGETS.map(b => `<option value="${b}" ${b === st.budget ? 'selected' : ''}>${b ? money(b) : tx({ ru: 'Любой', en: 'Any', uz: 'Istalgan' })}</option>`).join('')}
       </select></label>
-      <label class="calc-field"><span>${tx({ ru: 'Направление', en: 'Field', uz: 'Yoʻnalish' })}</span><select class="select" data-k="field">${fieldOptions(st.field, tx({ ru: 'Любое', en: 'Any', uz: 'Istalgan' }))}</select></label>
-      <label class="calc-field"><span>${tx({ ru: 'Сортировка', en: 'Sort', uz: 'Saralash' })}</span><select class="select" data-k="sort">
-        <option value="top" ${st.sort === 'top' ? 'selected' : ''}>${tx({ ru: 'Сначала сильные', en: 'Strongest first', uz: 'Avval kuchlilari' })}</option>
+      <label class="calc-field"><span>${tx({ ru: 'Направление', en: 'Field', uz: 'Yönaliş' })}</span><select class="select" data-k="field">${fieldOptions(st.field, tx({ ru: 'Любое', en: 'Any', uz: 'Istalgan' }))}</select></label>
+      <label class="calc-field"><span>${tx({ ru: 'Сортировка', en: 'Sort', uz: 'Saralaş' })}</span><select class="select" data-k="sort">
+        <option value="top" ${st.sort === 'top' ? 'selected' : ''}>${tx({ ru: 'Сначала сильные', en: 'Strongest first', uz: 'Avval kuçlilari' })}</option>
         <option value="cheap" ${st.sort === 'cheap' ? 'selected' : ''}>${tx({ ru: 'Сначала дешёвые', en: 'Cheapest first', uz: 'Avval arzonlari' })}</option></select></label>`;
     box.querySelector('[data-k="life"]').checked = st.life;
   }
@@ -84,9 +84,9 @@ function mountFinder(box, { onChange, limit = 30 } = {}) {
   function results() {
     const list = finderTop(st);
     const out = box.querySelector('.fd-out');
-    out.innerHTML = `<div class="fd-count">${tx({ ru: 'Топ по фильтру', en: 'Top by filter', uz: 'Filtr boʻyicha top' })}: <b>${list.length}</b></div>`
+    out.innerHTML = `<div class="fd-count">${tx({ ru: 'Топ по фильтру', en: 'Top by filter', uz: 'Filtr böyiça top' })}: <b>${list.length}</b></div>`
       + (list.length ? `<div class="uni-list">${list.slice(0, shown).map((u, i) => uniCard(u, i, st)).join('')}</div>`
-        : `<div class="empty">${tx({ ru: 'Под такие условия вузов нет. Подними бюджет или выбери «Любое» направление.', en: 'No universities match. Raise the budget or pick “Any” field.', uz: 'Bunday shartlarga mos oliygoh yoʻq. Byudjetni oshiring yoki «Istalgan» yoʻnalishni tanlang.' })}</div>`)
+        : `<div class="empty">${tx({ ru: 'Под такие условия вузов нет. Подними бюджет или выбери «Любое» направление.', en: 'No universities match. Raise the budget or pick “Any” field.', uz: 'Bunday şartlarga mos oliygoh yöq. Byudjetni oşiring yoki «Istalgan» yönalişni tanlang.' })}</div>`)
       + (list.length > shown ? `<div class="more-row"><button class="btn btn-ghost fd-more">${t('cat_more')}</button></div>` : '');
     // фильтр — в адресе, чтобы ссылкой можно было поделиться, и в браузере, чтобы не выбирать заново
     const u = new URL(location.href);
@@ -99,7 +99,7 @@ function mountFinder(box, { onChange, limit = 30 } = {}) {
 
   box.innerHTML = `<article class="card fd">
       <div class="calc-form fd-form"></div>
-      <label class="pick" style="margin-top:16px"><input type="checkbox" data-k="life"><span>${tx({ ru: 'Считать бюджет вместе с жизнью, визой и перелётами', en: 'Count living costs, visa and flights in the budget', uz: 'Byudjetga yashash, viza va parvozlarni ham qoʻshish' })}</span></label>
+      <label class="pick" style="margin-top:16px"><input type="checkbox" data-k="life"><span>${tx({ ru: 'Считать бюджет вместе с жизнью, визой и перелётами', en: 'Count living costs, visa and flights in the budget', uz: 'Byudjetga yaşaş, viza va parvozlarni ham qöşiş' })}</span></label>
     </article><div class="fd-out"></div>`;
   form();
   box.addEventListener('change', e => {
@@ -111,7 +111,7 @@ function mountFinder(box, { onChange, limit = 30 } = {}) {
   });
   box.addEventListener('click', e => { if (e.target.closest('.fd-more')) { shown += limit; results(); } });
   document.addEventListener('langchange', () => {
-    box.querySelector('[data-k="life"]').nextElementSibling.textContent = tx({ ru: 'Считать бюджет вместе с жизнью, визой и перелётами', en: 'Count living costs, visa and flights in the budget', uz: 'Byudjetga yashash, viza va parvozlarni ham qoʻshish' });
+    box.querySelector('[data-k="life"]').nextElementSibling.textContent = tx({ ru: 'Считать бюджет вместе с жизнью, визой и перелётами', en: 'Count living costs, visa and flights in the budget', uz: 'Byudjetga yaşaş, viza va parvozlarni ham qöşiş' });
     form(); results();
   });
   document.addEventListener('favchange', () => paintHearts());

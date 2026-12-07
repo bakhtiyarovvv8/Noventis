@@ -2,7 +2,7 @@
 const app = document.getElementById('app');
 let query = '', area = '', picked = [];
 
-const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fold = searchFold;
 const go = qs => { history.pushState(null, '', '/careers' + qs); route(); scrollTo(0, 0); };
 const li = items => `<ul class="list">${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
 
