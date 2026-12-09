@@ -240,8 +240,16 @@ footer .container { display: flex; justify-content: space-between; gap: 20px; fl
 .oauth { margin-top: 22px; display: grid; gap: 12px; justify-items: stretch; }
 .oauth-or { display: flex; align-items: center; gap: 14px; color: var(--ink-3); font-size: 13px; }
 .oauth-or::before, .oauth-or::after { content: ''; flex: 1; height: 1px; background: var(--line-2); }
-.oauth-g { display: flex; justify-content: center; min-height: 44px; }
-.oauth-apple { width: 100%; justify-content: center; gap: 10px; }
+/* вход через Google: видна своя кнопка .oauth-g-face в стиле сайта, поверх неё — прозрачная настоящая кнопка Google (iframe), растянутая на всю площадь: нажатие уходит Google.
+   color-scheme: light — иначе при тёмной схеме страницы браузер даёт iframe белый фон */
+.oauth-g { position: relative; display: block; border-radius: 999px; overflow: hidden; }
+.oauth-g-face { width: 100%; height: 58px; pointer-events: none; }
+.oauth-g:hover .oauth-g-face { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .3); }
+.oauth-g:focus-within .oauth-g-face { border-color: var(--gold); }
+.oauth-g-real { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: .01; color-scheme: light; }
+.oauth-g-real > div { transform: scale(1.25, 1.6); }
+.oauth-g-real iframe { color-scheme: light; }
+.oauth-apple { width: 100%; height: 58px; justify-content: center; gap: 10px; }
 .oauth[hidden], .oauth [hidden] { display: none; }
 .auth-card.busy { opacity: .6; pointer-events: none; }
 /* кабинет: вход, пароль, удаление */

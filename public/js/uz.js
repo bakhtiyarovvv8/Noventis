@@ -1,5 +1,6 @@
 // Узбекский перевод (латиница): русская строка или название вуза → узбекская. Проверка полноты: node scripts/check-uz.js
 const UZ = {"или":"yoki",
+"Войти через Google":"Google orqali kiriş",
 "Войти через Apple":"Apple orqali kiriş",
 "Этот email уже вошёл через {p} — нажми «Войти через {p}».":"Bu email allaqaçon {p} orqali kirgan — «{p} orqali kiriş» tugmasini bosing.",
 "У этого аккаунта нет пароля — войди через {p}.":"Bu akkauntda parol yöq — {p} orqali kiring.",

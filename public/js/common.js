@@ -50,7 +50,7 @@ const UI = {
   cta_title: L('Готов узнать, кем станешь?', 'Ready to find out who you’ll become?'),
   cta_sub: L('Регистрация бесплатная. Результаты сохраняются в твоём кабинете.', 'Sign-up is free. Your results are saved in your dashboard.'),
   footer: L('Noventis (Новентис) — бесплатная профориентация и подбор вузов для школьников Узбекистана.', 'Noventis — free career guidance and university matching for school students in Uzbekistan.'),
-  auth_or: L('или', 'or'), btn_apple: L('Войти через Apple', 'Sign in with Apple'),
+  auth_or: L('или', 'or'), btn_apple: L('Войти через Apple', 'Sign in with Apple'), btn_google: L('Войти через Google', 'Sign in with Google'),
   err_email_taken_oauth: L('Этот email уже вошёл через {p} — нажми «Войти через {p}».', 'This email already signed in with {p} — press “Sign in with {p}”.'),
   err_no_password: L('У этого аккаунта нет пароля — войди через {p}.', 'This account has no password — sign in with {p}.'),
   err_bad_token: L('Не удалось подтвердить вход. Попробуй ещё раз.', 'Could not verify the sign-in. Try again.'),
