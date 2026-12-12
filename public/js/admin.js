@@ -395,6 +395,24 @@ async function showOrders() {
     const draw = () => {
       act.replaceChildren();
       stCell.replaceChildren(h('span', { class: 'chip adm-chip-' + o.status, text: orderStatusName(o.status) }));
+      // платежи Click, с которыми нужно разобраться в кабинете Click: вернуть деньги или проверить, списались ли они
+      (o.click || []).forEach(c => {
+        const due = c.status === 'refund_due';
+        const note = h('p', { class: 'adm-note', style: 'margin:8px 0;white-space:normal;max-width:260px', text: due
+          ? T3(`Деньги списаны, но заказ ими не оплачен. Верните платёж Click № ${c.trans}`, `Money was charged but not used for the order. Refund Click payment No. ${c.trans}`, `Pul yeçilgan, lekin buyurtma uçun işlatilmagan. Click tölovini qaytaring: № ${c.trans}`)
+          : T3(`Платёж Click № ${c.trans} завис. Проверьте в кабинете Click, списались ли деньги`, `Click payment No. ${c.trans} is stuck. Check in the Click account whether the money was charged`, `Click tölovi № ${c.trans} töxtab qoldi. Pul yeçilganini Click kabinetida tekşiring`) });
+        stCell.append(note);
+        if (!due) return;
+        const b = h('button', { type: 'button', class: 'btn btn-ghost', text: T3('Деньги возвращены', 'Money refunded', 'Pul qaytarildi'), onclick: async () => {
+          b.disabled = true;
+          const cr = await api('/api/admin/click/' + c.id + '/refunded', { method: 'POST' }).catch(() => ({ ok: false }));
+          if (!cr.ok) { b.disabled = false; toast(T3('Не удалось сохранить', 'Could not save', 'Saqlab bölmadi')); return; }
+          o.click = o.click.filter(x => x !== c);
+          toast(T3('Сохранено', 'Saved', 'Saqlandi'));
+          draw();
+        } });
+        stCell.append(b);
+      });
       if (o.status === 'pending' || o.status === 'cancelled') act.append(h('button', { type: 'button', class: 'btn btn-gold', text: T3('Оплачен', 'Mark paid', 'Tölangan'), onclick: () => ask1('paid') }));
       if (o.status === 'pending') act.append(h('button', { type: 'button', class: 'btn btn-ghost', text: T3('Отменить', 'Cancel', 'Bekor qiliş'), onclick: () => ask1('cancelled') }));
       if (o.status === 'paid') act.append(h('button', { type: 'button', class: 'btn btn-ghost', text: T3('Возврат', 'Refund', 'Qaytariş'), onclick: () => ask1('refunded') }));

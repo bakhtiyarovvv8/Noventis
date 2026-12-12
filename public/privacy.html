@@ -55,7 +55,7 @@
         <li><b>Посещения.</b> Случайный номер браузера (сам по себе он ничего о вас не говорит), страница, тип устройства (телефон, планшет, компьютер), язык сайта, сайт, с которого вы пришли (только адрес сайта, не вся ссылка), дата и время. Если вы вошли в аккаунт, посещение записывается вместе с номером вашего аккаунта — до тех пор, пока вы его не удалите. IP-адрес в посещениях мы не храним.</li>
         <li><b>Плагин Noventis в ChatGPT.</b> Когда вы спрашиваете о вузах через плагин, ChatGPT передаёт нам условия поиска: направление, страны, бюджет, балл IELTS или название вуза. Он может приложить технические данные: язык, примерное местоположение, анонимный номер пользователя. Мы их не используем. Имя и переписку не запрашиваем, запросы в нашей базе не сохраняем. То, что вы пишете в ChatGPT, обрабатывает OpenAI по своей политике.</li>
         <li><b>Клики по контактам центров.</b> Когда вы нажимаете контакт учебного центра, мы запоминаем короткий код (NV-…, он получается из номера браузера) и центр, чтобы центр мог проверить, что вы пришли с Noventis. Имени и телефона в этой записи нет.</li>
-        <li><b>Заказы и оплата «Дорожной карты».</b> Номер заказа, способ и сумма оплаты, статус, готовый план. Оплату принимают платёжные провайдеры (см. ниже) — данные вашей банковской карты к нам не попадают.</li>
+        <li><b>Заказы и оплата «Дорожной карты».</b> Номер заказа, способ и сумма оплаты, номер платежа, статус, готовый план. Оплату принимают платёжные провайдеры (см. ниже) — данные вашей банковской карты к нам не попадают.</li>
       </ul>
 
       <h2>Зачем нам эти данные</h2>
@@ -72,7 +72,7 @@
       <ul>
         <li><b>Выбранный вами учебный центр</b> — только данные заявки, которую вы сами отправили.</li>
         <li><b>Хостинг и база данных:</b> Cloudflare (сайт), Render (сервер), Turso (база данных; хранится в ЕС, Ирландия). Они обрабатывают данные только чтобы сайт работал.</li>
-        <li><b>Платёжные провайдеры</b> — Lemon Squeezy (оплата картой) и перевод через Click по реквизитам; они видят платёж, как у любого магазина. Эти способы включаются отдельно, и доступны не всегда.</li>
+        <li><b>Платёжные провайдеры</b> — Lemon Squeezy (оплата картой) и Click (Uzcard, Humo или перевод по реквизитам). Click получает от нас только сумму и код заказа. Провайдеры видят платёж, как у любого магазина. Эти способы включаются отдельно, и доступны не всегда.</li>
         <li><b>Google и Apple</b> — для входа. Скрипт входа Google загружается на странице входа (/auth) у каждого, кто её открыл, даже если он не входит, — поэтому Google видит IP-адрес. Если вы входите через Google, он передаёт нам имя из профиля (им мы называем аккаунт), почту и идентификатор аккаунта. На странице входа Google может ставить свои cookie. Скрипт Apple загружается там же, если вход через Apple включён.</li>
         <li><b>Google Fonts.</b> Шрифты сайта загружаются с серверов Google, поэтому ваш браузер обращается к ним, и они видят IP-адрес, как при загрузке любого шрифта.</li>
       </ul>
@@ -119,7 +119,7 @@
         <li><b>Visits.</b> A random browser number (on its own it says nothing about you), page, device type (phone, tablet, computer), site language, the site you came from (host only, not the full link), date and time. If you are signed in, the visit is recorded together with your account number, until you delete the account. We do not store IP addresses in visits.</li>
         <li><b>The Noventis plugin in ChatGPT.</b> When you ask about universities through the plugin, ChatGPT sends us the search conditions: field, countries, budget, IELTS score or university name. It may attach technical data: language, approximate location, an anonymous user number. We do not use it. We do not request your name or your conversation, and we do not save these requests in our database. What you write in ChatGPT is handled by OpenAI under its own policy.</li>
         <li><b>Clicks on centre contacts.</b> When you tap a learning centre's contact, we record a short code (NV-..., derived from the browser number) and the centre, so the centre can confirm you came from Noventis. This record has no name or phone.</li>
-        <li><b>Orders and payment for the Roadmap.</b> Order number, payment method and amount, status, the finished plan. Payments are taken by payment providers (see below); we never receive your bank card details.</li>
+        <li><b>Orders and payment for the Roadmap.</b> Order number, payment method and amount, payment number, status, the finished plan. Payments are taken by payment providers (see below); we never receive your bank card details.</li>
       </ul>
 
       <h2>Why we need it</h2>
@@ -136,7 +136,7 @@
       <ul>
         <li><b>The learning centre you chose</b> — only the data of the application you sent yourself.</li>
         <li><b>Hosting and database:</b> Cloudflare (website), Render (server), Turso (database, stored in the EU, Ireland). They process data only to keep the site running.</li>
-        <li><b>Payment providers</b> — Lemon Squeezy (card payment) and a Click transfer using bank details; they see the payment like any shop would. These methods are switched on separately and are not always available.</li>
+        <li><b>Payment providers</b> — Lemon Squeezy (card payment) and Click (Uzcard, Humo or a transfer using payment details). We send Click only the amount and the order code. The providers see the payment like any shop would. These methods are switched on separately and are not always available.</li>
         <li><b>Google and Apple</b> — for sign-in. The Google sign-in script is loaded on the sign-in page (/auth) for everyone who opens it, even if they do not sign in, so Google sees the IP address. If you sign in with Google, it passes us the name from your profile (we use it as the account name), your email and an account identifier. On the sign-in page Google may set its own cookies. The Apple script is loaded there too if Apple sign-in is switched on.</li>
         <li><b>Google Fonts.</b> The site's fonts are loaded from Google servers, so your browser contacts them and they see your IP address, as with any web font.</li>
       </ul>
@@ -183,7 +183,7 @@
         <li><b>Taşriflar.</b> Brauzerning tasodifiy raqami (u özi siz haqingizda heç narsa demaydi), sahifa, qurilma turi (telefon, planşet, kompyuter), sayt tili, qaysi saytdan kelgansiz (faqat sayt manzili, töliq havola emas), sana va vaqt. Akkauntga kirgan bölsangiz, taşrif akkaunt raqamingiz bilan birga yoziladi — akkauntni öçirmaguningizça. Taşriflarda IP-manzilni saqlamaymiz.</li>
         <li><b>ChatGPT dagi Noventis plagini.</b> Plagin orqali oliygohlar haqida sörasangiz, ChatGPT bizga qidiruv şartlarini yuboradi: yönaliş, davlatlar, byudjet, IELTS bali yoki oliygoh nomi. U texnik maʼlumotlarni ham qöşişi mumkin: til, taxminiy joylaşuv, anonim foydalanuvçi raqami. Biz ulardan foydalanmaymiz. Ismingiz va yozişmangizni söramaymiz, bu sörovlarni bazamizda saqlamaymiz. ChatGPT ga yozganlaringizni OpenAI öz siyosati böyiça qayta işlaydi.</li>
         <li><b>Markaz kontaktlariga bosişlar.</b> Öquv markazi kontaktini bossangiz, qisqa kod (NV-..., brauzer raqamidan olinadi) va markazni eslab qolamiz, şunda markaz Noventis orqali kelganingizni tekşira oladi. Bu yozuvda ism va telefon yöq.</li>
-        <li><b>«Yöl xaritasi» buyurtmalari va tölovi.</b> Buyurtma raqami, tölov usuli va summasi, holati, tayyor reja. Tölovni tölov provayderlari qabul qiladi (pastga qarang); bank kartangiz maʼlumotlari bizga tuşmaydi.</li>
+        <li><b>«Yöl xaritasi» buyurtmalari va tölovi.</b> Buyurtma raqami, tölov usuli va summasi, tölov raqami, holati, tayyor reja. Tölovni tölov provayderlari qabul qiladi (pastga qarang); bank kartangiz maʼlumotlari bizga tuşmaydi.</li>
       </ul>
 
       <h2>Maʼlumotlar nima uçun kerak</h2>
@@ -200,7 +200,7 @@
       <ul>
         <li><b>Siz tanlagan öquv markazi</b> — faqat özingiz yuborgan ariza maʼlumotlari.</li>
         <li><b>Hosting va maʼlumotlar bazasi:</b> Cloudflare (sayt), Render (server), Turso (maʼlumotlar bazasi, YeI da, Irlandiyada saqlanadi). Ular maʼlumotlarni faqat sayt işlaşi uçun qayta işlaydi.</li>
-        <li><b>Tölov provayderlari</b> — Lemon Squeezy (karta orqali tölov) va rekvizitlar böyiça Click ötkazmasi; ular tölovni har qanday dökon kabi köradi. Bu usullar alohida yoqiladi va doim ham mavjud bölmaydi.</li>
+        <li><b>Tölov provayderlari</b> — Lemon Squeezy (karta orqali tölov) va Click (Uzcard, Humo yoki rekvizitlar böyiça ötkazma). Click bizdan faqat summa va buyurtma kodini oladi. Provayderlar tölovni har qanday dökon kabi köradi. Bu usullar alohida yoqiladi va doim ham mavjud bölmaydi.</li>
         <li><b>Google va Apple</b> — kiriş uçun. Google kiriş skripti kiriş sahifasida (/auth) uni oçgan har kim uçun yuklanadi, kirmasa ham, şuning uçun Google IP-manzilni köradi. Google orqali kirsangiz, u bizga profilingizdagi ismni (akkauntni şu nom bilan ataymiz), poçtani va akkaunt identifikatorini beradi. Kiriş sahifasida Google özining cookie fayllarini qöyişi mumkin. Apple orqali kiriş yoqilgan bölsa, Apple skripti ham şu yerda yuklanadi.</li>
         <li><b>Google Fonts.</b> Sayt şriftlari Google serverlaridan yuklanadi, şuning uçun brauzeringiz ularga murojaat qiladi va ular IP-manzilingizni köradi, har qanday şrift yuklanganidagi kabi.</li>
       </ul>

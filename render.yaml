@@ -36,6 +36,12 @@ services:
         sync: false
       - key: LEMON_WEBHOOK_SECRET
         sync: false
+      - key: CLICK_MERCHANT_ID
+        sync: false
+      - key: CLICK_SERVICE_ID
+        sync: false
+      - key: CLICK_SECRET_KEY
+        sync: false
       - key: CLICK_PAY_INFO
         sync: false
       - key: SITE_URL

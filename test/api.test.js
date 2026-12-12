@@ -574,6 +574,121 @@ test('дорожная карта: заказ click → 402 → админ ст�
   dbc.close();
 });
 
+test('Click SHOP API: подпись, Prepare → Complete, повторы, отмена, лишняя оплата', async () => {
+  const crypto = require('node:crypto');
+  const { createClient } = require('@libsql/client');
+  const dbFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'noventis-')), 'click.db');
+  const S = await startServer(3309, { ADMIN_TOKEN: ADMIN, ROADMAP_STUB: '1', CLICK_PAY_INFO: 'card-1', CLICK_MERCHANT_ID: '46', CLICK_SERVICE_ID: '36', CLICK_SECRET_KEY: 'click-test', SITE_URL: '' }, dbFile);
+  const adm = { authorization: 'Bearer ' + ADMIN };
+  const a = await call(S, '/api/register', { method: 'POST', body: { name: 'Клик', email: uniq('ck'), password: '12345678' } });
+  const order = async () => (await call(S, '/api/roadmap/orders', { method: 'POST', cookie: a.cookie, body: { method: 'click' } })).data;
+  const dbc = createClient({ url: 'file:' + dbFile.replace(/\\/g, '/') });
+  const state = async c => { const r = (await dbc.execute({ sql: 'SELECT status, provider_ref FROM orders WHERE code = ?', args: [c] })).rows[0]; return [r.status, r.provider_ref]; };
+  // запрос как у Click: форма urlencoded, подпись MD5
+  const hit = async (kind, o, secret = 'click-test') => {
+    const action = kind === 'prepare' ? '0' : '1';
+    const f = { click_trans_id: '1001', service_id: '36', click_paydoc_id: '5001', merchant_trans_id: '', amount: '60000', action, error: '0', error_note: 'Success', sign_time: '2026-12-12 12:00:00', ...o };
+    f.sign_string = crypto.createHash('md5').update(f.click_trans_id + f.service_id + secret + f.merchant_trans_id + (f.action === '1' ? f.merchant_prepare_id ?? '' : '') + f.amount + f.action + f.sign_time).digest('hex');
+    const r = await fetch(`${S}/api/click/${kind}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(f).toString() });
+    assert.equal(r.status, 200);
+    return r.json();
+  };
+
+  const o1 = await order(), c1 = o1.order.code;
+  const u = new URL(o1.pay.url);
+  assert.equal(u.origin + u.pathname, 'https://my.click.uz/services/pay/');
+  assert.deepEqual(Object.fromEntries(u.searchParams), { service_id: '36', merchant_id: '46', amount: '60000.00', transaction_param: c1, return_url: 'https://noventis.pages.dev/roadmap?order=' + c1 });
+  assert.equal(o1.pay.info, '', 'реквизиты для ручного перевода при автоматической оплате не показываем');
+  assert.ok((await call(S, '/api/roadmap/orders', { cookie: a.cookie })).data.orders[0].pay.url);
+
+  // отказы
+  assert.equal((await hit('prepare', { merchant_trans_id: c1 }, 'чужой')).error, -1);
+  assert.equal((await hit('prepare', { merchant_trans_id: c1, action: '1' })).error, -3);
+  assert.equal((await hit('prepare', { merchant_trans_id: c1, service_id: '99' })).error, -8);
+  assert.equal((await hit('prepare', { merchant_trans_id: 'NV-ZZZZZZ' })).error, -5);
+  for (const error of ['', '5017', 'abc']) assert.equal((await hit('prepare', { merchant_trans_id: c1, error })).error, -8, 'error: ' + error);
+  for (const amount of ['1000', '', 'abc', '60001']) assert.equal((await hit('prepare', { merchant_trans_id: c1, amount })).error, -2, amount);
+  assert.equal((await hit('complete', { merchant_trans_id: c1, merchant_prepare_id: '1' })).error, -6, 'Complete без Prepare');
+  assert.deepEqual(await state(c1), ['pending', null]);
+
+  // Prepare повторяется с тем же id; Complete засчитывает один раз
+  const p = await hit('prepare', { merchant_trans_id: c1, amount: '60000.00' });
+  assert.deepEqual([p.error, p.error_note, p.click_trans_id, p.merchant_trans_id], [0, 'Success', 1001, c1]);
+  assert.ok(Number.isInteger(p.merchant_prepare_id));
+  assert.equal((await hit('prepare', { merchant_trans_id: c1 })).merchant_prepare_id, p.merchant_prepare_id);
+  const pid = String(p.merchant_prepare_id);
+  assert.deepEqual(await state(c1), ['pending', null], 'Prepare заказ не оплачивает');
+  assert.equal((await hit('complete', { merchant_trans_id: c1, merchant_prepare_id: '999' })).error, -6);
+  assert.equal((await hit('complete', { merchant_trans_id: c1, merchant_prepare_id: pid, amount: '1' })).error, -2);
+  for (const error of ['', '5017']) assert.equal((await hit('complete', { merchant_trans_id: c1, merchant_prepare_id: pid, error })).error, -8, 'успех — только явный 0');
+  assert.deepEqual(await state(c1), ['pending', null]);
+  const par = await Promise.all([1, 2, 3].map(() => hit('complete', { merchant_trans_id: c1, merchant_prepare_id: pid })));
+  assert.deepEqual(par.map(x => x.error).sort(), [-4, -4, 0]);
+  assert.equal(par.find(x => x.error === 0).merchant_confirm_id, p.merchant_prepare_id);
+  assert.deepEqual(await state(c1), ['paid', '1001']);
+  assert.equal((await hit('prepare', { merchant_trans_id: c1, click_trans_id: '1002' })).error, -4, 'оплаченный заказ второй раз не оплатить');
+  assert.equal((await call(S, '/api/roadmap', { method: 'POST', cookie: a.cookie, body: { order_code: c1, input: { countries: ['KR'] } } })).status, 201);
+
+  // платёж сорвался: заказ ждёт, можно заплатить новым платежом
+  const c2 = (await order()).order.code;
+  const p2 = await hit('prepare', { merchant_trans_id: c2, click_trans_id: '2001' });
+  assert.equal((await hit('complete', { merchant_trans_id: c2, click_trans_id: '2001', merchant_prepare_id: String(p2.merchant_prepare_id), error: '-5017' })).error, -9);
+  assert.equal((await hit('complete', { merchant_trans_id: c2, click_trans_id: '2001', merchant_prepare_id: String(p2.merchant_prepare_id) })).error, -9, 'отменённый платёж не оживает');
+  assert.deepEqual(await state(c2), ['pending', null]);
+  assert.equal((await hit('prepare', { merchant_trans_id: c1, click_trans_id: '2001' })).error, -6, 'номер платежа от другого заказа');
+
+  // два платежа одновременно: второй — лишняя оплата, видна админу
+  const p3 = await hit('prepare', { merchant_trans_id: c2, click_trans_id: '2002' }), p4 = await hit('prepare', { merchant_trans_id: c2, click_trans_id: '2003' });
+  assert.equal((await hit('complete', { merchant_trans_id: c2, click_trans_id: '2002', merchant_prepare_id: String(p3.merchant_prepare_id) })).error, 0);
+  assert.equal((await hit('complete', { merchant_trans_id: c2, click_trans_id: '2003', merchant_prepare_id: String(p4.merchant_prepare_id) })).error, 0);
+  assert.deepEqual(await state(c2), ['paid', '2002']);
+  const alerts = async c => (await call(S, '/api/admin/orders', { headers: adm })).data.orders.find(x => x.code === c).click;
+  assert.deepEqual(await alerts(c1), []);
+  assert.deepEqual(await alerts(c2), [{ id: p4.merchant_prepare_id, trans: '2003', status: 'refund_due' }]);
+  // Click аннулировал лишний платёж — заказ остаётся оплаченным; аннулировал основной — возврат
+  assert.equal((await hit('complete', { merchant_trans_id: c2, click_trans_id: '2003', merchant_prepare_id: String(p4.merchant_prepare_id), error: '-1' })).error, -9);
+  assert.deepEqual(await state(c2), ['paid', '2002']);
+  assert.equal((await hit('complete', { merchant_trans_id: c2, click_trans_id: '2002', merchant_prepare_id: String(p3.merchant_prepare_id), error: '-1' })).error, -9);
+  assert.equal((await state(c2))[0], 'refunded');
+
+  // отменённый заказ: новый платёж не начать, но уже списанные деньги засчитываются
+  const c3 = (await order()).order.code;
+  const p5 = await hit('prepare', { merchant_trans_id: c3, click_trans_id: '3001' });
+  assert.equal((await call(S, `/api/roadmap/orders/${c3}/cancel`, { method: 'POST', cookie: a.cookie })).status, 200);
+  assert.equal((await hit('prepare', { merchant_trans_id: c3, click_trans_id: '3002' })).error, -9);
+  assert.equal((await hit('complete', { merchant_trans_id: c3, click_trans_id: '3001', merchant_prepare_id: String(p5.merchant_prepare_id) })).error, 0);
+  assert.deepEqual(await state(c3), ['paid', '3001']);
+
+  // админ подтвердил вручную, пока шёл платёж: это та же оплата, а не лишняя
+  const o4 = (await order()).order;
+  const p6 = await hit('prepare', { merchant_trans_id: o4.code, click_trans_id: '4001' });
+  assert.equal((await call(S, '/api/admin/orders/' + o4.id, { method: 'PATCH', headers: adm, body: { status: 'paid' } })).status, 200);
+  assert.deepEqual(await state(o4.code), ['paid', 'manual']);
+  assert.equal((await hit('complete', { merchant_trans_id: o4.code, click_trans_id: '4001', merchant_prepare_id: String(p6.merchant_prepare_id) })).error, 0);
+  assert.deepEqual(await state(o4.code), ['paid', '4001']);
+  assert.deepEqual(await alerts(o4.code), []);
+
+  // аккаунт удалён: новый платёж не начать, а уже списанные деньги — к возврату. Зависший платёж виден админу через 10 минут
+  const c5 = (await order()).order.code, c6 = (await order()).order.code;
+  const p7 = await hit('prepare', { merchant_trans_id: c5, click_trans_id: '5001' });
+  await hit('prepare', { merchant_trans_id: c6, click_trans_id: '6001' });
+  assert.deepEqual(await alerts(c6), []);
+  await dbc.execute(`UPDATE click_trans SET created_at = datetime('now', '-11 minutes') WHERE click_trans_id = '6001'`);
+  assert.equal((await alerts(c6))[0].status, 'prepared');
+  assert.equal((await call(S, '/api/account', { method: 'DELETE', cookie: a.cookie, body: { confirm: 'DELETE' } })).status, 200);
+  assert.deepEqual(await state(c5), ['cancelled', null]);
+  assert.equal((await hit('prepare', { merchant_trans_id: c5, click_trans_id: '5002' })).error, -9);
+  assert.equal((await hit('complete', { merchant_trans_id: c5, click_trans_id: '5001', merchant_prepare_id: String(p7.merchant_prepare_id) })).error, 0);
+  assert.deepEqual(await state(c5), ['cancelled', null]);
+  const due = (await alerts(c5))[0];
+  assert.equal(due.status, 'refund_due');
+  assert.equal((await call(S, `/api/admin/click/${due.id}/refunded`, { method: 'POST' })).status, 403);
+  assert.equal((await call(S, `/api/admin/click/${due.id}/refunded`, { method: 'POST', headers: adm })).status, 200);
+  assert.deepEqual(await alerts(c5), []);
+  assert.equal((await call(S, `/api/admin/click/${p6.merchant_prepare_id}/refunded`, { method: 'POST', headers: adm })).status, 409);
+  dbc.close();
+});
+
 test('дорожная карта: отмена заказа, возврат к оплате, возврат денег админом, test_mode по разрешению', async () => {
   const crypto = require('node:crypto');
   const { createClient } = require('@libsql/client');

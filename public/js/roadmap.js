@@ -147,6 +147,8 @@ async function buy(method, btns, err) {
     location.href = u;
     return;
   }
+  const payUrl = https(d.pay && d.pay.url);
+  if (payUrl) { location.href = payUrl; return; }   // Click с автоматическим подтверждением: сразу на страницу оплаты
   if (d.order) {
     // реквизиты Click теперь отдаёт сервер в списке заказов — берём оттуда
     const ok = await loadOrders();
@@ -190,6 +192,9 @@ function cancelBox(o, msg) {
 
 function pendingCard(o, big) {
   const pay = o.method === 'click' && o.pay ? o.pay : null;
+  // ссылка, по которой оплата подтверждается сама (Lemon или Click); без неё у Click — ручной перевод по реквизитам
+  const payUrl = https(o.method === 'lemon' ? o.checkout_url : pay && pay.url);
+  const manual = o.method === 'click' && !payUrl;
   const msg = h('p', { class: 'note', role: 'status', style: 'margin-top:10px' });
   const check = h('button', { type: 'button', class: 'btn btn-ghost', text: X('Проверить', 'Check', 'Tekşiriş'), onclick: async () => {
     check.disabled = true;
@@ -199,7 +204,8 @@ function pendingCard(o, big) {
     const cur = S.orders.find(x => x.id === o.id);
     if (cur && cur.status === 'paid') { toast(X('Оплата подтверждена', 'Payment confirmed', 'Tölov tasdiqlandi')); renderHome(); }
     else if (cur && cur.status === 'cancelled') { renderHome(); }
-    else msg.textContent = X('Оплата пока не подтверждена. Обычно это занимает до одного дня.', 'Payment is not confirmed yet. It usually takes up to a day.', 'Tölov hali tasdiqlanmadi. Odatda bir kungaça vaqt oladi.');
+    else msg.textContent = manual ? X('Оплата пока не подтверждена. Обычно это занимает до одного дня.', 'Payment is not confirmed yet. It usually takes up to a day.', 'Tölov hali tasdiqlanmadi. Odatda bir kungaça vaqt oladi.')
+      : X('Оплата пока не подтверждена. Если вы уже заплатили, подождите минуту и проверьте ещё раз.', 'Payment is not confirmed yet. If you have already paid, wait a minute and check again.', 'Tölov hali tasdiqlanmadi. Agar tölagan bölsangiz, bir daqiqa kutib, yana tekşiring.');
   } });
   const info = pay && pay.info ? (https(pay.info)
     ? h('p', {}, h('a', { class: 'btn btn-gold', href: https(pay.info), target: '_blank', rel: 'noopener noreferrer', text: X('Открыть страницу оплаты', 'Open the payment page', 'Tölov sahifasini oçiş') + ' ↗' }))
@@ -207,7 +213,7 @@ function pendingCard(o, big) {
   const amount = o.method === 'click' ? (pay ? pay.amount_uzs : o.amount) : null;
   return h('div', { class: 'card rm-pay' + (big ? ' rm-pay-big' : '') },
     h('h2', { class: 'rm-h', text: X('Ждём подтверждения оплаты', 'Waiting for payment confirmation', 'Tölov tasdiqlanişi kutilmoqda') }),
-    o.method === 'click' ? h('div', {},
+    manual ? h('div', {},
       amount ? h('p', { class: 'rm-sum' }, X('Сумма: ', 'Amount: ', 'Summa: '), h('b', { text: money(amount) + ' ' + t('sum') })) : null,
       info ? h('p', { class: 'note', style: 'margin:0 0 6px', text: X('Куда платить (карта или ссылка):', 'Where to pay (card or link):', 'Qayerga tölaş (karta yoki havola):') }) : h('p', { class: 'note', text: X('Реквизиты сейчас не получены. Обновите страницу или напишите нам.', 'The payment details are not available right now. Reload the page or contact us.', 'Rekvizitlar hozir olinmadi. Sahifani yangilang yoki bizga yozing.') }),
       info,
@@ -216,9 +222,10 @@ function pendingCard(o, big) {
       h('p', { class: 'note', text: X('После проверки оплаты (обычно в течение дня) здесь откроется форма.', 'After the payment is checked (usually within a day) the form will open here.', 'Tölov tekşirilgaç (odatda bir kun içida) bu yerda forma oçiladi.') }))
     : h('div', {},
       h('p', { text: X('Платёжная система подтвердит оплату автоматически — обычно за минуту.', 'The payment system will confirm it automatically — usually within a minute.', 'Tölov tizimi tölovni avtomatik tasdiqlaydi — odatda bir daqiqada.') }),
+      amount ? h('p', { class: 'rm-sum' }, X('Сумма: ', 'Amount: ', 'Summa: '), h('b', { text: money(amount) + ' ' + t('sum') })) : null,
       h('p', { class: 'note', text: X('Код заказа: ', 'Order code: ', 'Buyurtma kodi: ') + o.code })),
     h('div', { class: 'rm-acts' },
-      o.method === 'lemon' && https(o.checkout_url) ? h('a', { class: 'btn btn-gold', href: https(o.checkout_url), text: X('Вернуться к оплате', 'Back to payment', 'Tölovga qaytiş') + ' →' }) : null,
+      payUrl ? h('a', { class: 'btn btn-gold', href: payUrl, text: X('Вернуться к оплате', 'Back to payment', 'Tölovga qaytiş') + ' →' }) : null,
       check),
     msg, cancelBox(o, msg));
 }
@@ -265,7 +272,7 @@ function renderHome() {
   gsap.from('.page-head > *, .card', { y: 24, opacity: 0, stagger: .06, duration: .8, ease: 'expo.out' });
 }
 
-// после возврата с Lemon: раз в 5 секунд, до 2 минут
+// после возврата с Lemon или Click: раз в 5 секунд, до 2 минут
 function startPoll(o) {
   if (o.status !== 'pending') return;
   if (!S.pollUntil) S.pollUntil = Date.now() + 120000;

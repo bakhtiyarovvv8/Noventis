@@ -159,6 +159,18 @@ const ready = db.batch([
   'CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id, created_at)',
   'CREATE INDEX IF NOT EXISTS orders_status ON orders(status, created_at)',
   'CREATE INDEX IF NOT EXISTS orders_paid ON orders(status, paid_at)',
+  // платежи Click (SHOP API): id строки = merchant_prepare_id; status: prepared | confirmed | cancelled |
+  // refund_due (деньги списаны, а услугу выдать нельзя: заказ уже оплачен другим платежом, возвращён или аккаунт удалён) → refunded (вернули вручную)
+  `CREATE TABLE IF NOT EXISTS click_trans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    click_trans_id TEXT NOT NULL UNIQUE,
+    paydoc_id TEXT,
+    order_id INTEGER NOT NULL REFERENCES orders(id),
+    status TEXT NOT NULL DEFAULT 'prepared',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT
+  )`,
+  'CREATE INDEX IF NOT EXISTS click_trans_order ON click_trans(order_id, status)',
   // сохранённый план: input и plan — JSON; progress — JSON-объект {"<id задачи>": true}; один заказ = один план
   `CREATE TABLE IF NOT EXISTS roadmaps (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -663,8 +675,20 @@ const PRICE_UZS = posNum(process.env.ROADMAP_PRICE_UZS, 60000);
 const env = k => (process.env[k] || '').trim();
 const LEMON_READY = !!(env('LEMON_API_KEY') && env('LEMON_STORE_ID') && env('LEMON_VARIANT_ID') && env('LEMON_WEBHOOK_SECRET'));
 const CLICK_PAY_INFO = env('CLICK_PAY_INFO');
+// Click SHOP API (docs.click.uz/shop-api): ключи из кабинета Click после договора. Заданы все три — оплата автоматическая,
+// иначе работает ручной перевод по CLICK_PAY_INFO (если задан).
+const CLICK_READY = !!(env('CLICK_MERCHANT_ID') && env('CLICK_SERVICE_ID') && env('CLICK_SECRET_KEY'));
 const SITE_URL = (env('SITE_URL') || 'https://noventis.pages.dev').replace(/\/+$/, '');
-const roadmapMethods = () => [...(LEMON_READY ? ['lemon'] : []), ...(CLICK_PAY_INFO ? ['click'] : [])];
+const roadmapMethods = () => [...(LEMON_READY ? ['lemon'] : []), ...(CLICK_READY || CLICK_PAY_INFO ? ['click'] : [])];
+// данные для оплаты заказа Click: url — страница оплаты Click (автоматически), info — реквизиты для ручного перевода
+const clickPay = o => {
+  const pay = { amount_uzs: Number(o.amount), info: CLICK_READY ? '' : CLICK_PAY_INFO, comment: o.code };
+  if (CLICK_READY) {
+    pay.url = 'https://my.click.uz/services/pay/?' + new URLSearchParams({ service_id: env('CLICK_SERVICE_ID'), merchant_id: env('CLICK_MERCHANT_ID'),
+      amount: Number(o.amount).toFixed(2), transaction_param: o.code, return_url: `${SITE_URL}/roadmap?order=${o.code}` });
+  }
+  return pay;
+};
 // без похожих символов: нет 0/O, 1/I/L
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ORDER_CODE_RE = /^NV-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/;
@@ -702,6 +726,74 @@ function readRaw(req, maxBytes) {
     req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
+}
+
+// Запрос Click SHOP API: Prepare (action 0) — можно ли платить, Complete (action 1) — деньги списаны (error 0) или платёж сорвался (error < 0).
+// b — поля формы, wantAction — чего ждём по адресу. Возвращает тело ответа Click; коды ошибок — docs.click.uz/shop-api/errors.
+const CLICK_NOTES = { 0: 'Success', '-1': 'SIGN CHECK FAILED!', '-2': 'Incorrect parameter amount', '-3': 'Action not found', '-4': 'Already paid',
+  '-5': 'User does not exist', '-6': 'Transaction does not exist', '-8': 'Error in request from click', '-9': 'Transaction cancelled' };
+async function handleClick(b, wantAction) {
+  const f = k => b.get(k) || '';
+  const out = (error, extra) => ({ click_trans_id: /^\d{1,15}$/.test(f('click_trans_id')) ? Number(f('click_trans_id')) : f('click_trans_id').slice(0, 30),
+    merchant_trans_id: f('merchant_trans_id').slice(0, 64), ...extra, error, error_note: CLICK_NOTES[error] });
+  const action = f('action');
+  // подпись считаем по сырым строкам, как их прислал Click; merchant_prepare_id входит в неё только у Complete
+  const sign = crypto.createHash('md5').update(f('click_trans_id') + f('service_id') + env('CLICK_SECRET_KEY') + f('merchant_trans_id')
+    + (action === '1' ? f('merchant_prepare_id') : '') + f('amount') + action + f('sign_time')).digest('hex');
+  if (!safeEqual(f('sign_string').toLowerCase(), sign)) return out(-1);
+  if (action !== wantAction) return out(-3);
+  // error в подпись не входит: успех — только явный 0, срыв — отрицательное число, остальное не принимаем
+  const tid = f('click_trans_id'), cerr = /^(0|-\d{1,9})$/.test(f('error')) ? Number(f('error')) : NaN;
+  if (!/^\d{1,20}$/.test(tid) || f('service_id') !== env('CLICK_SERVICE_ID') || Number.isNaN(cerr)) return out(-8);
+  const code = f('merchant_trans_id');
+  const order = ORDER_CODE_RE.test(code) ? await one(`SELECT * FROM orders WHERE code = ? AND method = 'click'`, code) : null;
+  if (!order) return out(-5);
+  const sum = f('amount') === '' ? NaN : Number(f('amount'));
+  if (!(Math.abs(sum - Number(order.amount)) < 0.01)) return out(-2);
+  let tr = await one('SELECT * FROM click_trans WHERE click_trans_id = ?', tid);
+  if (tr && Number(tr.order_id) !== Number(order.id)) return out(-6);
+
+  if (action === '0') {
+    if (cerr < 0) return out(-9);
+    if (tr && tr.status !== 'prepared') return out(tr.status === 'cancelled' ? -9 : -4);
+    if (order.status === 'paid') return out(-4);
+    if (order.status !== 'pending') return out(-9);
+    if (!tr) {
+      await run('INSERT INTO click_trans (click_trans_id, paydoc_id, order_id) VALUES (?, ?, ?) ON CONFLICT(click_trans_id) DO NOTHING',
+        tid, f('click_paydoc_id').slice(0, 30) || null, order.id);
+      tr = await one('SELECT * FROM click_trans WHERE click_trans_id = ?', tid);
+    }
+    return out(0, { merchant_prepare_id: Number(tr.id) });
+  }
+
+  if (!tr || f('merchant_prepare_id') !== String(tr.id)) return out(-6);
+  const done = { merchant_confirm_id: Number(tr.id) };
+  if (cerr < 0) {
+    // платёж сорвался: заказ остаётся ждать оплаты; если этим платежом он уже был оплачен — оплата аннулирована
+    await db.batch([
+      { sql: `UPDATE orders SET status = 'refunded' WHERE id = ? AND status = 'paid' AND provider_ref = ?
+          AND EXISTS (SELECT 1 FROM click_trans WHERE id = ? AND status = 'confirmed')`, args: [order.id, tid, tr.id] },
+      { sql: `UPDATE click_trans SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?`, args: [tr.id] },
+    ], 'write');
+    return out(-9);
+  }
+  if (tr.status === 'cancelled') return out(-9);
+  if (tr.status !== 'prepared') return out(-4, done);
+  // деньги уже списаны: отменённый тем временем заказ тоже оплачиваем, а подтверждённый админом вручную связываем с этим платежом.
+  // Заказ удалённого аккаунта не оплачиваем — карту получить некому. Одна транзакция — повторный запрос второй раз не засчитается
+  const rs = await db.batch([
+    { sql: `UPDATE orders SET status = 'paid', paid_at = COALESCE(paid_at, datetime('now')), provider_ref = ? WHERE id = ?
+        AND (status IN ('pending', 'cancelled') OR (status = 'paid' AND provider_ref = 'manual'))
+        AND user_id NOT IN (SELECT id FROM users WHERE email = ?)
+        AND EXISTS (SELECT 1 FROM click_trans WHERE id = ? AND status = 'prepared')`, args: [tid, order.id, DELETED_EMAIL, tr.id] },
+    { sql: `UPDATE click_trans SET updated_at = datetime('now'),
+        status = CASE WHEN EXISTS (SELECT 1 FROM orders WHERE id = ? AND status = 'paid' AND provider_ref = ?) THEN 'confirmed' ELSE 'refund_due' END
+        WHERE id = ? AND status = 'prepared'`, args: [order.id, tid, tr.id] },
+  ], 'write');
+  if (!rs[1].rowsAffected) return out(-4, done);
+  // услугу выдать нельзя: по правилам Click после списания отвечаем «успешно», деньги возвращаем вручную (видно в админке)
+  if (!rs[0].rowsAffected) console.error(`Click: лишняя оплата заказа ${code}, click_trans_id ${tid} — нужен ручной возврат`);
+  return out(0, done);
 }
 
 // Событие Lemon Squeezy (подпись уже проверена). Всегда отвечаем 200 на понятные, но нерелевантные события, чтобы Lemon не повторял.
@@ -920,8 +1012,9 @@ async function api(req, res, url) {
   const ip = clientIp(req);
 
   // Защита от CSRF (в т.ч. «вход в чужой аккаунт»): изменяющий запрос — либо JSON (чужой сайт не может послать JSON без CORS-проверки),
-  // либо с Origin нашего сайта. Исключения: вебхук Lemon (подпись) и маяки /api/visit, /api/track (text/plain через sendBeacon).
-  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && route !== 'POST /api/lemon/webhook' && route !== 'POST /api/visit' && route !== 'POST /api/track') {
+  // либо с Origin нашего сайта. Исключения: запросы Click и вебхук Lemon (подпись) и маяки /api/visit, /api/track (text/plain через sendBeacon).
+  const clickHook = { 'POST /api/click/prepare': '0', 'POST /api/click/complete': '1' }[route];
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !clickHook && route !== 'POST /api/lemon/webhook' && route !== 'POST /api/visit' && route !== 'POST /api/track') {
     const ct = str(req.headers['content-type']).split(';')[0].trim().toLowerCase();
     if (ct !== 'application/json') {
       let okOrigin = false;
@@ -953,6 +1046,17 @@ async function api(req, res, url) {
     try { ev = JSON.parse(raw.toString('utf8')); } catch { return json(res, 400, { error: 'bad_json' }); }
     if (!isPlainObject(ev)) return json(res, 400, { error: 'bad_json' });
     return json(res, 200, await handleLemonEvent(ev, str(req.headers['x-event-name'])));
+  }
+
+  // Click SHOP API: без входа, защита — подпись MD5 с секретом (sign_string). Форма urlencoded до 10 КБ, ответ всегда 200 с кодом Click.
+  // Лимит считает только неверные подписи: настоящие платежи Click идут с нескольких адресов и ограничиваться не должны.
+  if (clickHook) {
+    if (!CLICK_READY) return json(res, 503, { error: 'click_disabled' });
+    const bad = apiHits.get(ip + '|click');
+    if (bad && bad.n > 60 && Date.now() - bad.t <= WINDOW) return json(res, 429, { error: 'too_many' });
+    const r = await handleClick(new URLSearchParams((await readRaw(req, 10_000)).toString('utf8')), clickHook);
+    if (r.error === -1) overLimit(apiHits, ip + '|click', 60);
+    return json(res, 200, r);
   }
 
   if (overLimit(apiHits, ip, 300)) return json(res, 429, { error: 'too_many' });
@@ -1225,8 +1329,22 @@ async function api(req, res, url) {
       const total = await one(`SELECT COUNT(*) AS c FROM orders o ${w}`, ...a);
       const rows = await all(`SELECT o.*, u.email, u.name AS user_name FROM orders o JOIN users u ON u.id = o.user_id ${w}
         ORDER BY o.id DESC LIMIT ? OFFSET ?`, ...a, limit, offset);
+      // платежи Click, требующие внимания: вернуть деньги (refund_due) или завис без ответа дольше 10 минут (prepared)
+      const ids = rows.map(o => Number(o.id));
+      const alerts = ids.length ? await all(`SELECT id, click_trans_id, order_id, status FROM click_trans WHERE order_id IN (${ids.map(() => '?').join(',')})
+        AND (status = 'refund_due' OR (status = 'prepared' AND created_at < datetime('now', '-10 minutes')))`, ...ids) : [];
       return json(res, 200, { total: Number(total.c), limit, offset,
-        orders: rows.map(o => ({ ...orderOut(o), user_id: Number(o.user_id), email: o.email, user_name: o.user_name, provider_ref: o.provider_ref || null })) });
+        orders: rows.map(o => ({ ...orderOut(o), user_id: Number(o.user_id), email: o.email, user_name: o.user_name, provider_ref: o.provider_ref || null,
+          click: alerts.filter(c => Number(c.order_id) === Number(o.id) && (c.status === 'refund_due' || o.status !== 'paid'))
+            .map(c => ({ id: Number(c.id), trans: c.click_trans_id, status: c.status })) })) });
+    }
+    // деньги за лишний платёж Click вернули — снять пометку
+    const ck = url.pathname.match(/^\/api\/admin\/click\/(\d{1,12})\/refunded$/);
+    if (ck && req.method === 'POST') {
+      const r = await run(`UPDATE click_trans SET status = 'refunded', updated_at = datetime('now') WHERE id = ? AND status = 'refund_due'`, Number(ck[1]));
+      if (r.rowsAffected) return json(res, 200, { ok: true });
+      const c = await one('SELECT status FROM click_trans WHERE id = ?', Number(ck[1]));
+      return !c ? json(res, 404, { error: 'not_found' }) : c.status === 'refunded' ? json(res, 200, { ok: true }) : json(res, 409, { error: 'bad_state', status: c.status });
     }
     const om = url.pathname.match(/^\/api\/admin\/orders\/(\d{1,12})$/);
     if (om && req.method === 'PATCH') {
@@ -1590,6 +1708,8 @@ async function api(req, res, url) {
     const id = user.id, a = [id];
     await db.batch([
       { sql: `INSERT OR IGNORE INTO users (name, email, pass_hash, salt) VALUES ('Deleted account', ?, '', '')`, args: [DELETED_EMAIL] },
+      // неоплаченные заказы отменяем: платить по ним больше некому
+      { sql: `UPDATE orders SET status = 'cancelled' WHERE user_id = ? AND status = 'pending'`, args: a },
       { sql: 'UPDATE orders SET user_id = (SELECT id FROM users WHERE email = ?) WHERE user_id = ?', args: [DELETED_EMAIL, id] },
       // карта обезличивается: остаётся только строка с id, датой и привязкой к заказу (для учёта)
       { sql: `UPDATE roadmaps SET user_id = (SELECT id FROM users WHERE email = ?), input = '{}', plan = '{}', progress = '{}' WHERE user_id = ?`, args: [DELETED_EMAIL, id] },
@@ -1693,7 +1813,7 @@ async function api(req, res, url) {
     }
     if (!order) throw new Error('order_code_failed');
     if (method === 'click') {
-      return json(res, 201, { order: orderOut(order), pay: { amount_uzs: PRICE_UZS, info: CLICK_PAY_INFO, comment: order.code } });
+      return json(res, 201, { order: orderOut(order), pay: clickPay(order) });
     }
     try {
       const checkoutUrl = await createLemonCheckout(order.code);
@@ -1711,7 +1831,7 @@ async function api(req, res, url) {
     // для неоплаченных — данные для возврата к оплате
     return json(res, 200, { orders: rows.map(o => {
       const out = orderOut(o);
-      if (o.status === 'pending' && o.method === 'click') out.pay = { amount_uzs: PRICE_UZS, info: CLICK_PAY_INFO, comment: o.code };
+      if (o.status === 'pending' && o.method === 'click') out.pay = clickPay(o);
       if (o.status === 'pending' && o.method === 'lemon' && o.checkout_url) out.checkout_url = o.checkout_url;
       return out;
     }) });
