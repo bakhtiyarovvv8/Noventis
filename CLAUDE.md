@@ -27,12 +27,13 @@
 | `noventis-reviewer` | только проверка и отчёт, ничего не правит |
 | `noventis-observer` | смотритель: галлюцинации (выдуманные данные, цифры, файлы) и нагрузка (вес страниц, запросы к БД, лимиты); ничего не правит |
 | `noventis-security` | кибербез: пентест и аудит (вход, сессии, CSRF, IDOR, инъекции, заголовки, лимиты, утечки, прокси, вебхуки); только отчёт, ничего не правит |
+| `noventis-lawyer` | юрист: персональные данные (Узбекистан), дети и согласие родителей, /privacy, /terms, /delete-data, cookie, обещания в рекламе, заявки и передача центрам, авторские права, требования Google и OpenAI; только отчёт, ничего не правит, не заменяет настоящего юриста |
 | `noventis-insta` | Instagram Noventis: фидбэк по постам и рилсам, ничего не публикует |
 
 Скилл `/noventis` (`.claude/skills/noventis/`) — вернуться в тему: читает этот файл, `docs/now.md`, журнал, git. Установка на Mac — `docs/setup-mac.md`.
 Скилл `/parent-psy` (`.claude/skills/parent-psy/`) — психологическая проверка теста для родителей (`parent-psy.js`, `parent-psy-ui.js`, тексты `adaptive-parent.js`): вопросы, шкалы, подсчёт, тон советов; `node .claude/skills/parent-psy/check.js` прогоняет портреты ребёнка. Запускать после правок этих файлов.
 
-Порядок: data и psychologist → backend → frontend → reviewer + observer (параллельно). Находки ревьюера и смотрителя чинит агент той зоны.
+Порядок: data и psychologist → backend → frontend → reviewer + observer + lawyer (параллельно; юрист — по `git diff`, база законов `docs/legal/`). Находки ревьюера и смотрителя чинит агент той зоны.
 
 ## Общие правила
 - Код только через Write/Edit (Bash портит обратные слэши, `$` ломает `String.replace`).
