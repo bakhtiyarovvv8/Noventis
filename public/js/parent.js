@@ -179,7 +179,7 @@ function renderSolo() {
         <div class="pc-link-btns">${navigator.share ? `<button type="button" class="btn btn-gold" data-pair-share>${T3('Поделиться', 'Share', 'Ulaşiş')} ↗</button>` : ''}
         <button type="button" class="btn ${navigator.share ? 'btn-ghost' : 'btn-gold'}" data-pair-copy>${T3('Скопировать ссылку', 'Copy link', 'Havolani nusxalaş')}</button></div></div></article>
     <div class="result-actions"><a class="btn btn-gold" href="/start?field=${top[0].id}${top.length > 1 ? '&alt=' + top.slice(1).map(f => f.id).join(',') : ''}">${T3('Посмотреть вузы по этим направлениям', 'See universities for these fields', 'Bu yönalişlar böyiça oliygohlarni köriş')} →</a>
-      <a class="btn btn-ghost" href="/parent">${t('retake')}</a></div>`;
+      <a class="btn btn-ghost" href="/parent">${t('retake')}</a></div>${proHtml()}`;
   const box = app.querySelector('.pc-invite');
   box.querySelector('[data-pair-copy]').onclick = () => PairKit.copyLink(location.origin + '/test');
   const sh = box.querySelector('[data-pair-share]'); if (sh) sh.onclick = () => PairKit.shareLink(location.origin + '/test', text);
@@ -223,7 +223,7 @@ async function openPair(afterAnswer) {
 
 function renderCompare() {
   view = 'compare';
-  app.innerHTML = PairKit.compareHtml(pairData) + `<div class="result-actions"><a class="btn btn-ghost" href="/test">${T3('Тест для ребёнка', 'Test for the child', 'Farzand uçun test')}</a><a class="btn btn-ghost" href="/parent">${PU('soloTitle')}</a></div>`;
+  app.innerHTML = PairKit.compareHtml(pairData) + `<div class="result-actions"><a class="btn btn-ghost" href="/test">${T3('Тест для ребёнка', 'Test for the child', 'Farzand uçun test')}</a><a class="btn btn-ghost" href="/parent">${PU('soloTitle')}</a></div>${proHtml()}`;
   gsap.from('.result-head > *, .card', { y: 40, opacity: 0, stagger: .08, duration: 1, ease: 'expo.out' });
   PairKit.animate(app);
 }

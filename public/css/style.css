@@ -114,6 +114,7 @@ html.lite .nav.scrolled { background: rgba(6, 7, 11, .94); backdrop-filter: none
 /* вошедшему на узком ноутбуке кнопка кабинета — только кружок с буквой (у админа рядом ещё «Админка») */
 @media (min-width: 1001px) and (max-width: 1200px) { .nav-auth [data-i18n="nav_profile"] { display: none; } .nav-auth .btn { padding: 0 10px; } .nav-auth:has(.nav-admin) { gap: 6px; } }
 @media (min-width: 1001px) and (max-width: 1100px) { .nav-links { gap: 9px; font-size: 12px; } .nav .container { gap: 10px; } .nav-right { gap: 8px; } }
+@media (min-width: 1001px) and (max-width: 1040px) { .nav-links { gap: 5px; } }
 
 /* hero */
 .hero { position: relative; height: 100svh; min-height: 640px; overflow: hidden; display: flex; align-items: flex-end; }
@@ -733,7 +734,7 @@ input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border: 0; bord
   @page { margin: 14mm; }
   html, body { background: #fff !important; color: var(--ink); }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .nav, .test-bg, .result-actions, .heart, .toast, .note a { display: none !important; }
+  .nav, .test-bg, .result-actions, .pro-box, .heart, .toast, .note a { display: none !important; }
   body::after { display: none !important; }
   .test-wrap { padding: 0; width: 100%; }
   .print-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--gold); padding-bottom: 10px; margin-bottom: 24px; font-size: 12px; color: var(--ink-3); }
@@ -864,6 +865,20 @@ p.st-err:empty, small.st-err:empty { display: none; }
   .nav .container:has(.nav-admin) .wordmark { font-size: 15px; }
   .nav .container:has(.nav-admin) { gap: 6px; }
 }
+
+/* ---------- блок «Перейти на Pro»: низ главной и результаты тестов ---------- */
+.pro-sec { padding: clamp(50px, 7vw, 100px) 0; }
+.user-home .pro-sec { padding-top: 0; }
+.pro-box { max-width: 760px; margin: 44px auto 0; padding: clamp(26px, 4vw, 48px); border-radius: var(--radius); border: 1px solid rgba(226,189,127,.5); background: linear-gradient(160deg, rgba(226,189,127,.13), rgba(12,14,21,.9) 55%); }
+.pro-sec .pro-box { margin-top: 0; }
+.pro-box h2 { font-size: clamp(28px, 4vw, 46px); margin: 16px 0 14px; }
+.pro-lead { color: var(--ink-2); margin: 0 0 14px; }
+.pro-box ul { list-style: none; margin: 0 0 28px; padding: 0; }
+.pro-box li { position: relative; padding: 7px 0 7px 30px; }
+.pro-box li::before { content: '✓'; position: absolute; left: 0; color: var(--gold); font-weight: 800; }
+.pro-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 20px 0 0; }
+.pro-price b { font-family: var(--display); font-weight: 500; font-size: 40px; color: var(--gold-2); }
+.pro-price span { color: var(--ink-3); font-size: 14px; }
 
 /* ---------- дорожная карта (/roadmap) и заказы в админке ---------- */
 .rm-h { font-size: clamp(19px, 2.2vw, 26px); margin: 0 0 14px; }

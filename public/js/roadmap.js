@@ -97,22 +97,17 @@ function copyBtn(value, label) {
   } });
 }
 const loginBox = () => setView(
-  head(X('Дорожная карта', 'Roadmap', 'Yöl xaritasi'), X('Персональный план поступления за границу: требования, гранты, что подтянуть и этапы по неделям.', 'A personal plan for studying abroad: requirements, grants, what to improve and week-by-week stages.', 'Çet elda öqiş uçun şaxsiy reja: talablar, grantlar, nimani yaxşilaş va haftalik bosqiçlar.')),
-  h('div', { class: 'card' }, h('p', { text: X('Войдите, чтобы купить и сохранить свою карту.', 'Log in to buy and save your map.', 'Xaritani sotib oliş va saqlaş uçun kiring.') }),
+  head('Noventis Pro', X('Персональный план поступления за границу: требования, гранты, что подтянуть и этапы по неделям.', 'A personal plan for studying abroad: requirements, grants, what to improve and week-by-week stages.', 'Çet elda öqiş uçun şaxsiy reja: talablar, grantlar, nimani yaxşilaş va haftalik bosqiçlar.')),
+  h('div', { class: 'card rm-buy' }, h('h2', { class: 'rm-h', text: X('Что входит в Pro', 'What Pro includes', 'Pro ga nimalar kiradi') }),
+    h('ul', { class: 'rm-list' }, proItems().map(x => h('li', { text: x }))),
+    h('p', { class: 'rm-price' }, h('b', { text: '$' + PRO_PRICE.usd }), h('span', { text: ' · ' + X('за одну карту', 'per map', 'bitta xarita uçun') })),
+    h('p', { text: X('Войдите, чтобы перейти на Pro: карта сохранится в кабинете.', 'Log in to go Pro: the map is saved in your dashboard.', 'Pro ga ötiş uçun kiring: xarita kabinetda saqlanadi.') }),
     h('div', { class: 'more-row', style: 'justify-content:flex-start' }, h('a', { class: 'btn btn-gold', href: '/auth?next=/roadmap', text: X('Войдите', 'Log in', 'Kiring') + ' →' }))));
 
 // ---------- главная: покупка / оплата / форма / мои карты ----------
-const INCLUDED = () => [
-  X('Требования по каждой стране: что у вас уже есть (✓), чего не хватает (✗) и что уточнить (?)', 'Requirements per country: what you already have (✓), what is missing (✗) and what to check (?)', 'Har bir davlat talablari: sizda nima bor (✓), nima yetişmaydi (✗) va nimani aniqlaş kerak (?)'),
-  X('Гранты: на какие вы проходите, на какие нет и почему, ближайшие сроки', 'Grants: which ones you qualify for, which not and why, nearest deadlines', 'Grantlar: qaysilariga mos kelasiz, qaysilariga yöq va nega, yaqin muddatlar'),
-  X('Что подтянуть: от вашего уровня до нужного, часы и недели', 'What to improve: from your level to the required one, hours and weeks', 'Nimani yaxşilaş: darajangizdan kerakligigaça, soat va haftalar'),
-  X('Этапы по неделям с датами и задачами, которые можно отмечать', 'Week-by-week stages with dates and tasks you can tick off', 'Sana va belgilanadigan vazifalar bilan haftalik bosqiçlar'),
-  X('Виза: документы, сроки, подтверждение средств', 'Visa: documents, timing, proof of funds', 'Viza: hujjatlar, muddatlar, mablağ tasdiği'),
-];
-
 function buyBlock() {
   const pr = S.price;
-  const items = h('ul', { class: 'rm-list' }, INCLUDED().map(x => h('li', { text: x })));
+  const items = h('ul', { class: 'rm-list' }, proItems().map(x => h('li', { text: x })));
   let body;
   if (!pr) body = h('p', { class: 'note', text: X('Не удалось загрузить цену. Обновите страницу.', 'Could not load the price. Reload the page.', 'Narxni yuklab bölmadi. Sahifani yangilang.') });
   else if (!pr.methods || !pr.methods.length) body = h('p', { class: 'rm-soon', text: X('Оплата скоро появится.', 'Payment is coming soon.', 'Tölov tez orada paydo böladi.') });
@@ -126,8 +121,8 @@ function buyBlock() {
     body = h('div', {}, h('div', { class: 'rm-buy-row' }, btns), err);
   }
   return h('div', { class: 'card rm-buy' },
-    h('h2', { class: 'rm-h', text: X('Что входит в карту', 'What the map includes', 'Xaritaga nimalar kiradi') }), items,
-    pr ? h('p', { class: 'rm-price' }, h('b', { text: '$' + pr.usd }), h('span', { text: ' ≈ ' + money(pr.uzs) + ' ' + t('sum') + ' · ' + X('за одну карту', 'per map', 'bitta xarita uçun') })) : null,
+    h('h2', { class: 'rm-h', text: X('Что входит в Pro', 'What Pro includes', 'Pro ga nimalar kiradi') }), items,
+    pr ? h('p', { class: 'rm-price' }, h('b', { text: '$' + PRO_PRICE.usd }), h('span', { text: ' · ' + X('за одну карту', 'per map', 'bitta xarita uçun') })) : null,
     h('p', { class: 'note', style: 'margin-top:0', text: X('Сначала оплата, потом форма с вашими данными. Карта сохраняется в кабинете навсегда. Один заказ — одна карта.', 'Payment first, then the form with your data. The map is kept in your dashboard for good. One order — one map.', 'Avval tölov, keyin maʼlumotlar formasi. Xarita kabinetda doimiy saqlanadi. Bitta buyurtma — bitta xarita.') }),
     body);
 }
@@ -248,7 +243,7 @@ function renderHome() {
   clearPoll();
   const free = freePaid();
   const focusOrder = S.focus ? S.orders.find(o => o.code === S.focus) : null;
-  const nodes = [head(X('Дорожная карта', 'Roadmap', 'Yöl xaritasi'),
+  const nodes = [head('Noventis Pro',
     X('Персональный план поступления: требования по странам, гранты, что подтянуть и этапы по неделям.', 'A personal admission plan: requirements per country, grants, what to improve and week-by-week stages.', 'Şaxsiy qabul rejasi: davlatlar talablari, grantlar, nimani yaxşilaş va haftalik bosqiçlar.'))];
 
   if (focusOrder && (focusOrder.used_at || focusOrder.roadmap_id) && focusOrder.roadmap_id) {

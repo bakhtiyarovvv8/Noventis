@@ -2,8 +2,8 @@
 
 // Скрытые разделы (с 2026-10-23: фокус только на вузах). Код и файлы остаются.
 // Чтобы вернуть раздел — убери его из списка. Ключи: тесты 'work', 'prep'; страницы 'plan', 'deadlines', 'careers', 'resources'.
-// 'roadmap' — платная дорожная карта скрыта до выкладки нового сервера на Render (убрать из списка — вернётся).
-const HIDDEN_SECTIONS = ['work', 'prep', 'plan', 'deadlines', 'careers', 'resources', 'roadmap'];
+// 'roadmap' (платная дорожная карта) открыта с 2026-12-18; чтобы снова скрыть — добавь в список.
+const HIDDEN_SECTIONS = ['work', 'prep', 'plan', 'deadlines', 'careers', 'resources'];
 const isHidden = id => HIDDEN_SECTIONS.includes(id);
 // Ссылки меню на скрытые страницы прячем сразу (CSS), без мигания; сами <a> в HTML остаются
 if (isHidden('roadmap')) {
@@ -218,7 +218,7 @@ const UI = {
   // навигация внутренних страниц и хаб инструментов
   nav_tools: L('Инструменты', 'Tools'), nav_unis: L('Вузы мира', 'World universities'), nav_start: L('Вузы для меня', 'My universities'),
   nav_parents: L('Для родителей', 'For parents'), nav_centers: L('Учебные центры', 'Learning centres'),
-  nav_compare: L('Сравнение', 'Compare'), nav_grades: L('Оценки', 'Grades'), nav_roadmap: L('Дорожная карта', 'Roadmap'),
+  nav_compare: L('Сравнение', 'Compare'), nav_grades: L('Оценки', 'Grades'), nav_roadmap: { ru: 'Pro', en: 'Pro', uz: 'Pro' },
   tools_title: L('Инструменты', 'Tools'),
   tools_lead: L('Всё, что помогает выбрать путь и поступить: от каталога вузов до калькуляторов шансов и стоимости.', 'Everything that helps you choose a path and get in: from the university catalogue to chances and cost calculators.'),
 
@@ -483,6 +483,30 @@ function visitRetry() {
 }
 // после отрисовки (не блокируем страницу); из bfcache (pageshow persisted) повторно не шлём
 if (document.readyState === 'complete') setTimeout(sendVisit, 0); else addEventListener('load', () => setTimeout(sendVisit, 0), { once: true });
+
+// ---------- Pro: платный пакет (страница /roadmap). Один список — для главной, результатов тестов и страницы оплаты ----------
+// Цена здесь — для показа; настоящую к оплате отдаёт сервер (ROADMAP_PRICE_USD, ROADMAP_PRICE_UZS). Меняешь там — поменяй и здесь.
+const PRO_PRICE = { usd: 4.99 };
+const proItems = () => [
+  { ru: 'Личная дорожная карта поступления — для выбранных стран', en: 'A personal admission roadmap for the countries you choose', uz: 'Tanlangan davlatlar uçun şaxsiy qabul yöl xaritasi' },
+  { ru: 'Требования по каждой стране: что уже есть, чего не хватает и что уточнить', en: 'Requirements per country: what you have, what is missing and what to check', uz: 'Har bir davlat talablari: nima bor, nima yetişmaydi va nimani aniqlaş kerak' },
+  { ru: 'Гранты: на какие можно подать, что проверить и ближайшие сроки', en: 'Grants: which ones you may apply for, what to check and the nearest deadlines', uz: 'Grantlar: qaysilariga topşiriş mumkin, nimani tekşiriş kerak va yaqin muddatlar' },
+  { ru: 'Что подтянуть: от текущего уровня до нужного, часы и недели', en: 'What to improve: from your current level to the required one, hours and weeks', uz: 'Nimani yaxşilaş: hozirgi darajadan kerakligigaça, soat va haftalar' },
+  { ru: 'Этапы по неделям с датами и задачами, которые можно отмечать', en: 'Week-by-week stages with dates and tasks to tick off', uz: 'Sana va belgilanadigan vazifalar bilan haftalik bosqiçlar' },
+  { ru: 'Виза: документы, сроки, подтверждение средств', en: 'Visa: documents, timing, proof of funds', uz: 'Viza: hujjatlar, muddatlar, mablağ tasdiği' },
+].map(x => tx(x));
+function proHtml() {
+  if (isHidden('roadmap')) return '';
+  const T = (ru, en, uz) => tx({ ru, en, uz });
+  return `<section class="pro-box" aria-label="Noventis Pro">
+    <span class="kicker">Noventis Pro</span>
+    <h2>${T('Перейти на Pro', 'Go Pro', 'Pro ga ötiş')}</h2>
+    <p class="pro-lead">${T('Что входит в пакет Pro:', 'What the Pro package includes:', 'Pro paketiga nimalar kiradi:')}</p>
+    <ul>${proItems().map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
+    <a class="btn btn-gold btn-lg" href="/roadmap"><span>${T('Перейти на Pro', 'Go Pro', 'Pro ga ötiş')}</span><span class="arrow">→</span></a>
+    <p class="pro-price"><b>$${PRO_PRICE.usd}</b><span>${T('разовая оплата, одна карта, не подписка', 'one-time payment, one roadmap, not a subscription', 'bir martalik tölov, bitta xarita, obuna emas')}</span></p>
+  </section>`;
+}
 
 // ---------- меню для телефона и планшета (≤1000px верхнее меню скрыто) ----------
 // Кнопка ☰ в шапке открывает лист со всеми разделами. Пункты — один список для всех страниц (скрытые разделы не показываем).

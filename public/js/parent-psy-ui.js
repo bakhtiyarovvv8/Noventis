@@ -159,7 +159,7 @@ function renderPsyResult() {
         <div class="pc-link-btns">${navigator.share ? `<button type="button" class="btn btn-gold" data-pair-share>${T3('Поделиться', 'Share', 'Ulaşiş')} ↗</button>` : ''}
         <button type="button" class="btn ${navigator.share ? 'btn-ghost' : 'btn-gold'}" data-pair-copy>${T3('Скопировать ссылку', 'Copy link', 'Havolani nusxalaş')}</button></div></div></article>
     <div class="result-actions"><a class="btn btn-gold" href="${startHref}">${T3('Посмотреть вузы', 'See universities', 'Oliygohlarni köriş')} <span class="arrow">→</span></a>
-      <button type="button" class="btn btn-ghost" id="psy-again">${t('retake')}</button></div>`;
+      <button type="button" class="btn btn-ghost" id="psy-again">${t('retake')}</button></div>${proHtml()}`;
   const box = app.querySelector('.pc-invite');
   box.querySelector('[data-pair-copy]').onclick = () => PairKit.copyLink(testUrl);
   const sh = box.querySelector('[data-pair-share]'); if (sh) sh.onclick = () => PairKit.shareLink(testUrl, shareText);

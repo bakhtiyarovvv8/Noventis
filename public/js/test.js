@@ -430,7 +430,7 @@ function renderResult() {
       <button class="btn btn-ghost" id="share">${t('share_btn')} ↗</button>
       ${current.category === 'prep' && current.id && !isHidden('plan') ?`<a class="btn btn-ghost" href="/plan?result=${current.id}">${t('pl_open')} →</a>` : ''}
       <a class="btn btn-ghost" href="/test?cat=${current.category}">${t('retake')}</a>
-      <a class="btn btn-ghost" href="/profile">${t('to_profile')}</a>${others}</div>`;
+      <a class="btn btn-ghost" href="/profile">${t('to_profile')}</a>${others}</div>${proHtml()}`;
   document.getElementById('pdf').onclick = () => { toast(t('pdf_hint')); setTimeout(() => print(), 600); };
   document.getElementById('share').onclick = shareCard;
   gsap.from('.result-head > *, .alert, .card', { y: 40, opacity: 0, stagger: .08, duration: 1, ease: 'expo.out' });
@@ -694,7 +694,7 @@ function renderAdaptiveResult() {
       <button class="btn btn-ghost" id="share">${t('share_btn')} ↗</button>
       <a class="btn btn-ghost" href="/test">${t('retake')}</a>
       <a class="btn btn-ghost" href="/profile">${t('to_profile')}</a>
-    </div>`;
+    </div>${proHtml()}`;
   document.getElementById('pdf').onclick = () => { toast(t('pdf_hint')); setTimeout(() => print(), 600); };
   document.getElementById('share').onclick = shareCard;
   gsap.from('.result-head > *, .card', { y: 40, opacity: 0, stagger: .08, duration: 1, ease: 'expo.out' });

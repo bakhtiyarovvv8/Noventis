@@ -39,11 +39,15 @@ function renderTracks() {
   // Пока вместо трёх карточек одна кнопка (карточки по CATEGORIES и isHidden() вернутся, если раскрыть 'work'/'prep')
   grid.style.display = 'flex';
   grid.style.justifyContent = 'center';
+  grid.style.alignItems = 'center';
   grid.style.flexWrap = 'wrap';
   grid.style.gap = '14px';
   grid.innerHTML = `<a href="/test" class="btn btn-gold btn-lg"><span>${t('start')}</span><span class="arrow">→</span></a>
     <a href="/start" class="btn btn-ghost"><span>${t('fav_find')}</span></a>`;
 }
+
+// --- блок «Перейти на Pro» в самом низу, под всей анимацией (виден и гостю, и вошедшему)
+function renderPro() { document.getElementById('pro-box').innerHTML = proHtml(); }
 
 // --- заголовок героя построчно; у вошедшего — приветствие «Начнём путь»
 function splitHero() {
@@ -170,6 +174,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // вошедший пользователь сразу видит три теста; пролёт и рассказ о сайте — только для гостей
   // Главная рисуется сразу, не ждём сервер. Вид (гость / вошедший) берём из подсказки в localStorage,
   // а настоящий ответ /api/me приходит в фоне; если подсказка не совпала — страница перезагружается один раз.
+  renderPro();
   let hint = false;
   try { hint = localStorage.getItem('kj_home_user') === '1'; } catch {}
   if (hint) {
@@ -204,6 +209,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 document.addEventListener('langchange', () => {
+  renderPro();
   renderTracks();
   document.querySelectorAll('#tracks-grid .reveal').forEach(el => gsap.set(el, { opacity: 1, y: 0 }));
   splitHero();
