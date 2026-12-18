@@ -486,7 +486,8 @@ if (document.readyState === 'complete') setTimeout(sendVisit, 0); else addEventL
 
 // ---------- Pro: платный пакет (страница /roadmap). Один список — для главной, результатов тестов и страницы оплаты ----------
 // Цена здесь — для показа; настоящую к оплате отдаёт сервер (ROADMAP_PRICE_USD, ROADMAP_PRICE_UZS). Меняешь там — поменяй и здесь.
-const PRO_PRICE = { usd: 4.99 };
+const PRO_PRICE = { uzs: 60000, usd: 4.99 };   // главная цена — в сумах (их списывает Click), доллары — справочно
+const proSum = uzs => Number(uzs).toLocaleString('ru-RU') + ' ' + t('sum');
 const proItems = () => [
   { ru: 'Личная дорожная карта поступления — для выбранных стран', en: 'A personal admission roadmap for the countries you choose', uz: 'Tanlangan davlatlar uçun şaxsiy qabul yöl xaritasi' },
   { ru: 'Требования по каждой стране: что уже есть, чего не хватает и что уточнить', en: 'Requirements per country: what you have, what is missing and what to check', uz: 'Har bir davlat talablari: nima bor, nima yetişmaydi va nimani aniqlaş kerak' },
@@ -504,7 +505,7 @@ function proHtml() {
     <p class="pro-lead">${T('Что входит в пакет Pro:', 'What the Pro package includes:', 'Pro paketiga nimalar kiradi:')}</p>
     <ul>${proItems().map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>
     <a class="btn btn-gold btn-lg" href="/roadmap"><span>${T('Перейти на Pro', 'Go Pro', 'Pro ga ötiş')}</span><span class="arrow">→</span></a>
-    <p class="pro-price"><b>$${PRO_PRICE.usd}</b><span>${T('разовая оплата, одна карта, не подписка', 'one-time payment, one roadmap, not a subscription', 'bir martalik tölov, bitta xarita, obuna emas')}</span></p>
+    <p class="pro-price"><b>${proSum(PRO_PRICE.uzs)}</b><span>≈ $${PRO_PRICE.usd} · ${T('разовая оплата, одна карта, не подписка', 'one-time payment, one roadmap, not a subscription', 'bir martalik tölov, bitta xarita, obuna emas')}</span></p>
   </section>`;
 }
 

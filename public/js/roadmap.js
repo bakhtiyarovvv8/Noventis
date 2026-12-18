@@ -100,7 +100,7 @@ const loginBox = () => setView(
   head('Noventis Pro', X('Персональный план поступления за границу: требования, гранты, что подтянуть и этапы по неделям.', 'A personal plan for studying abroad: requirements, grants, what to improve and week-by-week stages.', 'Çet elda öqiş uçun şaxsiy reja: talablar, grantlar, nimani yaxşilaş va haftalik bosqiçlar.')),
   h('div', { class: 'card rm-buy' }, h('h2', { class: 'rm-h', text: X('Что входит в Pro', 'What Pro includes', 'Pro ga nimalar kiradi') }),
     h('ul', { class: 'rm-list' }, proItems().map(x => h('li', { text: x }))),
-    h('p', { class: 'rm-price' }, h('b', { text: '$' + PRO_PRICE.usd }), h('span', { text: ' · ' + X('за одну карту', 'per map', 'bitta xarita uçun') })),
+    h('p', { class: 'rm-price' }, h('b', { text: proSum(PRO_PRICE.uzs) }), h('span', { text: ' ≈ $' + PRO_PRICE.usd + ' · ' + X('за одну карту', 'per map', 'bitta xarita uçun') })),
     h('p', { text: X('Войдите, чтобы перейти на Pro: карта сохранится в кабинете.', 'Log in to go Pro: the map is saved in your dashboard.', 'Pro ga ötiş uçun kiring: xarita kabinetda saqlanadi.') }),
     h('div', { class: 'more-row', style: 'justify-content:flex-start' }, h('a', { class: 'btn btn-gold', href: '/auth?next=/roadmap', text: X('Войдите', 'Log in', 'Kiring') + ' →' }))));
 
@@ -122,7 +122,7 @@ function buyBlock() {
   }
   return h('div', { class: 'card rm-buy' },
     h('h2', { class: 'rm-h', text: X('Что входит в Pro', 'What Pro includes', 'Pro ga nimalar kiradi') }), items,
-    pr ? h('p', { class: 'rm-price' }, h('b', { text: '$' + PRO_PRICE.usd }), h('span', { text: ' · ' + X('за одну карту', 'per map', 'bitta xarita uçun') })) : null,
+    pr ? h('p', { class: 'rm-price' }, h('b', { text: proSum(pr.uzs) }), h('span', { text: ' ≈ $' + PRO_PRICE.usd + ' · ' + X('за одну карту', 'per map', 'bitta xarita uçun') })) : null,
     h('p', { class: 'note', style: 'margin-top:0', text: X('Сначала оплата, потом форма с вашими данными. Карта сохраняется в кабинете навсегда. Один заказ — одна карта.', 'Payment first, then the form with your data. The map is kept in your dashboard for good. One order — one map.', 'Avval tölov, keyin maʼlumotlar formasi. Xarita kabinetda doimiy saqlanadi. Bitta buyurtma — bitta xarita.') }),
     body);
 }
