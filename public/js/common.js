@@ -486,7 +486,7 @@ if (document.readyState === 'complete') setTimeout(sendVisit, 0); else addEventL
 
 // ---------- Pro: платный пакет (страница /roadmap). Один список — для главной, результатов тестов и страницы оплаты ----------
 // Цена здесь — для показа; настоящую к оплате отдаёт сервер (ROADMAP_PRICE_USD, ROADMAP_PRICE_UZS). Меняешь там — поменяй и здесь.
-const PRO_PRICE = { uzs: 60000, usd: 4.99 };   // главная цена — в сумах (их списывает Click), доллары — справочно
+const PRO_PRICE = { uzs: 60000, usd: 5 };   // главная цена — в сумах (их списывает Click), доллары — справочно
 const proSum = uzs => Number(uzs).toLocaleString('ru-RU') + ' ' + t('sum');
 const proItems = () => [
   { ru: 'Личная дорожная карта поступления — для выбранных стран', en: 'A personal admission roadmap for the countries you choose', uz: 'Tanlangan davlatlar uçun şaxsiy qabul yöl xaritasi' },

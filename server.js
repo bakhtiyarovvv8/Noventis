@@ -670,7 +670,7 @@ async function usdRate() {
 
 // ---------- платная «Дорожная карта» ----------
 const posNum = (v, def) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : def; };
-const PRICE_USD = posNum(process.env.ROADMAP_PRICE_USD, 4.99);
+const PRICE_USD = posNum(process.env.ROADMAP_PRICE_USD, 5);
 const PRICE_UZS = posNum(process.env.ROADMAP_PRICE_UZS, 60000);
 const env = k => (process.env[k] || '').trim();
 const LEMON_READY = !!(env('LEMON_API_KEY') && env('LEMON_STORE_ID') && env('LEMON_VARIANT_ID') && env('LEMON_WEBHOOK_SECRET'));

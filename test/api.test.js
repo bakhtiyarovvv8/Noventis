@@ -462,7 +462,7 @@ test('дорожная карта: заказ click → 402 → админ ст�
   // без входа — 401; цена и способы
   assert.equal((await call(S, '/api/roadmap/price')).status, 401);
   assert.equal((await call(S, '/api/roadmap/orders', { method: 'POST', body: { method: 'click' } })).status, 401);
-  assert.deepEqual((await call(S, '/api/roadmap/price', { cookie: a.cookie })).data, { usd: 4.99, uzs: 60000, methods: ['click'] });
+  assert.deepEqual((await call(S, '/api/roadmap/price', { cookie: a.cookie })).data, { usd: 5, uzs: 60000, methods: ['click'] });
   assert.equal((await call(S, '/api/roadmap/orders', { method: 'POST', cookie: a.cookie, body: { method: 'lemon' } })).status, 400, 'без ключей lemon недоступен');
 
   const o = await call(S, '/api/roadmap/orders', { method: 'POST', cookie: a.cookie, body: { method: 'click' } });
